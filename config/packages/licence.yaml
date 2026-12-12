@@ -2,6 +2,10 @@
 # Add a key with: php tools/licence.php keygen (the private key stays on the issuer's machine, never in git).
 # Several keys are allowed, so a key can be rotated without invalidating licences already issued.
 parameters:
+    # Daily check-in (App\Licence\LicenceCheckIn): latest release, and whether the licence was revoked.
+    # Override with SUITE_LICENCE_SERVER; SUITE_LICENCE_CHECK=0 turns it off (servers without internet access).
+    app.licence_server: 'https://ajroudsoftwares.tn'
+    app.licence_check: '1'
     app.licence_public_keys: ['CMAm8EemrJBN0eG+qwQFh2/deb9CfCl65dNnLIo6AxY=']
 
 when@test:

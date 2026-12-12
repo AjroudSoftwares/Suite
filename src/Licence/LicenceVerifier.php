@@ -42,6 +42,25 @@ final readonly class LicenceVerifier
     }
 
     /**
+     * The data of a token signed with one of our keys ("payload.signature", like a licence key), or null when it is
+     * not one: the licence server's answers are checked this way, so a fake server cannot answer "valid".
+     *
+     * @return array<mixed>|null
+     */
+    public function signedData(string $token): ?array
+    {
+        $parts = explode('.', trim($token));
+        $payload = self::decode($parts[0]);
+        $signature = isset($parts[1]) && \count($parts) === 2 ? self::decode($parts[1]) : null;
+        if ($payload === null || $signature === null || \strlen($signature) !== SODIUM_CRYPTO_SIGN_BYTES || !$this->isSigned($payload, $signature)) {
+            return null;
+        }
+        $data = json_decode($payload, true);
+
+        return \is_array($data) ? $data : null;
+    }
+
+    /**
      * @param non-empty-string $payload
      * @param non-empty-string $signature
      */

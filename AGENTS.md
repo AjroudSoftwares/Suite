@@ -40,6 +40,7 @@ On Azure: one App Service running the same image, data in `/home/data` ([deploy/
 | Company name, website, logo, social links | `var/data/company.yaml` (written by `suite:install`), overrides `config/packages/company.yaml`. Templates read the Twig global `company`; never hard-code the company in a template |
 | Emails | `MAILER_DSN` (e.g. `smtp://user:pass@host:587`) and `MAILER_SENDER` (the sender address); `OWNER_EMAILS` receives contact requests; `ALERT_EMAIL_TO` / `ALERT_EMAIL_FROM` receive error alerts |
 | Enterprise licence | `SUITE_LICENCE` env var, or the key in `var/data/licence.key` |
+| Licence check-in | Once a day the admin asks the licence server for the latest release (Paramètres → Licence, `bin/console suite:licence:check`). It sends the version; with a licence key also the key, the site address and the installed modules. `SUITE_LICENCE_CHECK=0` turns it off; a revoked licence only shows a warning |
 | Data API / MCP access | `CONTENT_API_TOKEN` (32+ random characters) + `CONTENT_API_USER` (an admin username) |
 | Uploads in Azure Blob (Enterprise `cloud`) | `MEDIA_STORAGE=azure` + the connection string in Paramètres |
 | Texts about the company (about page, privacy policy, SEO titles and descriptions, home hero, invoice seller details) | `company/translations/messages.{fr,en,ar}.yml` or `var/data/translations/` (Docker): any key there overrides `translations/`, whose generic texts use `%company%` (the profile's name) |

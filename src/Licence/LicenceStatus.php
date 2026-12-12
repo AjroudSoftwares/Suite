@@ -51,10 +51,39 @@ final class LicenceStatus
         return $this->rawKey() !== null;
     }
 
+    /** The licence key as configured (sent by LicenceCheckIn), or null. */
+    public function key(): ?string
+    {
+        return $this->rawKey();
+    }
+
+    /**
+     * The licence server's last answer (LicenceCheckIn), or null: status, latest version, when it was checked.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function serverAnswer(): ?array
+    {
+        $file = $this->projectDir . '/' . LicenceCheckIn::FILE;
+        $data = is_file($file) ? json_decode((string) file_get_contents($file), true) : null;
+
+        return \is_array($data) ? $data : null;
+    }
+
+    /** The licence server says this licence was revoked or replaced: treated like no licence (a warning, nothing blocked). */
+    public function isRevoked(): bool
+    {
+        $answer = $this->serverAnswer();
+        $licence = $this->licence();
+
+        return $licence !== null && $answer !== null && ($answer['licence'] ?? null) === $licence->id
+            && \in_array($answer['status'] ?? null, ['revoked', 'superseded'], true);
+    }
+
     /** @return list<string> Enterprise modules installed but not covered by a valid, unexpired licence */
     public function unlicensedModules(): array
     {
-        $licence = $this->licence();
+        $licence = $this->isRevoked() ? null : $this->licence();
         $missing = [];
         foreach ($this->modules->all() as $name => $module) {
             if ($module->edition() === Edition::Enterprise && ($licence === null || $licence->isExpired() || !$licence->covers($name))) {

@@ -20,6 +20,32 @@
         </div>
     </div>
 
+    {% if revoked %}
+        <div class="alert alert-danger">{{ admin_icon('bi:x-octagon') }} {{ ('admin.licence.server_' ~ answer.status)|trans }}</div>
+    {% endif %}
+
+    <div class="card admin-card mb-3">
+        <div class="card-header">{{ 'admin.licence.server'|trans }}</div>
+        <div class="card-body">
+            <p class="mb-1"><strong>{{ 'admin.licence.version'|trans }} :</strong> {{ version }}
+                {% if newer %}<a class="badge text-bg-primary text-decoration-none" href="{{ answer.changelog ?? '#' }}" target="_blank" rel="noopener">{{ 'admin.licence.newer'|trans({'%version%': newer}) }}</a>{% endif %}</p>
+            {% if not check_enabled %}
+                <p class="text-body-secondary mb-0">{{ 'admin.licence.check_off'|trans }}</p>
+            {% else %}
+                {% if answer.checked is defined %}
+                    <p class="mb-1"><strong>{{ 'admin.licence.checked'|trans }} :</strong> {{ answer.checked|format_datetime('short', 'short') }}
+                        {% if answer.licence %}· {{ ('admin.licence.server_' ~ answer.status)|trans }}{% endif %}</p>
+                {% endif %}
+                {% if answer.error is defined %}<p class="text-danger mb-1">{{ 'admin.licence.check_failed'|trans }} {{ answer.error }}</p>{% endif %}
+                <p class="text-body-secondary small mb-2">{{ 'admin.licence.check_help'|trans }}</p>
+                <form method="post" action="{{ path('admin_licence_check') }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('admin_file_manager') }}">
+                    <button class="btn btn-sm btn-outline-secondary">{{ admin_icon('bi:arrow-repeat') }} {{ 'admin.licence.check_now'|trans }}</button>
+                </form>
+            {% endif %}
+        </div>
+    </div>
+
     {% if unlicensed is not empty %}
         <div class="alert alert-warning">{{ admin_icon('bi:shield-exclamation') }} {{ 'admin.licence.unlicensed'|trans({'%modules%': unlicensed|join(', ')}) }}</div>
     {% endif %}
