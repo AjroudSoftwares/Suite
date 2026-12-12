@@ -1,0 +1,58 @@
+{#- Filter panel of the list page: one input per filterable field, by type. Receives `resource` and `list`. -#}
+{%- trans_default_domain 'AjroudAdmin' -%}
+<details class="admin-filters" data-admin-dropdown {{ list.filters is not empty ? 'data-admin-has-filters' }}>
+    <summary class="btn btn-outline-secondary">
+        {{ admin_icon('bi:funnel') }}<span>{{ 'crud.filters'|trans }}</span>
+        {% if list.filters is not empty %}<span class="badge rounded-pill text-bg-primary">{{ list.filters|length }}</span>{% endif %}
+    </summary>
+    <form class="admin-filter-panel" method="get" data-admin-clean-query>
+        {{ include(admin_template('crud/_hidden_query.html.twig', resource.name), {query: list.query({filter: null, page: null})}) }}
+        {% for field in resource.filterFields %}
+            {% set id = 'filter-' ~ field.name %}
+            {% set name = 'filter[' ~ field.name ~ ']' %}
+            {% set current = list.filters[field.name] ?? null %}
+            <div class="mb-3">
+                <label class="form-label" for="{{ id }}">{{ admin_field_label(resource, field) }}</label>
+                {% if field.type.value in ['boolean', 'image'] %}
+                    <select class="form-select" id="{{ id }}" name="{{ name }}">
+                        <option value="">{{ 'crud.any'|trans }}</option>
+                        <option value="1" {{ current == '1' ? 'selected' }}>{{ 'crud.yes'|trans }}</option>
+                        <option value="0" {{ current == '0' ? 'selected' }}>{{ 'crud.no'|trans }}</option>
+                    </select>
+                {% elseif field.type.value == 'choice' %}
+                    <select class="form-select" id="{{ id }}" name="{{ name }}">
+                        <option value="">{{ 'crud.any'|trans }}</option>
+                        {% set choices = field.getChoices() is iterable ? field.getChoices() : enum_cases(field.getChoices()) %}
+                        {% for key, choice in choices %}
+                            {% set value = choice.value is defined ? choice.value : key %}
+                            <option value="{{ value }}" {{ current is same as(value ~ '') ? 'selected' }}>{{ admin_choice_label(field, choice.value is defined ? choice : key) }}</option>
+                        {% endfor %}
+                    </select>
+                {% elseif field.type.value == 'relation' %}
+                    <select class="form-select" id="{{ id }}" name="{{ name }}">
+                        <option value="">{{ 'crud.any'|trans }}</option>
+                        {% for option in admin_relation_options(field) %}
+                            {% set value = admin_id(option) %}
+                            <option value="{{ value }}" {{ current is same as(value) ? 'selected' }}>{{ admin_record(option) }}</option>
+                        {% endfor %}
+                    </select>
+                {% elseif field.type.value in ['date', 'datetime'] %}
+                    <div class="input-group">
+                        <span class="input-group-text">{{ 'crud.from'|trans }}</span>
+                        <input class="form-control" type="date" id="{{ id }}" name="{{ name }}[from]" value="{{ current.from ?? '' }}">
+                        <span class="input-group-text">{{ 'crud.to'|trans }}</span>
+                        <input class="form-control" type="date" name="{{ name }}[to]" value="{{ current.to ?? '' }}" aria-label="{{ admin_field_label(resource, field) }} – {{ 'crud.to'|trans }}">
+                    </div>
+                {% elseif field.type.value in ['id', 'integer', 'number'] %}
+                    <input class="form-control" type="number" step="any" id="{{ id }}" name="{{ name }}" value="{{ current }}">
+                {% else %}
+                    <input class="form-control" type="search" id="{{ id }}" name="{{ name }}" value="{{ current }}">
+                {% endif %}
+            </div>
+        {% endfor %}
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary">{{ 'crud.apply'|trans }}</button>
+            <a class="btn btn-link" href="?{{ list.query({filter: null, page: null})|url_encode }}">{{ 'crud.reset'|trans }}</a>
+        </div>
+    </form>
+</details>

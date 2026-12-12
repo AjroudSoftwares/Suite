@@ -1,0 +1,17 @@
+{
+  "name": "ajroud-admin-tiptap-build",
+  "private": true,
+  "description": "Builds assets/vendor/tiptap/tiptap.min.js, the rich-text editor vendored in the bundle. Maintainers only: apps never need Node.",
+  "type": "module",
+  "scripts": {
+    "build": "esbuild entry.js --bundle --format=esm --minify --target=es2022 --legal-comments=eof --outfile=../../assets/vendor/tiptap/tiptap.min.js"
+  },
+  "dependencies": {
+    "@tiptap/core": "3.34.0",
+    "@tiptap/pm": "3.34.0",
+    "@tiptap/starter-kit": "3.34.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

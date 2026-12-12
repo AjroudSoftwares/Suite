@@ -1,0 +1,17 @@
+{#- Field display, type relation: each record links to its detail page when it has an admin the user can open. -#}
+{%- set records = value is null ? [] : (value is iterable ? value : [value]) -%}
+{%- if records is empty -%}
+    {{ include('@AjroudAdmin/field/_empty.html.twig') }}
+{%- else -%}
+    <span class="admin-relation">
+    {%- for record in records -%}
+        {%- set target = field.getTargetEntity() ? admin_resource_for(record) : null -%}
+        {%- if target and admin_can(target, 'detail') -%}
+            <a href="{{ admin_path(target, 'detail', record) }}">{{ admin_record(record) }}</a>
+        {%- else -%}
+            <span>{{ admin_record(record) }}</span>
+        {%- endif -%}
+        {%- if not loop.last %}, {% endif -%}
+    {%- endfor -%}
+    </span>
+{%- endif -%}

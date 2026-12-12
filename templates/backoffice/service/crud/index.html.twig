@@ -1,0 +1,8 @@
+{#- Services list: the bundle's, plus CSV export and import (ServiceCsvController) next to "Add". -#}
+{% extends '@AjroudAdmin/crud/index.html.twig' %}
+
+{% block page_actions %}
+    <a class="btn btn-outline-secondary" href="{{ path('admin_service_csv_export') }}" download>{{ admin_icon('bi:download') }}<span>{{ 'admin.service_csv.export'|trans }}</span></a>
+    <a class="btn btn-outline-secondary" href="{{ path('admin_service_csv_import') }}" data-admin-modal>{{ admin_icon('bi:upload') }}<span>{{ 'admin.service_csv.import'|trans }}</span></a>
+    {{ parent() }}
+{% endblock %}

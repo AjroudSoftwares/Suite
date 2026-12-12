@@ -1,0 +1,20 @@
+{# A shared document link (SharedDocumentController) that expired or was tampered with. #}
+{% extends 'base.html.twig' %}
+{% block robots %}noindex, nofollow{% endblock %}
+{% block title %}{{ 'document.expired_title'|trans }} | {{ 'layout.company_name'|trans }}{% endblock %}
+{% block meta_description %}{{ 'document.expired_title'|trans }}{% endblock %}
+
+{% block body %}
+    <div class="page-header">
+        <div class="hero-net" aria-hidden="true"></div>
+        <div class="container">
+            <h1>{{ 'document.expired_title'|trans }}</h1>
+        </div>
+    </div>
+    <div class="container section portal">
+        <div class="portal-form">
+            <p>{{ 'document.expired'|trans }}</p>
+            <a class="btn btn-primary" href="{{ path('main_contact') }}">{{ 'document.contact'|trans }}</a>
+        </div>
+    </div>
+{% endblock %}

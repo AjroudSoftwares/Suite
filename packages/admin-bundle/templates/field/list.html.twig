@@ -1,0 +1,10 @@
+{#- Field display, type list: one badge per item. -#}
+{%- if value is empty -%}
+    {{ include('@AjroudAdmin/field/_empty.html.twig') }}
+{%- else -%}
+    <span class="admin-list-items">
+    {%- for item in value -%}
+        <span class="badge rounded-pill text-bg-light border">{{ item }}</span>
+    {%- endfor -%}
+    </span>
+{%- endif -%}

@@ -1,0 +1,2 @@
+{#- Field display, type money: the amount with its currency, formatted for the locale. -#}
+{%- if value is null or value is same as('') -%}{{ include('@AjroudAdmin/field/_empty.html.twig') }}{%- else -%}<span class="admin-number">{{ admin_money(entity, field, value) }}</span>{%- endif -%}

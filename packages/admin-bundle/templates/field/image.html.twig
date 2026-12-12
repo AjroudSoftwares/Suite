@@ -1,0 +1,8 @@
+{#- Field display, type image: a thumbnail (linked to the full image on the detail page). -#}
+{%- if value is empty -%}
+    {{ include('@AjroudAdmin/field/_empty.html.twig') }}
+{%- elseif page == 'index' -%}
+    <img class="admin-thumb" src="{{ admin_upload_url(value) }}" alt="" loading="lazy" width="48" height="48">
+{%- else -%}
+    <a href="{{ admin_upload_url(value) }}" target="_blank" rel="noopener"><img class="admin-thumb admin-thumb-lg" src="{{ admin_upload_url(value) }}" alt="{{ value }}" loading="lazy"></a>
+{%- endif -%}

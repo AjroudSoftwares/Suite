@@ -1,0 +1,45 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+// Rebuilds the generated documentation (reference pages, docs/index.md, llms.txt, llms-full.txt), copies the
+// examples into the pages that include them, and validates every page's front matter and links.
+//
+//   php bin/docs-generate           write the files
+//   php bin/docs-generate --check   change nothing; exit 1 if a file is out of date or a page is invalid
+
+use AjroudSoftwares\AdminBundle\Tools\DocsGenerator;
+
+require dirname(__DIR__) . '/tests/bootstrap.php';
+
+$root = dirname(__DIR__);
+$check = in_array('--check', $argv, true);
+$generator = new DocsGenerator($root);
+$files = $generator->build();
+$stale = [];
+
+foreach ($files as $path => $content) {
+    $current = is_file("$root/$path") ? str_replace("\r\n", "\n", (string) file_get_contents("$root/$path")) : null;
+    if ($current === $content) {
+        continue;
+    }
+    if ($check) {
+        $stale[] = $path;
+    } else {
+        @mkdir(dirname("$root/$path"), 0777, true);
+        file_put_contents("$root/$path", $content);
+        echo "updated  $path\n";
+    }
+}
+
+foreach ($generator->errors() as $error) {
+    fwrite(STDERR, "error    $error\n");
+}
+foreach ($stale as $path) {
+    fwrite(STDERR, "stale    $path (run: php bin/docs-generate)\n");
+}
+if ($generator->errors() !== [] || $stale !== []) {
+    exit(1);
+}
+echo $check ? "Docs are up to date.\n" : "Done.\n";

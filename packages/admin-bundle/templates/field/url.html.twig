@@ -1,0 +1,7 @@
+{#- Field display, type url: a link opening in a new tab, shown without the scheme. -#}
+{%- if value is null or value is same as('') -%}
+    {{ include('@AjroudAdmin/field/_empty.html.twig') }}
+{%- else -%}
+    {%- set short = value|replace({'https://': '', 'http://': ''})|trim('/', 'right') -%}
+    <a href="{{ value }}" target="_blank" rel="noopener noreferrer" title="{{ value }}" class="admin-url">{{ page == 'index' and short|length > 48 ? short|slice(0, 48) ~ '…' : short }}</a>
+{%- endif -%}

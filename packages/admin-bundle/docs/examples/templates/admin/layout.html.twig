@@ -1,0 +1,8 @@
+{# templates/admin/layout.html.twig: your layout, built on the bundle's one. Override blocks, never copy the file. #}
+{% extends '@AjroudAdmin/layout.html.twig' %}
+
+{% block footer %}
+    <footer class="admin-main pt-0 small text-body-secondary">
+        © {{ 'now'|date('Y') }} Acme · <a href="https://example.com/help">Help</a>
+    </footer>
+{% endblock %}

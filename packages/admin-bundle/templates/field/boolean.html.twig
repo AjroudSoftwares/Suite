@@ -1,0 +1,9 @@
+{#- Field display, type boolean: a yes/no badge. -#}
+{%- trans_default_domain 'AjroudAdmin' -%}
+{%- if value is null -%}
+    {{ include('@AjroudAdmin/field/_empty.html.twig') }}
+{%- elseif value -%}
+    <span class="badge rounded-pill admin-badge-yes">{{ 'crud.yes'|trans }}</span>
+{%- else -%}
+    <span class="badge rounded-pill admin-badge-no">{{ 'crud.no'|trans }}</span>
+{%- endif -%}

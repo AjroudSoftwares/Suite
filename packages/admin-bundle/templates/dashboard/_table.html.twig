@@ -1,0 +1,21 @@
+{#- Table widget: the latest records of an admin. Receives widget, resource, records, columns. -#}
+{%- trans_default_domain 'AjroudAdmin' -%}
+<div class="card-body">
+    {{ include(admin_template('dashboard/_header.html.twig')) }}
+    {% if records is empty %}
+        <p class="text-body-secondary mb-0">{{ 'crud.empty.title'|trans }}</p>
+    {% else %}
+        <ul class="admin-widget-list">
+            {% for record in records %}
+                <li>
+                    {% if admin_can(resource, 'detail') %}<a href="{{ admin_path(resource, 'detail', record) }}">{{ admin_record(record) }}</a>{% else %}{{ admin_record(record) }}{% endif %}
+                    <span class="text-body-secondary">
+                        {%- for column in columns|filter(c => c.type.value in ['date', 'datetime', 'money', 'choice', 'boolean'])|slice(0, 1) -%}
+                            {{ include(admin_field_template(resource, column), {field: column, value: admin_value(record, column), entity: record, resource: resource, page: 'index'}) }}
+                        {%- endfor -%}
+                    </span>
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+</div>

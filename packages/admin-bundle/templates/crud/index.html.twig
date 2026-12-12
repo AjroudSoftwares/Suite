@@ -1,0 +1,159 @@
+{#-
+    List page of an admin. Receives `resource` and `list` (items, total, page, sort, search, filters).
+    @block list_toolbar: Search box, filter panel and export button above the table.
+    @block list_batch: The "selected rows" bar (batch actions), shown when rows are selected.
+    @block list_table: The table, or the empty state when there are no rows.
+    @block list_row_actions: Buttons at the end of each row (custom actions, view, edit, delete). Receives `entity`.
+    @block list_footer: Row count and pagination under the table.
+-#}
+{% extends admin_layout(resource.name) %}
+{% trans_default_domain 'AjroudAdmin' %}
+
+{% set back = app.request.requestUri %}
+{% set batch_actions = admin_actions(resource, 'batch') %}
+{% set row_actions = admin_actions(resource, 'row') %}
+
+{% block page_title %}{{ admin_resource_label(resource) }}{% endblock %}
+
+{% block page_actions %}
+    {% for action in admin_actions(resource, 'page') %}
+        {{ include(admin_template('crud/_action_button.html.twig', resource.name), {action: action, entity: null, back: back, form: null}) }}
+    {% endfor %}
+    {% if admin_can(resource, 'new') %}
+        <a class="btn btn-primary" href="{{ admin_path(resource, 'new') }}">{{ admin_icon('bi:plus-lg') }}<span>{{ 'crud.add'|trans({'%resource%': admin_resource_label(resource, true)}) }}</span></a>
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+    <div class="card admin-card admin-list">
+        {% block list_toolbar %}
+            <div class="admin-toolbar">
+                <form class="admin-search" method="get" role="search" data-admin-clean-query>
+                    {{ include(admin_template('crud/_hidden_query.html.twig', resource.name), {query: list.query({q: null, page: null})}) }}
+                    {{ admin_icon('bi:search', {class: 'admin-icon admin-search-icon'}) }}
+                    <input type="search" name="q" value="{{ list.search }}" class="form-control" placeholder="{{ 'crud.search'|trans }}" aria-label="{{ 'crud.search'|trans }}">
+                </form>
+                <div class="admin-toolbar-end">
+                    {% if resource.filterFields is not empty %}
+                        {{ include(admin_template('crud/_filters.html.twig', resource.name)) }}
+                    {% endif %}
+                    {% if list.total > 0 %}
+                        <a class="btn btn-outline-secondary" href="{{ admin_export_path(resource, list.query) }}" title="{{ 'crud.export_help'|trans }}">{{ admin_icon('bi:download') }}<span>{{ 'crud.export'|trans }}</span></a>
+                    {% endif %}
+                </div>
+            </div>
+            {% if list.filters is not empty %}
+                <div class="admin-chips" aria-label="{{ 'crud.active_filters'|trans }}">
+                    {% for name, value in list.filters %}
+                        {% set field = resource.field(name) %}
+                        <a class="admin-chip" href="?{{ list.withoutFilter(name)|url_encode }}" title="{{ 'crud.remove_filter'|trans }}">
+                            <span class="admin-chip-label">{{ admin_field_label(resource, field) }}:</span>
+                            {{ include(admin_template('crud/_filter_value.html.twig', resource.name), {field: field, value: value}) }}
+                            {{ admin_icon('bi:x-lg', {class: 'admin-icon admin-icon-sm'}) }}
+                        </a>
+                    {% endfor %}
+                    <a class="admin-chip admin-chip-clear" href="?{{ list.query({filter: null, page: null})|url_encode }}">{{ 'crud.reset'|trans }}</a>
+                </div>
+            {% endif %}
+        {% endblock %}
+
+        {#- One form around the table: row buttons and batch actions submit it to their own URL (formaction). -#}
+        <form method="post" id="admin-list-form" data-admin-list>
+            <input type="hidden" name="back" value="{{ back }}">
+            {% block list_batch %}
+                {% if batch_actions is not empty and list.items is not empty %}
+                    <div class="admin-batchbar" data-admin-batchbar hidden>
+                        <span class="admin-batchbar-count" data-admin-selected-count data-label="{{ 'crud.selected'|trans({'%count%': '#'}) }}"></span>
+                        {% for action in batch_actions %}
+                            <button type="submit" class="btn btn-sm btn-outline-{{ action.style }}" formaction="{{ admin_action_path(resource, action) }}">
+                                {%- if action.icon %}{{ admin_icon(action.icon) }}{% endif %}<span>{{ action.label|trans({}, action.name == 'delete-selected' ? 'AjroudAdmin' : 'messages') }}</span>
+                            </button>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endblock %}
+
+            {% block list_table %}
+                {% if list.items is empty %}
+                    <div class="admin-empty card-body">
+                        {{ admin_icon('bi:inbox', {class: 'admin-icon admin-empty-icon'}) }}
+                        {% if list.search or list.filters %}
+                            <h2 class="h5">{{ 'crud.empty.filtered'|trans }}</h2>
+                            <a class="btn btn-outline-secondary" href="?">{{ 'crud.reset'|trans }}</a>
+                        {% else %}
+                            <h2 class="h5">{{ 'crud.empty.title'|trans }}</h2>
+                            {% if admin_can(resource, 'new') %}
+                                <a class="btn btn-primary" href="{{ admin_path(resource, 'new') }}">{{ 'crud.add'|trans({'%resource%': admin_resource_label(resource, true)}) }}</a>
+                            {% endif %}
+                        {% endif %}
+                    </div>
+                {% else %}
+                    <div class="table-responsive">
+                        <table class="table admin-table align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    {% if batch_actions is not empty %}
+                                        <th scope="col" class="admin-select-cell"><input type="checkbox" class="form-check-input" data-admin-select-all aria-label="{{ 'crud.select_all'|trans }}"></th>
+                                    {% endif %}
+                                    {% for field in resource.indexFields %}
+                                        {% set label = admin_field_label(resource, field) %}
+                                        {% set sorted = list.sort == field.name %}
+                                        <th scope="col" {% if sorted %}aria-sort="{{ list.direction == 'ASC' ? 'ascending' : 'descending' }}"{% endif %}>
+                                            {% if field.isSortable() %}
+                                                <a class="admin-sort{{ sorted ? ' active' }}" href="?{{ list.query({sort: field.name, dir: sorted and list.direction == 'ASC' ? 'desc' : 'asc', page: null})|url_encode }}">
+                                                    {{ label }}{{ admin_icon(sorted ? (list.direction == 'ASC' ? 'bi:chevron-up' : 'bi:chevron-down') : 'bi:chevron-expand', {class: 'admin-icon admin-icon-sm'}) }}
+                                                </a>
+                                            {% else %}
+                                                {{ label }}
+                                            {% endif %}
+                                        </th>
+                                    {% endfor %}
+                                    <th scope="col" class="text-end"><span class="visually-hidden">{{ 'crud.actions'|trans }}</span></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for entity in list.items %}
+                                    <tr>
+                                        {% if batch_actions is not empty %}
+                                            <td class="admin-select-cell"><input type="checkbox" class="form-check-input" name="ids[]" value="{{ admin_id(entity) }}" data-admin-select aria-label="{{ 'crud.select_row'|trans({'%item%': admin_record(entity)}) }}"></td>
+                                        {% endif %}
+                                        {% for field in resource.indexFields %}
+                                            <td data-label="{{ admin_field_label(resource, field) }}">
+                                                {{ include(admin_field_template(resource, field), {field: field, value: admin_value(entity, field), entity: entity, resource: resource, page: 'index'}) }}
+                                            </td>
+                                        {% endfor %}
+                                        <td class="admin-row-actions">
+                                            {% block list_row_actions %}
+                                                {% for action in row_actions %}
+                                                    {{ include(admin_template('crud/_action_button.html.twig', resource.name), {action: action, entity: entity, back: back, form: 'admin-list-form', small: true}) }}
+                                                {% endfor %}
+                                                {% if admin_can(resource, 'detail') %}
+                                                    <a class="btn btn-sm admin-icon-btn" href="{{ admin_path(resource, 'detail', entity) }}" title="{{ 'crud.view'|trans }}" aria-label="{{ 'crud.view'|trans }}: {{ admin_record(entity) }}">{{ admin_icon('bi:eye') }}</a>
+                                                {% endif %}
+                                                {% if admin_can(resource, 'edit') %}
+                                                    <a class="btn btn-sm admin-icon-btn" href="{{ admin_path(resource, 'edit', entity) }}" title="{{ 'crud.edit'|trans }}" aria-label="{{ 'crud.edit'|trans }}: {{ admin_record(entity) }}">{{ admin_icon('bi:pencil') }}</a>
+                                                {% endif %}
+                                                {% if admin_can(resource, 'delete') %}
+                                                    <a class="btn btn-sm admin-icon-btn text-danger" href="{{ admin_path(resource, 'delete', entity) }}" data-admin-modal title="{{ 'crud.delete'|trans }}" aria-label="{{ 'crud.delete'|trans }}: {{ admin_record(entity) }}">{{ admin_icon('bi:trash') }}</a>
+                                                {% endif %}
+                                            {% endblock %}
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% endif %}
+            {% endblock %}
+        </form>
+
+        {% block list_footer %}
+            {% if list.total > 0 %}
+                <div class="admin-list-footer">
+                    <span class="text-body-secondary">{{ 'crud.count'|trans({'%first%': list.first, '%last%': list.last, '%total%': list.total}) }}</span>
+                    {{ include(admin_template('crud/_pagination.html.twig', resource.name)) }}
+                </div>
+            {% endif %}
+        {% endblock %}
+    </div>
+{% endblock %}

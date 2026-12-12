@@ -1,0 +1,7 @@
+{#- Title row of a widget: the title (a link when the widget has one) and its icon. Receives `widget`. -#}
+{%- set link = widget.getLink() -%}
+{%- set href = link is null ? null : (link starts with '/' ? link : (admin_can(link, 'index') ? admin_path(link, 'index') : null)) -%}
+<div class="admin-widget-head">
+    <h2 class="admin-widget-title">{% if href %}<a href="{{ href }}">{{ widget.title|trans({}, 'messages') }}</a>{% else %}{{ widget.title|trans({}, 'messages') }}{% endif %}</h2>
+    {% if widget.getIcon() %}<span class="admin-widget-icon">{{ admin_icon(widget.getIcon()) }}</span>{% endif %}
+</div>

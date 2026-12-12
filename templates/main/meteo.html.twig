@@ -1,0 +1,65 @@
+{% extends 'base.html.twig' %}
+{% block title %}{{ 'seo.meteo.title'|trans }}{% endblock %}
+{% block body %}
+    <div class="page-header">
+        <div class="hero-net" aria-hidden="true"></div>
+        <div class="container">
+            <h1 class="">{{ 'aboutus.title'|trans|raw }}</h1>
+        </div>
+    </div>
+
+    <div class="container-xxl py-5">
+        <div class="container ">
+            <div class="text-center mx-auto" style="max-width: 500px;">
+                <h1 class="text-center mb-4">Politique de confidentialité</h1>
+            </div>
+            <div class="card">
+                <div class="card-body">
+                    <p>Nous prenons votre vie privée au sérieux. Cette politique de confidentialité décrit comment nous
+                        recueillons,
+                        utilisons, et protégeons vos informations personnelles lorsque vous utilisez l'application
+                        <strong>Meteo</strong>.</p>
+
+                    <h2>1. Informations collectées</h2>
+                    <p>Nous pouvons recueillir les types d'informations suivants :</p>
+                    <ul>
+                        <li>Données personnelles : nom, adresse e-mail, numéro de téléphone, etc.</li>
+                        <li>Données d'utilisation : informations sur la manière dont vous utilisez l'application.</li>
+                    </ul>
+
+                    <h2>2. Utilisation des informations</h2>
+                    <p>Nous utilisons les informations recueillies pour :</p>
+                    <ul>
+                        <li>Améliorer notre application et fournir une meilleure expérience utilisateur.</li>
+                        <li>Répondre à vos questions et fournir un support client.</li>
+                        <li>Envoyer des mises à jour et des informations sur notre application.</li>
+                    </ul>
+
+                    <h2>3. Partage des informations</h2>
+                    <p>Nous ne partageons pas vos informations personnelles avec des tiers, sauf dans les cas suivants
+                        :</p>
+                    <ul>
+                        <li>Avec votre consentement explicite.</li>
+                        <li>Pour se conformer à des obligations légales.</li>
+                        <li>Pour protéger nos droits et ceux de nos utilisateurs.</li>
+                    </ul>
+
+                    <h2>4. Sécurité des informations</h2>
+                    <p>Nous prenons des mesures de sécurité pour protéger vos informations contre l'accès non autorisé,
+                        l'altération, la divulgation ou la destruction.</p>
+
+                    <h2>5. Droits des utilisateurs</h2>
+                    <p>Vous avez le droit d'accéder, de corriger, de supprimer ou de limiter l'utilisation de vos
+                        informations personnelles. Pour exercer ces droits, veuillez nous contacter.</p>
+
+                    <h2>6. Mises à jour de la politique</h2>
+                    <p>Nous nous réservons le droit de mettre à jour cette politique de confidentialité à tout moment.
+                        Toute modification sera publiée sur cette page.</p>
+
+                    <p>Pour toute question concernant cette politique de confidentialité, veuillez nous contacter via
+                        notre <a href="{{ path('main_contact') }}">formulaire de contact</a>.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}

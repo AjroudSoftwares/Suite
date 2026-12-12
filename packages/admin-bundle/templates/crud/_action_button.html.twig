@@ -1,0 +1,19 @@
+{#-
+    Button of a custom action. Receives `resource`, `action`, `entity` (row actions, else null), `back` (URL to return
+    to) and `form` (id of the form the button submits, or null to render its own form). Actions that need confirmation
+    are links to their confirmation page, opened in a dialog.
+-#}
+{%- set label = action.label|trans -%}
+{%- set url = admin_action_path(resource, action, entity, back) -%}
+{%- set classes = (small ?? false) ? 'btn btn-sm admin-icon-btn' ~ (action.style == 'danger' ? ' text-danger' : '') : 'btn btn-outline-' ~ action.style -%}
+{%- set content = (action.icon ? admin_icon(action.icon) : '') ~ ((small ?? false) and action.icon ? '' : '<span>' ~ label|e ~ '</span>') -%}
+{%- if action.needsConfirmation() -%}
+    <a class="{{ classes }}" href="{{ url }}" data-admin-modal title="{{ label }}" aria-label="{{ label }}{{ entity ? ': ' ~ admin_record(entity) }}">{{ content|raw }}</a>
+{%- elseif form -%}
+    <button type="submit" class="{{ classes }}" form="{{ form }}" formaction="{{ url }}" name="_token" value="{{ admin_action_token(resource, action) }}" title="{{ label }}" aria-label="{{ label }}{{ entity ? ': ' ~ admin_record(entity) }}">{{ content|raw }}</button>
+{%- else -%}
+    <form method="post" action="{{ url }}" class="d-inline">
+        <input type="hidden" name="_token" value="{{ admin_action_token(resource, action) }}">
+        <button type="submit" class="{{ classes }}" title="{{ label }}">{{ content|raw }}</button>
+    </form>
+{%- endif -%}

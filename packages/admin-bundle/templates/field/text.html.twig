@@ -1,0 +1,2 @@
+{#- Field display, type text. Receives field, value, entity, resource, page. -#}
+{%- if value is null or value is same as('') -%}{{ include('@AjroudAdmin/field/_empty.html.twig') }}{%- else -%}{{ value }}{%- endif -%}

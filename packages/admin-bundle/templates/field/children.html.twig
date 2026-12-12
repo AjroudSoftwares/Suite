@@ -1,0 +1,46 @@
+{#-
+    Field display, type children: the records pointing to this one. In the list, their number; on the detail page,
+    a small table through the child admin (its list columns, without the back-reference), with edit, delete and add
+    buttons opening the child admin in a dialog. The "add" form gets the parent preselected (?prefill[…]).
+-#}
+{%- trans_default_domain 'AjroudAdmin' -%}
+{%- set children = admin_children(entity, field) -%}
+{%- if page == 'index' or children.resource is null -%}
+    {#- No single child admin (or the list page): each record, linked to its own admin when it has one. -#}
+    {{ include(admin_template('field/relation.html.twig'), {value: children.records}) }}
+{%- else -%}
+    {%- set child = children.resource -%}
+    {%- set back = app.request.requestUri -%}
+    {%- set columns = child.indexFields|filter(f => f.name != children.mappedBy)|slice(0, 4) -%}
+    <div class="admin-children">
+        {% if children.records is not empty %}
+            <table class="table table-sm admin-table mb-2">
+                <thead><tr>{% for column in columns %}<th scope="col">{{ admin_field_label(child, column) }}</th>{% endfor %}<th scope="col"><span class="visually-hidden">{{ 'crud.actions'|trans }}</span></th></tr></thead>
+                <tbody>
+                    {% for record in children.records %}
+                        <tr>
+                            {% for column in columns %}
+                                <td>{{ include(admin_field_template(child, column), {field: column, value: admin_value(record, column), entity: record, resource: child, page: 'index'}) }}</td>
+                            {% endfor %}
+                            <td class="admin-row-actions">
+                                {% if admin_can(child, 'edit') %}
+                                    <a class="btn btn-sm admin-icon-btn" href="{{ admin_path(child, 'edit', record, {back: back}) }}" data-admin-modal title="{{ 'crud.edit'|trans }}" aria-label="{{ 'crud.edit'|trans }}: {{ admin_record(record) }}">{{ admin_icon('bi:pencil') }}</a>
+                                {% endif %}
+                                {% if admin_can(child, 'delete') %}
+                                    <a class="btn btn-sm admin-icon-btn text-danger" href="{{ admin_path(child, 'delete', record, {back: back}) }}" data-admin-modal title="{{ 'crud.delete'|trans }}" aria-label="{{ 'crud.delete'|trans }}: {{ admin_record(record) }}">{{ admin_icon('bi:trash') }}</a>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p class="text-body-secondary mb-2">{{ 'crud.empty.title'|trans }}</p>
+        {% endif %}
+        {% if admin_can(child, 'new') and children.mappedBy %}
+            <a class="btn btn-sm btn-outline-primary" href="{{ admin_path(child, 'new', null, {prefill: {(children.mappedBy): admin_id(entity)}, back: back}) }}" data-admin-modal>
+                {{- admin_icon('bi:plus-lg') }}<span>{{ 'crud.add'|trans({'%resource%': admin_resource_label(child, true)}) }}</span>
+            </a>
+        {% endif %}
+    </div>
+{%- endif -%}

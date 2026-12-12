@@ -1,0 +1,19 @@
+{#- Chart widget: a canvas drawn by admin.js with Chart.js (loaded only where a chart is shown). Receives widget, chart, data (ChartData). -#}
+{%- trans_default_domain 'AjroudAdmin' -%}
+<div class="card-body">
+    {{ include(admin_template('dashboard/_header.html.twig')) }}
+    {% if data is null or data.labels is empty %}
+        <p class="text-body-secondary mb-0">{{ 'dashboard.no_data'|trans }}</p>
+    {% else %}
+        <div class="admin-chart">
+            <canvas role="img" aria-label="{{ widget.title|trans({}, 'messages') }}"
+                    data-admin-chart="{{ data.toArray()|json_encode }}" data-admin-chart-type="{{ chart }}"
+                    data-admin-chart-lib="{{ asset('ajroud-admin/vendor/chartjs/chart.min.js') }}"></canvas>
+        </div>
+        {#- The same figures as a table, for screen readers. -#}
+        <table class="visually-hidden">
+            <thead><tr><th scope="col"></th>{% for series in data.toArray().series %}<th scope="col">{{ series.label }}</th>{% endfor %}</tr></thead>
+            <tbody>{% for label in data.labels %}<tr><th scope="row">{{ label }}</th>{% for series in data.toArray().series %}<td>{{ series.data[loop.parent.loop.index0] ?? '' }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+        </table>
+    {% endif %}
+</div>

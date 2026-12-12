@@ -1,0 +1,45 @@
+{#-
+    Confirmation of a custom action (or "delete selected"). Receives `resource`, `action`, `records` (the rows it
+    runs on; empty for a page action), `back` and `token`. The form posts _confirmed=1 with the CSRF token.
+-#}
+{% extends admin_layout(resource.name) %}
+{% trans_default_domain 'AjroudAdmin' %}
+
+{% set label = action.label|trans({}, action.name == 'delete-selected' ? 'AjroudAdmin' : 'messages') %}
+
+{% block page_title %}{{ label }}{% endblock %}
+
+{% block content %}
+    <div class="card admin-card admin-confirm">
+        <div class="card-body">
+            {#- @block confirm_message: The question and the records the action runs on. Override it per admin (crud/action.html.twig in the admin's folder; `action.name` tells which action) to show details. -#}
+            {% block confirm_message %}
+            <p>
+                {%- if records is empty -%}
+                    {{ 'crud.action_confirm_page'|trans({'%action%': label}) }}
+                {%- else -%}
+                    {{ 'crud.action_confirm_records'|trans({'%action%': label, '%count%': records|length}) }}
+                {%- endif -%}
+            </p>
+            {% if records is not empty %}
+                <ul class="admin-confirm-list">
+                    {% for record in records|slice(0, 20) %}<li>{{ admin_record(record) }}</li>{% endfor %}
+                    {% if records|length > 20 %}<li class="text-body-secondary">{{ 'crud.and_more'|trans({'%count%': records|length - 20}) }}</li>{% endif %}
+                </ul>
+            {% endif %}
+            {% endblock %}
+            <form method="post" class="d-flex flex-wrap gap-2">
+                <input type="hidden" name="_token" value="{{ token }}">
+                <input type="hidden" name="_confirmed" value="1">
+                <input type="hidden" name="back" value="{{ back }}">
+                {% for record in records %}<input type="hidden" name="ids[]" value="{{ admin_id(record) }}">{% endfor %}
+                {#- @block confirm_fields: Extra inputs posted with the confirmation (your action reads them from the request). Empty by default. -#}
+                {% block confirm_fields %}{% endblock %}
+                <button type="submit" class="btn btn-{{ action.style == 'secondary' ? 'primary' : action.style }}">
+                    {%- if action.icon %}{{ admin_icon(action.icon) }}{% endif %}<span>{{ label }}</span>
+                </button>
+                <a class="btn btn-outline-secondary" href="{{ back }}" data-admin-close>{{ 'crud.cancel'|trans }}</a>
+            </form>
+        </div>
+    </div>
+{% endblock %}

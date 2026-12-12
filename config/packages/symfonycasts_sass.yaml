@@ -1,0 +1,8 @@
+symfonycasts_sass:
+    root_sass:
+        - '%kernel.project_dir%/assets/styles/app.scss'
+    sass_options:
+        load_path:
+            - '%kernel.project_dir%/vendor/twbs/bootstrap/scss'
+        style: compressed
+        source_map: '%kernel.debug%'

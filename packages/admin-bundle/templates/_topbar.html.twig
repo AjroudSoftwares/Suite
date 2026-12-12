@@ -1,0 +1,57 @@
+{#- Top bar: sidebar toggle on the start side; theme, language and user menus on the end side. -#}
+{%- trans_default_domain 'AjroudAdmin' -%}
+{%- set settings = admin_settings() -%}
+{%- set current = app.request.locale -%}
+<header class="admin-topbar">
+    <button type="button" class="btn admin-icon-btn" data-admin-sidebar-toggle aria-controls="admin-sidebar" aria-label="{{ 'layout.toggle_sidebar'|trans }}">
+        {{ admin_icon('bi:layout-sidebar') }}
+    </button>
+    <div class="admin-topbar-end">
+        {#- @block topbar_items: Your own items before the theme menu (a notification bell…). Override _topbar.html.twig, extend @AjroudAdmin/_topbar.html.twig and fill this block. -#}
+        {% block topbar_items %}{% endblock %}
+        <details class="dropdown admin-dropdown" data-admin-dropdown>
+            <summary class="btn admin-icon-btn" aria-label="{{ 'theme.label'|trans }}" title="{{ 'theme.label'|trans }}">{{ admin_icon('bi:circle-half') }}</summary>
+            <ul class="dropdown-menu dropdown-menu-end">
+                {% for value, icon in {light: 'bi:sun', dark: 'bi:moon-stars', auto: 'bi:circle-half'} %}
+                    <li>
+                        <button type="button" class="dropdown-item" data-admin-theme-value="{{ value }}" aria-pressed="false">
+                            {{ admin_icon(icon) }}<span>{{ ('theme.' ~ value)|trans }}</span>{{ admin_icon('bi:check2', {class: 'admin-icon admin-check'}) }}
+                        </button>
+                    </li>
+                {% endfor %}
+            </ul>
+        </details>
+        {% if settings.locales|length > 1 %}
+            {%- set route = app.request.attributes.get('_route') -%}
+            {%- set params = app.request.attributes.get('_route_params', {})|merge(app.request.query.all) -%}
+            <details class="dropdown admin-dropdown" data-admin-dropdown>
+                <summary class="btn admin-icon-btn admin-locale-btn" aria-label="{{ 'layout.language'|trans }}" title="{{ 'layout.language'|trans }}">
+                    {{ admin_icon('bi:translate') }}<span class="admin-locale-code">{{ current|upper }}</span>
+                </summary>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    {% for locale in settings.locales %}
+                        <li>
+                            <a class="dropdown-item{{ locale == current ? ' active' }}" href="{{ path(route, params|merge({_locale: locale})) }}" hreflang="{{ locale }}" lang="{{ locale }}"
+                                {%- if locale == current %} aria-current="true"{% endif %}>{{ admin_locale_name(locale) }}</a>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </details>
+        {% endif %}
+        {% if app.user %}
+            <details class="dropdown admin-dropdown" data-admin-dropdown>
+                <summary class="btn admin-user-btn">
+                    {{ admin_icon('bi:person-circle') }}<span class="admin-user-name">{{ app.user.userIdentifier }}</span>
+                </summary>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    <li><span class="dropdown-item-text small text-body-secondary">{{ 'layout.signed_in_as'|trans({'%user%': app.user.userIdentifier}) }}</span></li>
+                    {% set logout = admin_logout_url() %}
+                    {% if logout %}
+                        <li><hr class="dropdown-divider"></li>
+                        <li><a class="dropdown-item" href="{{ logout }}">{{ admin_icon('bi:box-arrow-right') }}<span>{{ 'layout.logout'|trans }}</span></a></li>
+                    {% endif %}
+                </ul>
+            </details>
+        {% endif %}
+    </div>
+</header>

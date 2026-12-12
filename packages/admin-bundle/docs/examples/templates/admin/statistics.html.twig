@@ -1,0 +1,13 @@
+{# templates/admin/statistics.html.twig: extends the admin layout (admin_layout() also works in dialogs). #}
+{% extends admin_layout() %}
+
+{% block page_title %}Statistics{% endblock %}
+
+{% block content %}
+    <div class="card admin-card">
+        <div class="card-body">
+            <p class="admin-stat-value">{{ total }}</p>
+            <p class="text-body-secondary mb-0">articles in the database, archived ones included.</p>
+        </div>
+    </div>
+{% endblock %}

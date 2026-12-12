@@ -1,0 +1,28 @@
+{#- Page links of the list: first, last, and two pages around the current one. Receives `list`. -#}
+{%- trans_default_domain 'AjroudAdmin' -%}
+{% if list.pages > 1 %}
+    {%- set pages = range(max(1, list.page - 2), min(list.pages, list.page + 2)) -%}
+    <nav aria-label="{{ 'crud.pagination'|trans }}">
+        <ul class="pagination pagination-sm mb-0">
+            <li class="page-item{{ list.page == 1 ? ' disabled' }}">
+                <a class="page-link" href="?{{ list.query({page: list.page - 1 > 1 ? list.page - 1 : null})|url_encode }}" aria-label="{{ 'crud.previous'|trans }}">{{ admin_icon('bi:chevron-left', {class: 'admin-icon admin-icon-sm admin-flip-rtl'}) }}</a>
+            </li>
+            {% if pages|first > 1 %}
+                <li class="page-item"><a class="page-link" href="?{{ list.query({page: null})|url_encode }}">1</a></li>
+                {% if pages|first > 2 %}<li class="page-item disabled"><span class="page-link">…</span></li>{% endif %}
+            {% endif %}
+            {% for number in pages %}
+                <li class="page-item{{ number == list.page ? ' active' }}">
+                    <a class="page-link" href="?{{ list.query({page: number > 1 ? number : null})|url_encode }}" {% if number == list.page %}aria-current="page"{% endif %}>{{ number }}</a>
+                </li>
+            {% endfor %}
+            {% if pages|last < list.pages %}
+                {% if pages|last < list.pages - 1 %}<li class="page-item disabled"><span class="page-link">…</span></li>{% endif %}
+                <li class="page-item"><a class="page-link" href="?{{ list.query({page: list.pages})|url_encode }}">{{ list.pages }}</a></li>
+            {% endif %}
+            <li class="page-item{{ list.page == list.pages ? ' disabled' }}">
+                <a class="page-link" href="?{{ list.query({page: list.page + 1})|url_encode }}" aria-label="{{ 'crud.next'|trans }}">{{ admin_icon('bi:chevron-right', {class: 'admin-icon admin-icon-sm admin-flip-rtl'}) }}</a>
+            </li>
+        </ul>
+    </nav>
+{% endif %}

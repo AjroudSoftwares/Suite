@@ -1,0 +1,158 @@
+{% set isInvoice = document.prefix == 'FAC' %}
+{% set kind = (isInvoice ? 'invoice.invoice_title' : 'invoice.quote_title')|trans %}
+<!DOCTYPE html>
+<html lang="{{ app.request.locale }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    {# The browser suggests the title as file name when saving as PDF. #}
+    <title>{{ kind }} {{ document.reference }}{{ document.prospect ? ' - ' ~ document.prospect.username }}</title>
+    <link rel="stylesheet" href="{{ asset('assets/invoice/css/bootstrap.min.css') }}">
+    <link rel="stylesheet" href="{{ asset('assets/invoice/fonts/font-awesome/css/font-awesome.min.css') }}">
+    <link rel="shortcut icon" href="{{ asset('assets/media/icons8-tech-480 (1).png') }}" type="image/x-icon">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ asset('assets/invoice/css/style.css') }}">
+    <style>
+        .doc-meta { margin: 6px 0 0; text-align: end; }
+        .doc-paid { display: inline-block; margin-top: 6px; padding: 2px 10px; border: 2px solid #198754; border-radius: 4px; color: #198754; font-weight: 600; }
+        @page { size: A4; margin: 12mm; }
+        @media print {
+            .invoice-btn-section { display: none !important; }
+            body, .invoice-content { background: #fff !important; padding: 0 !important; }
+            .invoice-inner { box-shadow: none !important; }
+            * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        }
+    </style>
+</head>
+<body>
+<div class="invoice-3 invoice-content">
+    <div class="container">
+        <div class="row">
+            <div class="col-lg-12">
+                <div class="invoice-inner">
+                    <div class="invoice-info">
+                        <div class="invoice-headar">
+                            <div class="row">
+                                <div class="col-sm-6">
+                                    <div class="invoice-name">
+                                        <div class="logo">
+                                            <h3>{{ company.name }} <img src="{{ asset(company.logo) }}" alt=""></h3>
+                                            <br>
+                                            <p>
+                                                {# Seller details: company/translations (empty in a fresh install) #}
+                                                {{ ['invoice.address', 'invoice.phone', 'invoice.email', 'invoice.mf']|map(key => key|trans|e)|filter(line => line)|join('<br>')|raw }}
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-sm-6">
+                                    <div class="invoice-name">
+                                        <h2 class="text-end mb-0">{{ kind }}</h2>
+                                        <p class="doc-meta"><strong>{{ (isInvoice ? 'invoice.no' : 'invoice.quote_no')|trans }} :</strong> {{ document.reference }}</p>
+                                        <p class="doc-meta"><strong>{{ 'invoice.date'|trans }} :</strong> {{ document.createdAt ? document.createdAt|format_date }}</p>
+                                        {% if isInvoice and document.paid %}
+                                            <p class="doc-meta"><span class="doc-paid">{{ 'invoice.paid'|trans }}</span></p>
+                                        {% elseif not isInvoice and document.acceptedAt %}
+                                            <p class="doc-meta"><span class="doc-paid">{{ 'document.accepted_on'|trans({'%date%': document.acceptedAt|format_date}) }}</span></p>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="invoice-top">
+                            <div class="row">
+                                <div class="col-sm-6 mb-30">
+                                    <div class="invoice-number">
+                                        <h4 class="inv-title-1">{{ 'invoice.to'|trans }}</h4>
+                                        <p class="invo-addr-1 mb-0">
+                                            {% if document.prospect %}
+                                                {{ document.prospect.username }}<br>
+                                                {{ document.prospect.email }}<br>
+                                                {% if document.prospect.address %}{{ document.prospect.address }}<br>{% endif %}
+                                            {% endif %}
+                                        </p>
+                                    </div>
+                                </div>
+                                <div class="col-sm-6 mb-30">
+                                    {% if isInvoice %}
+                                        <h4 class="inv-title-1">{{ 'invoice.payment_period_date'|trans }}</h4>
+                                        <p class="inv-from-1 mb-3">{{ document.startDate ? document.startDate|format_date }}{{ document.endDate ? ' – ' ~ document.endDate|format_date }}
+                                            {% if document.dueDate %}<br>{{ 'invoice.payment_due_date'|trans }} : {{ document.dueDate|format_date }}{% endif %}
+                                        </p>
+                                    {% endif %}
+                                    <h4 class="inv-title-1">{{ 'invoice.payment_method'|trans }}</h4>
+                                    <p class="inv-from-1 mb-0">{{ 'invoice.payment_wire'|trans }}</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="invoice-center">
+                            <div class="order-summary">
+                                <h4>{{ 'invoice.payment_summary'|trans }}</h4>
+                                <div class="table-outer">
+                                    <table class="default-table invoice-table">
+                                        <thead>
+                                        <tr>
+                                            <th>{{ 'invoice.payment_description'|trans }}</th>
+                                            <th>{{ 'invoice.payment_price'|trans }}</th>
+                                            <th>{{ 'invoice.vat'|trans }} ({{ document.tva|format_percent_number({max_fraction_digit: 2}) }})</th>
+                                            <th>{{ 'invoice.payment_total'|trans }}</th>
+                                        </tr>
+                                        </thead>
+                                        <tbody>
+                                        <tr>
+                                            <td>{% for service in document.services %}{{ plain_text(service.title) }}{% if not loop.last %}<br>{% endif %}{% endfor %}</td>
+                                            <td style="white-space: nowrap;">{{ document.amount|format_currency(document.devise) }}</td>
+                                            <td style="white-space: nowrap;">{{ document.taxAmount|format_currency(document.devise) }}</td>
+                                            <td style="white-space: nowrap;">{{ document.total|format_currency(document.devise) }}</td>
+                                        </tr>
+                                        <tr>
+                                            <td><strong>{{ 'invoice.payment_due'|trans }}</strong></td>
+                                            <td></td>
+                                            <td></td>
+                                            <td style="white-space: nowrap;"><strong>{{ document.total|format_currency(document.devise) }}</strong></td>
+                                        </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="invoice-bottom">
+                            <div class="row">
+                                <div class="col-sm-8">
+                                    <div class="important-note mb-30">
+                                        <h3 class="inv-title-1">{{ 'invoice.important_title'|trans }}</h3>
+                                        <ul class="important-notes-list-1">{{ 'invoice.important_note'|trans|raw }}</ul>
+                                    </div>
+                                </div>
+                                <div class="col-sm-4">
+                                    <div class="text-end payment-info mb-30">
+                                        <h3 class="inv-title-1">{{ 'invoice.payment_info'|trans }}</h3>
+                                        <p class="mb-0 text-13">{{ 'invoice.payment_wire'|trans }}</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="invoice-btn-section clearfix">
+                        {# backUrl: client space. acceptUrl: signed, set by a DocumentPageEvent listener (billing-pro module). #}
+                        {% if backUrl ?? null %}
+                            <a class="btn btn-lg btn-theme" href="{{ backUrl }}">{{ 'document.back_to_space'|trans }}</a>
+                        {% endif %}
+                        {% if (acceptUrl ?? null) and not isInvoice and document.acceptedAt is null %}
+                            <form method="post" action="{{ acceptUrl }}" style="display: inline;" onsubmit="return confirm({{ 'document.accept_confirm'|trans|json_encode }})">
+                                <button type="submit" class="btn btn-lg btn-theme"><i class="fa fa-check" aria-hidden="true"></i> {{ 'document.accept_quote'|trans }}</button>
+                            </form>
+                        {% endif %}
+                        <button type="button" class="btn btn-lg btn-print btn-theme" onclick="window.print()">
+                            <i class="fa fa-print" aria-hidden="true"></i> {{ 'invoice.print'|trans }}
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

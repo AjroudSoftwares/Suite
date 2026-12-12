@@ -1,0 +1,167 @@
+{
+  "type": "project",
+  "license": "MIT",
+  "minimum-stability": "stable",
+  "prefer-stable": true,
+  "require": {
+    "php": ">=8.5",
+    "ext-ctype": "*",
+    "ext-iconv": "*",
+    "ext-libxml": "*",
+    "ext-simplexml": "*",
+    "ajroudsoftwares/admin-bundle": "0.1.x-dev",
+    "ajroudsoftwares/rss": "^2.0",
+    "azure-oss/storage-blob": "^2.2",
+    "azure-oss/storage-blob-flysystem": "^2.2",
+    "doctrine/dbal": "^4.2",
+    "doctrine/doctrine-bundle": "^3.0",
+    "doctrine/doctrine-migrations-bundle": "^4.0",
+    "doctrine/orm": "^3.5",
+    "gedmo/doctrine-extensions": "^3.22",
+    "league/flysystem": "^3.28",
+    "league/flysystem-local": "^3.28",
+    "nyholm/psr7": "^1.8",
+    "phpdocumentor/reflection-docblock": "^6.0",
+    "phpstan/phpdoc-parser": "^2.4",
+    "stof/doctrine-extensions-bundle": "^1.15",
+    "symfony/asset": "8.1.*",
+    "symfony/asset-mapper": "8.1.*",
+    "symfony/azure-mailer": "8.1.*",
+    "symfony/console": "8.1.*",
+    "symfony/doctrine-messenger": "8.1.*",
+    "symfony/dotenv": "8.1.*",
+    "symfony/expression-language": "8.1.*",
+    "symfony/flex": "^2",
+    "symfony/form": "8.1.*",
+    "symfony/framework-bundle": "8.1.*",
+    "symfony/html-sanitizer": "8.1.*",
+    "symfony/http-client": "8.1.*",
+    "symfony/intl": "8.1.*",
+    "symfony/mailer": "8.1.*",
+    "symfony/messenger": "8.1.*",
+    "symfony/mime": "8.1.*",
+    "symfony/monolog-bundle": "^4.1",
+    "symfony/notifier": "8.1.*",
+    "symfony/process": "8.1.*",
+    "symfony/property-access": "8.1.*",
+    "symfony/property-info": "8.1.*",
+    "symfony/rate-limiter": "8.1.*",
+    "symfony/runtime": "8.1.*",
+    "symfony/security-bundle": "8.1.*",
+    "symfony/serializer": "8.1.*",
+    "symfony/string": "8.1.*",
+    "symfony/translation": "8.1.*",
+    "symfony/twig-bundle": "8.1.*",
+    "symfony/uid": "8.1.*",
+    "symfony/ux-icons": "^3.8",
+    "symfony/validator": "8.1.*",
+    "symfony/web-link": "8.1.*",
+    "symfony/yaml": "8.1.*",
+    "symfonycasts/sass-bundle": "^0.10.0",
+    "twbs/bootstrap": "^5.3",
+    "twig/extra-bundle": "^2.12|^3.0",
+    "twig/intl-extra": "^3.10",
+    "twig/twig": "^2.12|^3.0",
+    "usarise/turnstile": "^0.8"
+  },
+  "config": {
+    "allow-plugins": {
+      "php-http/discovery": true,
+      "symfony/flex": true,
+      "symfony/runtime": true
+    },
+    "sort-packages": true
+  },
+  "autoload": {
+    "psr-4": {
+      "App\\": "src/"
+    }
+  },
+  "autoload-dev": {
+    "psr-4": {
+      "App\\Tests\\": "tests/"
+    }
+  },
+  "replace": {
+    "symfony/polyfill-ctype": "*",
+    "symfony/polyfill-iconv": "*",
+    "symfony/polyfill-php72": "*",
+    "symfony/polyfill-php73": "*",
+    "symfony/polyfill-php74": "*",
+    "symfony/polyfill-php80": "*",
+    "symfony/polyfill-php81": "*",
+    "symfony/polyfill-php82": "*"
+  },
+  "scripts": {
+    "auto-scripts": {
+      "cache:clear": "symfony-cmd",
+      "assets:install %PUBLIC_DIR%": "symfony-cmd",
+      "importmap:install": "symfony-cmd"
+    },
+    "check": [
+      "Composer\\Config::disableProcessTimeout",
+      "@putenv SYMFONY_DEPRECATIONS_HELPER=weak",
+      "@composer audit --locked",
+      "@php bin/console sass:build",
+      "@php bin/console lint:yaml config translations --parse-tags",
+      "@php bin/console lint:twig templates",
+      "@php bin/console lint:container",
+      "@php vendor/bin/phpstan analyse --no-progress --memory-limit=1G",
+      "@php bin/phpunit",
+      "@putenv SUITE_CORE_ONLY=1",
+      "@php bin/console lint:container",
+      "@php bin/phpunit --testsuite unit,application",
+      "@putenv SUITE_CORE_ONLY=0",
+      "@php vendor/bin/phpstan analyse --no-progress --memory-limit=1G -c packages/admin-bundle/phpstan.dist.neon",
+      "@php vendor/bin/phpunit -c packages/admin-bundle/phpunit.dist.xml",
+      "@php packages/admin-bundle/bin/docs-generate --check"
+    ],
+    "post-install-cmd": [
+      "@auto-scripts"
+    ],
+    "post-update-cmd": [
+      "@auto-scripts"
+    ]
+  },
+  "conflict": {
+    "symfony/symfony": "*"
+  },
+  "extra": {
+    "symfony": {
+      "allow-contrib": true,
+      "require": "8.1.*"
+    }
+  },
+  "require-dev": {
+    "dama/doctrine-test-bundle": "^8.6",
+    "doctrine/doctrine-fixtures-bundle": "^4.3",
+    "friendsofphp/php-cs-fixer": "^3.90",
+    "phpstan/phpstan": "^2.3",
+    "phpstan/phpstan-doctrine": "^2.1",
+    "phpstan/phpstan-symfony": "^2.1",
+    "phpunit/phpunit": "^13.0",
+    "symfony/browser-kit": "8.1.*",
+    "symfony/css-selector": "8.1.*",
+    "symfony/debug-bundle": "8.1.*",
+    "symfony/maker-bundle": "^1.52",
+    "symfony/phpunit-bridge": "8.1.*",
+    "symfony/stopwatch": "8.1.*",
+    "symfony/web-profiler-bundle": "8.1.*"
+  },
+  "repositories": [
+    {
+      "type": "github",
+      "url": "https://github.com/AjroudSoftwares/RSS.git"
+    },
+    {
+      "type": "path",
+      "url": "packages/admin-bundle",
+      "options": {
+        "versions": {
+          "ajroudsoftwares/admin-bundle": "0.1.x-dev"
+        }
+      }
+    }
+  ],
+  "description": "Ajroud Suite Community: company website and back office, built for AI agents"
+}

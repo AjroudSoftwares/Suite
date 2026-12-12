@@ -1,0 +1,43 @@
+{#- Form theme of the admin, used on top of bootstrap_5_layout.html.twig. -#}
+
+{#- Rich text: a toolbar and the textarea; admin.js replaces the textarea with a Tiptap editor (the textarea stays
+    the submitted value, and the fallback without JavaScript). -#}
+{% block admin_richtext_widget %}
+    {%- trans_default_domain 'AjroudAdmin' -%}
+    <div class="admin-richtext" data-admin-richtext="{{ asset('ajroud-admin/vendor/tiptap/tiptap.min.js') }}">
+        <div class="admin-richtext-toolbar" role="toolbar" aria-label="{{ 'richtext.toolbar'|trans }}" hidden>
+            {%- for group in [
+                [['bold', 'bi:type-bold'], ['italic', 'bi:type-italic'], ['underline', 'bi:type-underline'], ['strike', 'bi:type-strikethrough']],
+                [['heading2', 'bi:type-h2'], ['heading3', 'bi:type-h3']],
+                [['bulletList', 'bi:list-ul'], ['orderedList', 'bi:list-ol'], ['blockquote', 'bi:quote']],
+                [['link', 'bi:link-45deg'], ['clear', 'bi:eraser']],
+                [['undo', 'bi:arrow-counterclockwise'], ['redo', 'bi:arrow-clockwise']],
+            ] -%}
+                <span class="admin-richtext-group">
+                    {%- for command in group -%}
+                        <button type="button" class="admin-richtext-button" data-command="{{ command[0] }}" title="{{ ('richtext.' ~ command[0])|trans }}" aria-label="{{ ('richtext.' ~ command[0])|trans }}" aria-pressed="false">{{ admin_icon(command[1]) }}</button>
+                    {%- endfor -%}
+                </span>
+            {%- endfor -%}
+        </div>
+        {%- set attr = attr|merge({class: (attr.class|default('') ~ ' form-control admin-richtext-source')|trim, 'data-link-prompt': 'richtext.link_prompt'|trans}) -%}
+        <textarea {{ block('widget_attributes') }}>{{ value }}</textarea>
+    </div>
+{% endblock %}
+
+{#- Relation with autocomplete: a select holding the chosen records (the submitted value); admin.js adds the search box
+    and asks data-admin-autocomplete (the target admin's autocomplete route) as you type. -#}
+{% block admin_autocomplete_widget %}
+    {%- trans_default_domain 'AjroudAdmin' -%}
+    <select id="{{ id }}" name="{{ full_name }}" class="form-select{{ attr.class is defined ? ' ' ~ attr.class }}"
+            data-admin-autocomplete="{{ url }}"
+            data-placeholder="{{ 'autocomplete.placeholder'|trans }}"
+            data-no-results="{{ 'autocomplete.no_results'|trans }}"
+            data-remove="{{ 'autocomplete.remove'|trans }}"
+            {%- if multiple %} multiple{% endif %}
+            {%- if required %} required{% endif %}
+            {%- if disabled %} disabled{% endif %}>
+        {%- if not multiple %}<option value=""></option>{% endif -%}
+        {%- for option in selected %}<option value="{{ option.id }}" selected>{{ option.label }}</option>{% endfor -%}
+    </select>
+{% endblock %}

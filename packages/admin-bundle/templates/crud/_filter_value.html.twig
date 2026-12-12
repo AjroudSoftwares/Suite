@@ -1,0 +1,17 @@
+{#- Value of an active filter, as shown in its chip. Receives `field` and `value` (normalized by FilterApplier). -#}
+{%- trans_default_domain 'AjroudAdmin' -%}
+<span class="admin-chip-value">
+{%- if field.type.value in ['boolean', 'image'] -%}
+    {{ (value == '1' ? 'crud.yes' : 'crud.no')|trans }}
+{%- elseif field.type.value == 'choice' -%}
+    {%- set enum = field.getChoices() is iterable ? null : field.getChoices() -%}
+    {{ admin_choice_label(field, enum ? enum(enum).from(value) : value) }}
+{%- elseif field.type.value == 'relation' -%}
+    {%- set match = admin_relation_options(field)|filter(o => admin_id(o) is same as(value))|first -%}
+    {{ match ? admin_record(match) : value }}
+{%- elseif value is iterable -%}
+    {{ value.from ?? '…' }} – {{ value.to ?? '…' }}
+{%- else -%}
+    {{ value }}
+{%- endif -%}
+</span>

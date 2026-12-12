@@ -1,0 +1,9 @@
+{#- Hidden inputs reproducing `query` (nested arrays such as filter[status]), so a GET form keeps the rest of the list state. -#}
+{%- macro inputs(name, value) -%}
+    {%- if value is iterable -%}
+        {%- for key, item in value -%}{{ _self.inputs(name ~ '[' ~ key ~ ']', item) }}{%- endfor -%}
+    {%- else -%}
+        <input type="hidden" name="{{ name }}" value="{{ value }}">
+    {%- endif -%}
+{%- endmacro -%}
+{%- for name, value in query -%}{{ _self.inputs(name, value) }}{%- endfor -%}

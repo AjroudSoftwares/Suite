@@ -1,0 +1,8 @@
+# Strictest level: the bundle is public API. Run from the bundle folder, or from the app with -c.
+parameters:
+    level: max
+    paths:
+        - src
+        - config
+        - tools
+    tmpDir: var/phpstan

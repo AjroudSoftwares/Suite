@@ -1,0 +1,10 @@
+controllers:
+    resource:
+        path: ../src/Controller/
+        namespace: App\Controller
+    type: attribute
+
+# Controllers of the Ajroud Suite modules (App\Module\ModuleRouteLoader).
+suite_modules:
+    resource: .
+    type: suite_modules

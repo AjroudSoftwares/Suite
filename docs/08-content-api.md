@@ -1,0 +1,306 @@
+# Data API
+
+A JSON API to read and change the application's data without the admin: the site content (services, articles, projects,
+announcements) and the business data (visitor requests, meetings, prospects, clients, quotes, invoices, notifications, news feeds).
+It exists so that Claude (or a script) can apply changes on request. Code: `src/Controller/Api/ContentApiController.php`,
+resources: `src/Api/ContentResources.php`, tests: `tests/Application/ContentApiTest.php`.
+
+**Editions:** reading is Community; writing (`POST`, `PATCH`) needs the Enterprise edition (a module providing `App\Api\ContentApiWrites`, today `modules/mcp`). Without it, writes answer 403 and `GET /api/content` says `"writable": false`. This site has it.
+
+**Not in the API, on purpose:** passwords and roles (admin accounts are read-only, so a leaked token cannot create or take over
+an account), file uploads (use the admin), and deleting anything (hide or unpublish instead, so every change can be undone).
+
+**The token gives access to personal and financial data.** Treat it like the admin password: only in the App Setting and in your
+`.env.local`, changed if it may have leaked.
+
+## 1. Setup
+
+| Where | Setting | Value |
+|---|---|---|
+| Azure App Service → Environment variables | `CONTENT_API_TOKEN` | A random secret of 32+ characters, e.g. `openssl rand -hex 32`. Saving restarts the app |
+| Azure App Service → Environment variables | `CONTENT_API_USER` | The admin username the API acts as (needs `ROLE_ADMIN`), e.g. `admin`. Recorded as author of each change |
+| Your PC, `.env.local` (gitignored) | `PROD_CONTENT_API_TOKEN` | The same token, so Claude can call the API without the token ever being typed in a chat or committed |
+
+The API answers 401 to everything while either App Setting is empty. To revoke access, change or empty the token.
+
+## 2. Requests
+
+Base URL: `https://your-site.example/api/content` (the path kept its first name). Header on every request: `Authorization: Bearer <token>`. Bodies are JSON.
+
+| Request | Does |
+|---|---|
+| `GET /api/content` | Lists the resources and their fields (this page in machine form) |
+| `GET /api/content/{resource}` | Items of a resource, all languages: `?limit=100` (max 500) `&offset=0`, oldest first, with `total` |
+| `GET /api/content/{resource}/{id}` | One item |
+| `POST /api/content/{resource}` | Creates an item. Answers 201 with the item |
+| `PATCH /api/content/{resource}/{id}` | Changes only the fields sent. Answers 200 with the whole item |
+
+Errors: 400 (wrong field, type or value, with a message saying which), 401 (token), 403 (the API user is not an admin),
+404 (unknown resource or id), 405 (DELETE), 422 (entity validation).
+
+**Translated fields** are objects with any of `fr`, `en`, `ar`: `{"title": {"en": "Code audit"}}` changes only the English title.
+`fr` is the default language: it is stored in the entity's own table, the others in the Gedmo translation table (`ext_translations`).
+Sending `null` or `""` for a language removes that text. A plain string for a translated field is refused, so a language is never guessed.
+
+Every response item has `id`, its fields, `createdAt`/`updatedAt` when the entity has them, and `url` (the French public page, for services and articles).
+Ids are integers, except quotes, invoices and signatures (ULIDs, 26 characters; the admin's 36-character form works too).
+Links to other items are ids: `"prospect": 4`, `"services": [1, 3]` (a list replaces the whole set).
+Every write is logged with field names only, never values (`Content API: updated service #3 (title, disabled)`, visible in the admin's Logs page) and empties the page cache, so the site shows the change at once.
+
+## 3. Content: field mapping
+
+Types: `string` (max 255 characters), `html` (rendered as is on the site: use `<p>`, `<h2>`, `<ul><li>`, `<b>`, `<a href>`; no scripts or inline styles),
+`bool`, `datetime` (`2026-11-27` or `2026-11-27T09:00:00+01:00`), `url` (`https://…` or a site path starting with `/`), `enum`, `ref` (id of another resource).
+
+### `service`: table `service`
+| Field | Type | Translated | Shown on the site |
+|---|---|---|---|
+| `title` | string | yes | Card title (home, /services), page `<h1>` and `<title>`, footer links, the contact and booking forms. The page address is built from it (`/fr/services/3-mon-titre`); old addresses redirect |
+| `description` | html | yes | Service page body. Its **first 157 characters** are the card text and its first 160 the Google description, so start with a one-sentence summary. The page is only indexed by Google once the text reaches **300 characters** |
+| `disabled` | bool | | `true` hides the service everywhere and it can no longer be booked |
+| `images` | | | Read-only (admin uploads) |
+
+Required to create: `title.fr`. A language without a title is not shown in that language's lists.
+
+### `article`: table `article` (Insights)
+| Field | Type | Translated | Shown on the site |
+|---|---|---|---|
+| `title` | string | yes | Card, page `<h1>`, feed. **An article exists in a language only if its title is translated into it** (no hreflang otherwise) |
+| `summary` | string | yes | Card text and Google description (otherwise the start of the content) |
+| `content` | html | yes | Page body |
+| `publishedAt` | datetime | | `null` = draft (hidden), a future date = scheduled, a past date = published. The menu item "Articles" appears once one is published |
+
+Required to create: `title.fr`. Create as a draft, check, then set `publishedAt`.
+
+### `project`: table `project`
+| Field | Type | Translated | Shown on the site |
+|---|---|---|---|
+| `title` | string | yes | Home page "Our projects" card |
+| `description` | string | yes | Card text |
+| `link` | url | | "Visit the website" button |
+| `disabled` | bool | | `true` hides the card |
+| `image` | | | Read-only (admin uploads) |
+
+### `sticky_flash`: table `sticky_flash` (announcements)
+| Field | Type | Translated | Shown on the site |
+|---|---|---|---|
+| `label` | enum | | Colour: `primary`, `secondary`, `success`, `danger`, `warning`, `info`, `light`, `dark` |
+| `header` | string | yes | Bold title of the pop-up card |
+| `content` | html | yes | Card text |
+| `disabled` | bool | | `true` hides it |
+
+One card shows at a time, in order of id. A visitor who closed a card never sees that id again (remembered in their browser):
+editing a card does not show it again to them; to announce something new, create a new one and disable the old one.
+
+### `button`: table `button` (inside an announcement)
+| Field | Type | Translated | Shown on the site |
+|---|---|---|---|
+| `stickyFlash` | ref | | The announcement (`sticky_flash` id) it belongs to |
+| `label` | string | yes | Button text |
+| `url` | url | | Where it goes |
+| `type` | enum | | Style: `primary`, `secondary`, `success`, `danger`, `warning`, `info`, `light`, `dark`, `outline-primary`, `link` |
+
+Required to create: `stickyFlash`, `url`, `label.fr`.
+
+## 4. Business data: field mapping
+
+Generated from the code with `php bin/console app:content-api:doc` (paste its output here after a mapping change).
+Types `number`, `int`, `date`, `json` (any array or object), `ref` (one id), `refs` (list of ids) come from the Doctrine mapping.
+`createdBy`/`modifiedBy` are filled with the API user. Visitor requests, prospects and clients are personal data: never copy them
+outside the application, and `app:purge` still deletes old requests.
+
+### `contact`: table `contact`
+Visitor requests from the contact form (admin: Contacts). Personal data. Required to create: `email`.
+
+| Field | Column | Type | Notes |
+|---|---|---|---|
+| `name` | `name` | string (255) |  |
+| `email` | `email` | string (255) |  |
+| `subject` | `subject` | string (255) |  |
+| `message` | `message` | text |  |
+| `createdAt` | `created_at` | datetime | read-only |
+| `updatedAt` | `updated_at` | datetime | read-only |
+
+### `meeting`: table `contact`
+Meeting requests from a service page (admin: Meetings). Personal data. Required to create: `email`.
+
+| Field | Column | Type | Notes |
+|---|---|---|---|
+| `name` | `name` | string (255) |  |
+| `email` | `email` | string (255) |  |
+| `subject` | `subject` | string (255) |  |
+| `message` | `message` | text |  |
+| `createdAt` | `created_at` | datetime | read-only |
+| `updatedAt` | `updated_at` | datetime | read-only |
+| `dates` | `dates` | json |  |
+| `confirmDate` | `confirm_date` | datetime |  |
+| `notes` | `notes` | json |  |
+| `prospect` | `prospect_id` | ref | id(s) of `prospect` or `client` |
+| `service` | `service_id` | ref | id(s) of `service` |
+
+### `prospect`: table `prospect`
+Prospects (admin: Prospects). Personal data. Required to create: `username`.
+
+| Field | Column | Type | Notes |
+|---|---|---|---|
+| `username` | `username` | string (255) |  |
+| `email` | `email` | string (255) |  |
+| `description` | `description` | text |  |
+| `address` | `address` | string (255) |  |
+| `createdAt` | `created_at` | datetime | read-only |
+| `updatedAt` | `updated_at` | datetime | read-only |
+| `meetings` | (on the other table) | refs | id(s) of `meeting`, read-only |
+| `services` | `table prospect_service` | refs | id(s) of `service` |
+| `quotes` | (on the other table) | refs | id(s) of `quote` or `invoice`, read-only |
+| `createdBy` | `created_by_id` | ref | id(s) of `user`, read-only |
+| `modifiedBy` | `modified_by_id` | ref | id(s) of `user`, read-only |
+
+### `client`: table `prospect`
+Clients (admin: Clients). Personal data. Required to create: `username`.
+
+| Field | Column | Type | Notes |
+|---|---|---|---|
+| `username` | `username` | string (255) |  |
+| `email` | `email` | string (255) |  |
+| `description` | `description` | text |  |
+| `address` | `address` | string (255) |  |
+| `createdAt` | `created_at` | datetime | read-only |
+| `updatedAt` | `updated_at` | datetime | read-only |
+| `code` | `code` | string | read-only |
+| `meetings` | (on the other table) | refs | id(s) of `meeting`, read-only |
+| `services` | `table prospect_service` | refs | id(s) of `service` |
+| `quotes` | (on the other table) | refs | id(s) of `quote` or `invoice`, read-only |
+| `createdBy` | `created_by_id` | ref | id(s) of `user`, read-only |
+| `modifiedBy` | `modified_by_id` | ref | id(s) of `user`, read-only |
+
+### `quote`: table `quote`
+Quotes (admin: Quotes). Ids are ULIDs.
+
+| Field | Column | Type | Notes |
+|---|---|---|---|
+| `number` | `number` | int |  |
+| `sentAt` | `sent_at` | datetime |  |
+| `tva` | `tva` | number |  |
+| `amount` | `amount` | number |  |
+| `devise` | `devise` | string (255) |  |
+| `createdAt` | `created_at` | datetime | read-only |
+| `updatedAt` | `updated_at` | datetime | read-only |
+| `acceptedAt` | `accepted_at` | datetime |  |
+| `prospect` | `prospect_id` | ref | id(s) of `prospect` or `client` |
+| `services` | `table quote_service` | refs | id(s) of `service` |
+| `createdBy` | `created_by_id` | ref | id(s) of `user`, read-only |
+| `modifiedBy` | `modified_by_id` | ref | id(s) of `user`, read-only |
+
+### `invoice`: table `quote`
+Invoices (admin: Invoices). Ids are ULIDs. Seller details are printed from translations, not stored here.
+
+| Field | Column | Type | Notes |
+|---|---|---|---|
+| `number` | `number` | int |  |
+| `sentAt` | `sent_at` | datetime |  |
+| `tva` | `tva` | number |  |
+| `amount` | `amount` | number |  |
+| `devise` | `devise` | string (255) |  |
+| `createdAt` | `created_at` | datetime | read-only |
+| `updatedAt` | `updated_at` | datetime | read-only |
+| `startDate` | `start_date` | date |  |
+| `endDate` | `end_date` | date |  |
+| `dueDate` | `due_date` | date |  |
+| `Paid` | `paid` | bool |  |
+| `prospect` | `prospect_id` | ref | id(s) of `prospect` or `client` |
+| `services` | `table quote_service` | refs | id(s) of `service` |
+| `createdBy` | `created_by_id` | ref | id(s) of `user`, read-only |
+| `modifiedBy` | `modified_by_id` | ref | id(s) of `user`, read-only |
+| `signature` | (on the other table) | refs | id(s) of `signature`, read-only |
+
+### `signature`: table `signed` (read-only)
+Signed invoice links (admin: invoice signature). Ids are ULIDs.
+
+| Field | Column | Type | Notes |
+|---|---|---|---|
+| `expirationDate` | `expiration_date` | date | read-only |
+| `content` | `content` | text | read-only |
+| `createdAt` | `created_at` | datetime | read-only |
+| `updatedAt` | `updated_at` | datetime | read-only |
+| `invoice` | `invoice_id` | ref | id(s) of `invoice`, read-only |
+| `createdBy` | `created_by_id` | ref | id(s) of `user`, read-only |
+| `modifiedBy` | `modified_by_id` | ref | id(s) of `user`, read-only |
+
+### `notification`: table `notification`
+Admin notifications (bell icon in the admin). Required to create: `title`.
+
+| Field | Column | Type | Notes |
+|---|---|---|---|
+| `title` | `title` | string (255) |  |
+| `description` | `description` | text |  |
+| `link` | `link` | string (255) |  |
+| `isRead` | `is_read` | bool |  |
+| `createdAt` | `created_at` | datetime | read-only |
+| `updatedAt` | `updated_at` | datetime | read-only |
+
+### `feed_category`: table `feed_category`
+News categories of "Mon espace". Required to create: `title`.
+
+| Field | Column | Type | Notes |
+|---|---|---|---|
+| `title` | `title` | string (255) |  |
+| `description` | `description` | string (255) |  |
+| `createdAt` | `created_at` | datetime | read-only |
+| `updatedAt` | `updated_at` | datetime | read-only |
+| `feedProviders` | (on the other table) | refs | id(s) of `feed_provider`, read-only |
+| `createdBy` | `created_by_id` | ref | id(s) of `user`, read-only |
+| `modifiedBy` | `modified_by_id` | ref | id(s) of `user`, read-only |
+
+### `feed_provider`: table `feed_provider`
+RSS sources of "Mon espace". Required to create: `link`.
+
+| Field | Column | Type | Notes |
+|---|---|---|---|
+| `link` | `link` | string (255) |  |
+| `important` | `important` | bool |  |
+| `createdAt` | `created_at` | datetime | read-only |
+| `updatedAt` | `updated_at` | datetime | read-only |
+| `categories` | `table feed_provider_feed_category` | refs | id(s) of `feed_category` |
+| `createdBy` | `created_by_id` | ref | id(s) of `user`, read-only |
+| `modifiedBy` | `modified_by_id` | ref | id(s) of `user`, read-only |
+
+### `user`: table `user` (read-only)
+Admin accounts. Read-only; password and roles are never exposed.
+
+| Field | Column | Type | Notes |
+|---|---|---|---|
+| `username` | `username` | string (180) | read-only |
+| `email` | `email` | string (255) | read-only |
+| `isConfirmed` | `is_confirmed` | bool | read-only |
+| `isActive` | `is_active` | bool | read-only |
+| `createdAt` | `created_at` | datetime | read-only |
+| `updatedAt` | `updated_at` | datetime | read-only |
+| `feedCategories` | (on the other table) | refs | id(s) of `feed_category`, read-only |
+| `feedProviders` | (on the other table) | refs | id(s) of `feed_provider`, read-only |
+| `createdBy` | `created_by_id` | ref | id(s) of `user`, read-only |
+| `modifiedBy` | `modified_by_id` | ref | id(s) of `user`, read-only |
+
+## 5. Procedure for Claude
+
+When asked to read or change data through the API:
+
+1. Read the token from `.env.local` (`PROD_CONTENT_API_TOKEN`) into a shell variable; never print it, never put it in a file, a commit or a message.
+2. `GET` the item(s) first. For a new item, `GET` the list to avoid duplicates.
+3. Show the user what will change (old → new, per language), and write all three languages unless told otherwise (follow `translations/` style: French default, Arabic right-to-left, no phone, email or address in public content). Don't repeat personal data in messages beyond what the task needs.
+4. Write only after the user agreed to that change, with `PATCH` (only the fields that change) or `POST`.
+5. Check the response, then open the `url` (or the page listed above) and confirm the change is visible.
+6. Report what changed, with the ids. Nothing to commit: the data lives in the production database.
+
+Example (Git Bash):
+```bash
+TOKEN=$(grep '^PROD_CONTENT_API_TOKEN=' .env.local | cut -d= -f2-)
+curl -s -H "Authorization: Bearer $TOKEN" https://your-site.example/api/content/service/3
+curl -s -X PATCH -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+     -d '{"title": {"en": "Microsoft Solutions"}}' https://your-site.example/api/content/service/3
+```
+
+## 6. Adding a resource or a field
+
+A new column of a business entity appears by itself: regenerate section 4. A new entity: add it to `ContentResources::MAPPED`
+(or, for public content, to `content()` with section 3 by hand and `HttpCachePurger::CONTENT`), and to the test.
+A field that must never be exposed goes in `ContentResources::HIDDEN`.

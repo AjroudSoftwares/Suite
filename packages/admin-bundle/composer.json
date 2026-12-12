@@ -1,0 +1,91 @@
+{
+    "name": "ajroudsoftwares/admin-bundle",
+    "description": "A modern, documented admin generator for Symfony: Bootstrap 5, dark mode, right-to-left, multilingual, no satellite bundles.",
+    "type": "symfony-bundle",
+    "license": "MIT",
+    "homepage": "https://ajroudsoftwares.github.io/admin-bundle/",
+    "keywords": [
+        "symfony",
+        "admin",
+        "backoffice",
+        "crud",
+        "bootstrap",
+        "doctrine"
+    ],
+    "authors": [
+        {
+            "name": "AjroudSoftwares",
+            "homepage": "https://ajroudsoftwares.tn"
+        }
+    ],
+    "support": {
+        "docs": "https://ajroudsoftwares.github.io/admin-bundle/",
+        "issues": "https://github.com/AjroudSoftwares/admin-bundle/issues",
+        "source": "https://github.com/AjroudSoftwares/admin-bundle"
+    },
+    "require": {
+        "ext-intl": "*",
+        "php": ">=8.5",
+        "doctrine/dbal": "^4.5",
+        "doctrine/doctrine-bundle": "^2.13 || ^3.0",
+        "doctrine/orm": "^3.8",
+        "symfony/asset": "^8.1",
+        "symfony/asset-mapper": "^8.1",
+        "symfony/config": "^8.1",
+        "symfony/console": "^8.1",
+        "symfony/dependency-injection": "^8.1",
+        "symfony/doctrine-bridge": "^8.1",
+        "symfony/event-dispatcher": "^8.1",
+        "symfony/filesystem": "^8.1",
+        "symfony/form": "^8.1",
+        "symfony/framework-bundle": "^8.1",
+        "symfony/html-sanitizer": "^8.1",
+        "symfony/http-foundation": "^8.1",
+        "symfony/http-kernel": "^8.1",
+        "symfony/mime": "^8.1",
+        "symfony/options-resolver": "^8.1",
+        "symfony/polyfill-php86": "^1.43",
+        "symfony/property-access": "^8.1",
+        "symfony/routing": "^8.1",
+        "symfony/security-bundle": "^8.1",
+        "symfony/security-csrf": "^8.1",
+        "symfony/string": "^8.1",
+        "symfony/translation": "^8.1",
+        "symfony/twig-bundle": "^8.1",
+        "symfony/validator": "^8.1",
+        "twig/twig": "^3.20"
+    },
+    "require-dev": {
+        "gedmo/doctrine-extensions": "^3.20",
+        "phpstan/phpstan": "^2.1",
+        "phpunit/phpunit": "^13.0",
+        "symfony/browser-kit": "^8.1",
+        "symfony/css-selector": "^8.1",
+        "symfony/error-handler": "^8.1.5",
+        "symfony/yaml": "^8.1"
+    },
+    "autoload": {
+        "psr-4": {
+            "AjroudSoftwares\\AdminBundle\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "AjroudSoftwares\\AdminBundle\\Tests\\": "tests/",
+            "AjroudSoftwares\\AdminBundle\\Tools\\": "tools/"
+        }
+    },
+    "scripts": {
+        "check": [
+            "@php vendor/bin/phpstan analyse --no-progress",
+            "@php vendor/bin/phpunit",
+            "@php bin/docs-generate --check"
+        ]
+    },
+    "config": {
+        "sort-packages": true
+    },
+    "suggest": {
+        "gedmo/doctrine-extensions": "Translatable fields as language tabs (Gedmo Translatable)"
+    }
+}

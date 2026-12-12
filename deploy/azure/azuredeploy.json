@@ -1,0 +1,185 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "_generator": {
+      "name": "bicep",
+      "version": "0.49.2.45890",
+      "templateHash": "11994364608298332302"
+    }
+  },
+  "parameters": {
+    "siteName": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 60,
+      "metadata": {
+        "description": "Name of the site, also its address: https://<name>.azurewebsites.net (letters, digits and hyphens)."
+      }
+    },
+    "companyName": {
+      "type": "string",
+      "metadata": {
+        "description": "Your company name, shown on the site and in emails."
+      }
+    },
+    "adminUser": {
+      "type": "string",
+      "defaultValue": "admin",
+      "metadata": {
+        "description": "Username of the first admin."
+      }
+    },
+    "adminPassword": {
+      "type": "securestring",
+      "minLength": 12,
+      "metadata": {
+        "description": "Password of the first admin (12 characters or more). Used at the first start only."
+      }
+    },
+    "adminEmail": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Email of the first admin (optional)."
+      }
+    },
+    "ownerEmails": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Who receives contact and meeting requests, comma-separated (optional, can be set later)."
+      }
+    },
+    "mailerDsn": {
+      "type": "securestring",
+      "defaultValue": "",
+      "metadata": {
+        "description": "How the site sends emails, e.g. smtp://user:password@smtp.example.com:587. Empty: no emails are sent."
+      }
+    },
+    "mailerSender": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Sender address of the emails (a domain the mail transport may send for). Empty: the admin email."
+      }
+    },
+    "licence": {
+      "type": "securestring",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Enterprise licence key (optional)."
+      }
+    },
+    "storageConnectionString": {
+      "type": "securestring",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Enterprise (cloud module): connection string of an Azure storage account for uploads and off-site backups (optional)."
+      }
+    },
+    "blobPrefix": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "With storageConnectionString: prefix of the containers of this site, to share one storage account (e.g. acme-)."
+      }
+    },
+    "image": {
+      "type": "string",
+      "defaultValue": "ghcr.io/ajroudsoftwares/suite:latest",
+      "metadata": {
+        "description": "Container image. Enterprise: an image you built with your Composer token (see deploy/azure/README.md)."
+      }
+    },
+    "sku": {
+      "type": "string",
+      "defaultValue": "B1",
+      "allowedValues": [
+        "B1",
+        "B2",
+        "B3",
+        "S1",
+        "P0v3",
+        "P1v3"
+      ],
+      "metadata": {
+        "description": "App Service plan size. B1 is enough for a company site."
+      }
+    },
+    "location": {
+      "type": "string",
+      "defaultValue": "[resourceGroup().location]"
+    },
+    "existingPlanId": {
+      "type": "string",
+      "defaultValue": "",
+      "metadata": {
+        "description": "Resource id of an existing App Service plan to share (several small sites per plan, one instance each). Empty: a plan of its own."
+      }
+    },
+    "tags": {
+      "type": "object",
+      "defaultValue": {},
+      "metadata": {
+        "description": "Tags on the site (suite-cloud uses suite-customer)."
+      }
+    }
+  },
+  "variables": {
+    "appSettings": "[concat(createArray(createObject('name', 'WEBSITES_ENABLE_APP_SERVICE_STORAGE', 'value', 'true'), createObject('name', 'SUITE_DATA_DIR', 'value', '/home/data'), createObject('name', 'WEBSITES_PORT', 'value', '80'), createObject('name', 'WEBSITES_CONTAINER_START_TIME_LIMIT', 'value', '600'), createObject('name', 'SUITE_ADMIN', 'value', parameters('adminUser')), createObject('name', 'SUITE_ADMIN_PASSWORD', 'value', parameters('adminPassword')), createObject('name', 'SUITE_ADMIN_EMAIL', 'value', parameters('adminEmail')), createObject('name', 'SUITE_COMPANY', 'value', parameters('companyName')), createObject('name', 'SUITE_WEBSITE', 'value', format('https://{0}.azurewebsites.net', parameters('siteName'))), createObject('name', 'MAILER_DSN', 'value', if(empty(parameters('mailerDsn')), 'null://null', parameters('mailerDsn'))), createObject('name', 'MAILER_SENDER', 'value', if(empty(parameters('mailerSender')), parameters('adminEmail'), parameters('mailerSender')))), if(empty(parameters('ownerEmails')), createArray(), createArray(createObject('name', 'OWNER_EMAILS', 'value', parameters('ownerEmails')), createObject('name', 'ALERT_EMAIL_TO', 'value', parameters('ownerEmails')))), if(empty(parameters('licence')), createArray(), createArray(createObject('name', 'SUITE_LICENCE', 'value', parameters('licence')))), if(empty(parameters('storageConnectionString')), createArray(), createArray(createObject('name', 'AZURE_STORAGE_CONNECTION_STRING', 'value', parameters('storageConnectionString')), createObject('name', 'AZURE_BLOB_PREFIX', 'value', parameters('blobPrefix')), createObject('name', 'MEDIA_STORAGE', 'value', 'azure'))))]"
+  },
+  "resources": [
+    {
+      "condition": "[empty(parameters('existingPlanId'))]",
+      "type": "Microsoft.Web/serverfarms",
+      "apiVersion": "2023-12-01",
+      "name": "[format('{0}-plan', parameters('siteName'))]",
+      "location": "[parameters('location')]",
+      "kind": "linux",
+      "sku": {
+        "name": "[parameters('sku')]",
+        "capacity": 1
+      },
+      "properties": {
+        "reserved": true
+      }
+    },
+    {
+      "type": "Microsoft.Web/sites",
+      "apiVersion": "2023-12-01",
+      "name": "[parameters('siteName')]",
+      "location": "[parameters('location')]",
+      "tags": "[parameters('tags')]",
+      "kind": "app,linux,container",
+      "properties": {
+        "serverFarmId": "[if(empty(parameters('existingPlanId')), resourceId('Microsoft.Web/serverfarms', format('{0}-plan', parameters('siteName'))), parameters('existingPlanId'))]",
+        "httpsOnly": true,
+        "clientAffinityEnabled": false,
+        "siteConfig": {
+          "linuxFxVersion": "[format('DOCKER|{0}', parameters('image'))]",
+          "alwaysOn": true,
+          "http20Enabled": true,
+          "minTlsVersion": "1.2",
+          "ftpsState": "Disabled",
+          "healthCheckPath": "/health",
+          "appSettings": "[variables('appSettings')]"
+        }
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Web/serverfarms', format('{0}-plan', parameters('siteName')))]"
+      ]
+    }
+  ],
+  "outputs": {
+    "url": {
+      "type": "string",
+      "value": "[format('https://{0}', reference(resourceId('Microsoft.Web/sites', parameters('siteName')), '2023-12-01').defaultHostName)]"
+    },
+    "admin": {
+      "type": "string",
+      "value": "[format('https://{0}/admin/', reference(resourceId('Microsoft.Web/sites', parameters('siteName')), '2023-12-01').defaultHostName)]"
+    }
+  }
+}

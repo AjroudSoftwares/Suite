@@ -1,0 +1,43 @@
+{#- Database migrations (MigrationsController, app:migrate): pending ones, run after a backup. -#}
+{% extends admin_layout() %}
+
+{% block page_title %}{{ 'admin.migrations.title'|trans }}{% endblock %}
+
+{% block content %}
+    {% if output is not null %}
+        <div class="alert alert-{{ success ? 'success' : 'danger' }}">
+            <strong>{{ (success ? 'admin.migrations.done' : 'admin.migrations.failed')|trans }}</strong>
+            <pre class="mb-0 mt-2 text-wrap">{{ output }}</pre>
+        </div>
+    {% endif %}
+
+    <div class="card admin-card">
+        <div class="card-body">
+            {% if pending.run is empty %}
+                <p class="text-success mb-0">{{ admin_icon('bi:check-circle') }} {{ 'admin.migrations.up_to_date'|trans }}</p>
+            {% else %}
+                <p>{{ 'admin.migrations.to_run'|trans }}</p>
+                <ul>
+                    {% for item in pending.run %}
+                        <li><code>{{ item.version|split('\\')|last }}</code> {{ item.description }}</li>
+                    {% endfor %}
+                </ul>
+                <form method="post" action="{{ path('admin_migrations_run') }}" onsubmit="return confirm('{{ 'admin.migrations.confirm'|trans|e('js') }}')">
+                    <input type="hidden" name="_token" value="{{ csrf_token('admin_migrations') }}">
+                    <button type="submit" class="btn btn-primary">{{ admin_icon('bi:play-fill') }}<span>{{ 'admin.migrations.run'|trans }}</span></button>
+                </form>
+                <p class="form-text">{{ 'admin.migrations.help'|trans }}</p>
+            {% endif %}
+
+            {% if pending.skipped is not empty %}
+                <hr>
+                <p class="text-body-secondary">{{ 'admin.migrations.skipped'|trans }}</p>
+                <ul class="text-body-secondary mb-0">
+                    {% for item in pending.skipped %}
+                        <li><code>{{ item.version|split('\\')|last }}</code> : {{ item.reason }}</li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        </div>
+    </div>
+{% endblock %}

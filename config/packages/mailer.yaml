@@ -1,0 +1,9 @@
+framework:
+    mailer:
+        dsn: '%env(MAILER_DSN)%'
+        envelope:
+            sender: '%env(MAILER_SENDER)%'
+#        transports:
+            #$email->getHeaders()->addTextHeader('X-Transport', 'alternative');
+#            default: '%env(MAILER_DSN)%'
+#            no_reply: '%env(MAILER_DSN_NO_REPLY)%'

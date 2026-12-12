@@ -1,0 +1,11 @@
+/* assets/styles/admin-theme.css: brand tweaks on top of the bundle theme (load it from the stylesheets block). */
+:root {
+    --admin-sidebar-width: 17rem;
+    --admin-radius: .5rem;
+    --admin-font: "Inter", system-ui, sans-serif;
+}
+
+[data-bs-theme="dark"] {
+    --admin-body-bg: #0b1220;
+    --admin-surface: #111a2e;
+}

@@ -1,0 +1,10 @@
+# Enterprise licence keys (App\Licence, docs/10-editions-plan.md §5) are checked offline against these public keys.
+# Add a key with: php tools/licence.php keygen (the private key stays on the issuer's machine, never in git).
+# Several keys are allowed, so a key can be rotated without invalidating licences already issued.
+parameters:
+    app.licence_public_keys: ['CMAm8EemrJBN0eG+qwQFh2/deb9CfCl65dNnLIo6AxY=']
+
+when@test:
+    parameters:
+        # Test-only key pair (tests/Unit/Licence/TestLicences.php holds its private half): never listed outside tests.
+        app.licence_public_keys: ['c+ZjxiEEqAucguPtLUNcjq6iZ0lE9PAK1YS5H+0iZlw=']

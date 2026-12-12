@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xml:lang="{{ app.locale }}">
+    <title>{{ 'layout.company_name'|trans }} - {{ 'insights.title'|trans }}</title>
+    <id>{{ url('main_insights') }}</id>
+    <link rel="alternate" type="text/html" href="{{ url('main_insights') }}"/>
+    <link rel="self" type="application/atom+xml" href="{{ url('main_insights_feed') }}"/>
+    <updated>{{ (articles ? articles|first.publishedAt : 'now')|date('c') }}</updated>
+    <author><name>{{ company.name }}</name></author>
+{% for article in articles %}
+    <entry>
+        <title>{{ article.title }}</title>
+        <id>{{ article_url(article) }}</id>
+        <link rel="alternate" type="text/html" href="{{ article_url(article) }}"/>
+        <published>{{ article.publishedAt|date('c') }}</published>
+        <updated>{{ article.publishedAt|date('c') }}</updated>
+        <summary>{{ article.summary ?: plain_text(article.content)|slice(0, 300) }}</summary>
+    </entry>
+{% endfor %}
+</feed>

@@ -1,0 +1,47 @@
+
+###> symfony/framework-bundle ###
+/.env.local
+/.env.local.php
+/.env.*.local
+/config/secrets/prod/prod.decrypt.private.php
+/public/bundles/
+/var/
+/vendor/
+###< symfony/framework-bundle ###
+
+###> symfony/phpunit-bridge ###
+.phpunit.result.cache
+/.phpunit.cache/
+/phpunit.xml
+###< symfony/phpunit-bridge ###
+
+/.idea/
+/storage/
+
+###> squizlabs/php_codesniffer ###
+/.phpcs-cache
+/phpcs.xml
+###< squizlabs/php_codesniffer ###
+
+###> friendsofphp/php-cs-fixer ###
+/.php-cs-fixer.php
+/.php-cs-fixer.cache
+###< friendsofphp/php-cs-fixer ###
+
+###> local tooling ###
+/.vscode/
+/.claude/settings.local.json
+###< local tooling ###
+
+###> asset pipeline: public/assets itself is committed (images, uploads) ###
+/public/build/
+/assets/vendor/
+###< asset pipeline ###
+/public/assets/media/variants/
+/public/assets/media/projects/
+
+###> phpstan/phpstan ###
+phpstan.neon
+###< phpstan/phpstan ###
+
+/config/removed-files.txt

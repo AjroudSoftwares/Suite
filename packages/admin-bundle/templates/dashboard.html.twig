@@ -1,0 +1,36 @@
+{#-
+    Admin home page. Receives `widgets` (visible to the user, in order). Each widget is a placeholder that admin.js
+    fills from its URL (ajroud_admin_widget), so the page shows at once and widgets load in parallel.
+    @block dashboard_widgets: The grid of widgets.
+-#}
+{% extends admin_layout() %}
+{% trans_default_domain 'AjroudAdmin' %}
+
+{% block page_title %}{{ 'dashboard.title'|trans }}{% endblock %}
+
+{% block content %}
+    {% block dashboard_widgets %}
+        {% if widgets is empty %}
+            <div class="card admin-card admin-empty">
+                <div class="card-body">
+                    {{ admin_icon('bi:grid-1x2', {class: 'admin-icon admin-empty-icon'}) }}
+                    <h2 class="h5">{{ 'dashboard.empty_title'|trans }}</h2>
+                    <p class="text-body-secondary mb-0">{{ 'dashboard.empty_text'|trans }}</p>
+                </div>
+            </div>
+        {% else %}
+            <div class="row g-3 admin-widgets">
+                {% for widget in widgets %}
+                    <section class="col-12 col-md-6 col-xl-{{ widget.getWidth() }}" aria-label="{{ widget.title|trans({}, 'messages') }}">
+                        <div class="card admin-card admin-widget admin-widget-{{ widget.type }}" data-admin-widget="{{ path('ajroud_admin_widget', {name: widget.name}) }}" data-error="{{ 'dashboard.error'|trans }}" aria-busy="true">
+                            <div class="card-body">
+                                <h2 class="admin-widget-title">{{ widget.title|trans({}, 'messages') }}</h2>
+                                <div class="admin-widget-loading" aria-hidden="true"></div>
+                            </div>
+                        </div>
+                    </section>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endblock %}
+{% endblock %}

@@ -1,0 +1,2 @@
+{#- Field display, type number, formatted for the locale. -#}
+{%- if value is null -%}{{ include('@AjroudAdmin/field/_empty.html.twig') }}{%- else -%}<span class="admin-number">{{ admin_format_number(value) }}</span>{%- endif -%}

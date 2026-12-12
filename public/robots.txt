@@ -1,0 +1,8 @@
+User-agent: *
+Disallow: /admin/
+Disallow: /login
+Disallow: /*/login$
+Allow: /
+
+# Put your own domain here and uncomment:
+# Sitemap: https://your-site.example/sitemap.xml

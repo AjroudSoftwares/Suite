@@ -1,0 +1,4 @@
+# config/packages/security.yaml (excerpt): protect the admin prefix with your firewall.
+security:
+    access_control:
+        - { path: ^/admin, roles: ROLE_ADMIN }

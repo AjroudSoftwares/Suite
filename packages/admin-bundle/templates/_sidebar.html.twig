@@ -1,0 +1,27 @@
+{#- Sidebar: brand + menu (built by MenuBuilder, extended with BuildMenuEvent). Sections are one level deep. -#}
+{%- trans_default_domain 'AjroudAdmin' -%}
+{%- set settings = admin_settings() -%}
+<aside class="admin-sidebar" id="admin-sidebar" aria-label="{{ 'layout.navigation'|trans }}">
+    <a class="admin-brand" href="{{ path('ajroud_admin_dashboard') }}">
+        <span class="admin-brand-mark" aria-hidden="true">{{ settings.title|first|upper }}</span>
+        <span class="admin-label">{{ settings.title }}</span>
+    </a>
+    <nav class="admin-nav">
+        <ul class="list-unstyled mb-0">
+            {% for entry in admin_menu() %}
+                {% if entry.section %}
+                    <li class="admin-nav-section">
+                        <span class="admin-nav-heading"><span class="admin-label">{{ entry.label|trans({}, entry.translationDomain) }}</span></span>
+                        <ul class="list-unstyled mb-0">
+                            {% for child in entry.children %}
+                                {{ include(admin_template('_menu_link.html.twig'), {entry: child}) }}
+                            {% endfor %}
+                        </ul>
+                    </li>
+                {% else %}
+                    {{ include(admin_template('_menu_link.html.twig'), {entry: entry}) }}
+                {% endif %}
+            {% endfor %}
+        </ul>
+    </nav>
+</aside>

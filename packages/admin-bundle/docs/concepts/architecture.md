@@ -1,0 +1,60 @@
+---
+title: Architecture
+summary: How a request flows through the bundle, which class does what, and where each concern lives in the code.
+applies_to: 0.1
+related: [concepts/design-rules.md, concepts/template-resolution.md, reference/php-api.md]
+---
+
+# Architecture
+
+## When the container is compiled
+
+`#[AsAdmin]` classes are tagged by autoconfiguration; `AdminPass` reads the attributes (the only reflection) and gives `ResourceRegistry` a plain array of metadata plus a service locator of the admin objects. `AdminRouteLoader` turns the metadata into routes.
+
+## Request flow
+
+```
+GET /admin/article/12/edit                   route ajroud_admin_article_edit {_admin: article, id: 12}
+  → LocaleListener                           ?_locale=xx or the session picks the admin language
+  → firewall + access_control                (the app's security)
+  → CrudController::edit                     one controller for every admin
+      ResourceRegistry::get('article')       runs ArticleAdmin::fields() and configure() once per request
+      AdminVoter                             ADMIN_ARTICLE_EDIT: page enabled + the admin's role
+      ListQuery::find()                      Admin::query() scope applies: out of scope → 404
+      CrudFormFactory                        one Symfony form type per field type
+      TemplateResolver                       templates/admin/article/crud/form.html.twig → … → @AjroudAdmin/crud/form.html.twig
+  → layout.html.twig                         admin_menu() → MenuBuilder (dashboard + admins) → BuildMenuEvent listeners
+```
+
+The list page goes through `ListQuery::list()`: scope, joins for the relations shown, search, filters (`FilterApplier`), sort, then Doctrine's `OffsetPaginator`.
+
+## Code map
+
+| Folder | Responsibility |
+|---|---|
+| `src/AjroudAdminBundle.php` | Configuration tree, service loading, AssetMapper path for the bundle's assets |
+| `src/Attribute/` | `#[AsAdmin]` |
+| `src/Resource/` | `Admin` base class, `ResourceMetadata`, `AdminResource`, `ResourceRegistry` |
+| `src/Field/` | `Fields` (builder), `Field`, `FieldType`, `Page`, `FieldGuesser` (Doctrine metadata) |
+| `src/Datagrid/` | List queries: `ListQuery`, `FilterApplier`, `ListResult` |
+| `src/Form/` | `CrudFormFactory`: fields → Symfony form |
+| `src/Security/` | `AdminVoter` (`ADMIN_<NAME>_<ACTION>`) |
+| `src/Command/` | `admin:debug` |
+| `src/DependencyInjection/` | `AdminPass` (compile-time collection of admins) |
+| `src/Config/` | Configuration objects (`AdminSettings`, `AdminConfig`, `Action`) |
+| `src/Controller/` | HTTP entry points, thin: check access, call one service, render (`DashboardController`, `CrudController`) |
+| `src/Event/` | Events the app listens to (`BuildMenuEvent`) |
+| `src/EventListener/` | The bundle's own listeners (`LocaleListener`) |
+| `src/Menu/` | Menu items (input), entries (resolved output), builder |
+| `src/Routing/` | The `ajroud_admin` route loader |
+| `src/Twig/` | Twig functions, template resolution, icons |
+| `config/services.php` | Every service, listed explicitly: the container is the map of the bundle |
+| `templates/` | Layout, dashboard, `crud/` pages and partials, `field/` display templates (one per type) |
+| `assets/` | Theme CSS, layout JS, vendored Bootstrap CSS (left-to-right and right-to-left builds) |
+| `translations/` | Interface messages, domain `AjroudAdmin` |
+| `tools/`, `bin/docs-generate` | Documentation generator (not shipped as API) |
+| `tests/App/` | Demo app used by the functional tests; it loads `docs/examples/` |
+
+## Assets
+
+The bundle registers its `assets/` folder in AssetMapper under the `ajroud-admin/` prefix. The layout links `ajroud-admin/vendor/bootstrap/bootstrap(.rtl).min.css`, `ajroud-admin/admin.css` and the `ajroud-admin/admin.js` module. Nothing goes through the app's importmap, and nothing needs compiling.

@@ -1,0 +1,28 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Backoffice;
+
+use AjroudSoftwares\AdminBundle\Attribute\AsAdmin;
+use AjroudSoftwares\AdminBundle\Field\Fields;
+use AjroudSoftwares\AdminBundle\Resource\Admin;
+use App\Entity\Client;
+
+/**
+ * Clients: quotes and invoices on their page. The portal module (Enterprise) adds "Invite" (ClientPortalExtension);
+ * its confirmation asks for the email language (templates/backoffice/client/crud/action.html.twig).
+ */
+#[AsAdmin(Client::class, label: 'admin.resource.client', singular: 'admin.resource.client_one', icon: 'bi:person-check', group: 'admin.group.sales', order: 33)]
+final class ClientAdmin extends Admin
+{
+    public function fields(Fields $fields): void
+    {
+        $fields->id();
+        $fields->text('username')->filterable();
+        $fields->email('email')->filterable();
+        $fields->textarea('description');
+        $fields->textarea('address');
+        $fields->children('quotes');
+    }
+}

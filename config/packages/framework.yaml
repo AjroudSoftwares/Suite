@@ -1,0 +1,55 @@
+# see https://symfony.com/doc/current/reference/configuration/framework.html
+framework:
+    secret: '%env(APP_SECRET)%'
+    #csrf_protection: true
+    handle_all_throwables: true
+    # Explicit since Symfony 7.3 (the default changes in 8.0); true = the 8.0 behavior.
+    property_info:
+        with_constructor_extractor: true
+    # Azure App Service terminates TLS in its front end and forwards X-Forwarded-* headers to the container.
+    # The container is only reachable through that front end, so the direct peer (REMOTE_ADDR) is trusted.
+    # Without this, Symfony thinks every request is plain HTTP (http:// canonical/sitemap URLs, non-secure cookies).
+    trusted_proxies: '%env(TRUSTED_PROXIES)%'
+    trusted_headers: ['x-forwarded-for', 'x-forwarded-proto', 'x-forwarded-port']
+    # Outgoing calls (RSS feeds, Turnstile): one slow server must not hang a page until PHP's time limit.
+    http_client:
+        default_options:
+            timeout: 5
+            max_duration: 10
+    enabled_locales: [ 'en','fr','ar' ]
+    # Enables session support. Note that the session will ONLY be started if you read or write from it.
+    # Remove or comment this section to explicitly disable session support.
+    session:
+        handler_id: 'session.handler.native_file'
+        save_path: '%kernel.project_dir%/var/sessions/%kernel.environment%'
+        cookie_secure: auto
+        cookie_samesite: lax
+        cookie_lifetime: 3000000
+        gc_maxlifetime: 3000000
+        storage_factory_id: session.storage.factory.native
+
+    #esi: true
+    #fragments: true
+    php_errors:
+        log: true
+
+when@prod:
+    framework:
+        # Reverse proxy in PHP: stores what PublicCacheSubscriber marks public, skipping the database and Twig.
+        http_cache:
+            enabled: true
+            stale_while_revalidate: 60
+            # Keep showing the last good page for a day if rendering fails (e.g. database locked).
+            stale_if_error: 86400
+            trace_level: short
+        session:
+            # Container-local disk. /home (incl. wwwroot/var) is Azure network storage where file ownership
+            # doesn't match the PHP-FPM user ("Session data file is not created by your uid" -> every page 500).
+            # Sessions reset on restart/deploy; admins are re-authenticated by the remember-me cookie.
+            save_path: '/tmp/symfony-sessions/%kernel.environment%'
+
+when@test:
+    framework:
+        test: true
+        session:
+            storage_factory_id: session.storage.factory.mock_file

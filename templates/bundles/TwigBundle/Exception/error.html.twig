@@ -1,0 +1,70 @@
+{#- Standalone on purpose: no base layout, session, app.user, database, CDN or JavaScript. When one of those is
+    what failed, extending base.html.twig made the error page crash too (Symfony's bare fallback page). -#}
+{% if app.request.xmlHttpRequest %}{{ status_code }} {{ status_text }}{% else %}
+{%- set locales = ['fr', 'en', 'ar'] %}
+{%- set segment = app.request.pathInfo|trim('/')|split('/')|first %}
+{%- set loc = segment in locales ? segment : app.request.getPreferredLanguage(locales) %}
+{%- set kind = status_code == 404 ? 'not_found' : (status_code in [401, 403] ? 'forbidden' : (status_code < 500 ? 'request' : 'server')) %}
+{%- set title = ('error_page.' ~ kind ~ '_title')|trans({}, 'messages', loc) -%}
+<!DOCTYPE html>
+<html lang="{{ loc }}" dir="{{ loc == 'ar' ? 'rtl' : 'ltr' }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title>{{ title }} | {{ 'layout.company_name'|trans({}, 'messages', loc) }}</title>
+    <link rel="icon" href="{{ asset('assets/media/icons8-tech-480.png') }}">
+    <style>
+        :root { --primary: #548f56; --primary-dark: #447446; --dark: #1c2035; --muted: #5b6072; }
+        * { box-sizing: border-box; }
+        body { margin: 0; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; color: var(--dark);
+            background: #f6f8f6; font-family: Montserrat, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; line-height: 1.6; }
+        a { color: inherit; text-decoration: none; }
+        header { background: var(--primary-dark); }
+        .bar { max-width: 1140px; margin: 0 auto; padding: 1rem 1.25rem; display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; align-items: center; justify-content: space-between; }
+        .brand { color: #fff; font-size: 1.5rem; font-weight: 700; }
+        nav { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; }
+        nav a { color: #fff; font-weight: 500; }
+        nav a:hover { text-decoration: underline; text-underline-offset: .3em; }
+        main { flex: 1; display: grid; place-items: center; padding: 3rem 1.25rem; text-align: center; }
+        .code { margin: 0; font-size: clamp(5rem, 18vw, 9rem); font-weight: 800; line-height: 1; color: var(--primary); letter-spacing: -.03em; }
+        h1 { margin: 1rem 0 .5rem; font-size: clamp(1.5rem, 5vw, 2.25rem); line-height: 1.2; }
+        .text { margin: 0 auto 2rem; max-width: 32rem; color: var(--muted); }
+        .actions { display: flex; flex-wrap: wrap; gap: .75rem; justify-content: center; }
+        .btn { padding: .75rem 1.75rem; border-radius: 99px; font-weight: 600; border: 2px solid var(--primary-dark); color: var(--primary-dark); }
+        .btn.main { background: var(--primary-dark); color: #fff; }
+        .btn:hover { background: var(--dark); border-color: var(--dark); color: #fff; }
+        a:focus-visible { outline: 3px solid var(--dark); outline-offset: 3px; }
+        footer { padding: 1.25rem; text-align: center; font-size: .875rem; color: var(--muted); }
+    </style>
+</head>
+<body>
+<header>
+    <div class="bar">
+        <a class="brand" href="{{ path('main_index', {'_locale': loc}) }}">{{ 'layout.company_name'|trans({}, 'messages', loc) }}</a>
+        <nav>
+            <a href="{{ path('main_services', {'_locale': loc}) }}">{{ 'layout.services'|trans({}, 'messages', loc) }}</a>
+            <a href="{{ path('main_aboutus', {'_locale': loc}) }}">{{ 'layout.about_us'|trans({}, 'messages', loc) }}</a>
+            <a href="{{ path('main_contact', {'_locale': loc}) }}">{{ 'layout.contact_us'|trans({}, 'messages', loc) }}</a>
+        </nav>
+    </div>
+</header>
+<main>
+    <div>
+        <p class="code">{{ status_code }}</p>
+        <h1>{{ title }}</h1>
+        <p class="text">{{ ('error_page.' ~ kind ~ '_text')|trans({}, 'messages', loc) }}</p>
+        <div class="actions">
+            <a class="btn main" href="{{ path('main_index', {'_locale': loc}) }}">{{ 'error_page.home'|trans({}, 'messages', loc) }}</a>
+            {% if kind == 'server' %}
+                <a class="btn" href="">{{ 'error_page.retry'|trans({}, 'messages', loc) }}</a>
+            {% else %}
+                <a class="btn" href="{{ path('main_contact', {'_locale': loc}) }}">{{ 'layout.contact_us'|trans({}, 'messages', loc) }}</a>
+            {% endif %}
+        </div>
+    </div>
+</main>
+<footer>&copy; {{ 'now'|date('Y') }} {{ company.name }}</footer>
+</body>
+</html>
+{%- endif %}

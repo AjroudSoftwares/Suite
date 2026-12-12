@@ -1,0 +1,78 @@
+{#-
+    Create and edit page of an admin. Receives `resource`, `form`, `entity` and `action` ("new" or "edit").
+    @block form_errors_summary: The list of errors at the top, each linking to its input.
+    @block form_body: The inputs, in field order; translatable fields as language tabs (crud/_translatable_row.html.twig).
+    @block form_actions: The bar with Save, Save and continue, Save and add another, Cancel.
+-#}
+{% extends admin_layout(resource.name) %}
+{% trans_default_domain 'AjroudAdmin' %}
+{% form_theme form 'bootstrap_5_layout.html.twig' '@AjroudAdmin/form/theme.html.twig' %}
+
+{% block page_title %}
+    {%- if action == 'new' -%}
+        {{ 'crud.title.new'|trans({'%resource%': admin_resource_label(resource, true)}) }}
+    {%- else -%}
+        {{ 'crud.title.edit'|trans({'%item%': admin_record(entity)}) }}
+    {%- endif -%}
+{% endblock %}
+
+{% block page_actions %}
+    {% if action == 'edit' %}
+        {% if admin_can(resource, 'detail') %}
+            <a class="btn btn-outline-secondary" href="{{ admin_path(resource, 'detail', entity) }}">{{ admin_icon('bi:eye') }}<span>{{ 'crud.view'|trans }}</span></a>
+        {% endif %}
+        {% if admin_can(resource, 'delete') %}
+            <a class="btn btn-outline-danger" href="{{ admin_path(resource, 'delete', entity) }}" data-admin-modal>{{ admin_icon('bi:trash') }}<span>{{ 'crud.delete'|trans }}</span></a>
+        {% endif %}
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+    {{ form_start(form, {attr: {class: 'admin-form', 'data-admin-form': ''}}) }}
+        {% block form_errors_summary %}
+            {% if form.vars.submitted and not form.vars.valid %}
+                <div class="alert alert-danger admin-error-summary" role="alert" tabindex="-1" data-admin-focus>
+                    <strong>{{ 'crud.form.errors'|trans }}</strong>
+                    <ul class="mb-0">
+                        {% for error in form.vars.errors %}<li>{{ error.message }}</li>{% endfor %}
+                        {% for child in form %}
+                            {% for error in child.vars.errors %}
+                                <li><a href="#{{ child.vars.id }}">{{ child.vars.label }}</a>: {{ error.message }}</li>
+                            {% endfor %}
+                        {% endfor %}
+                    </ul>
+                </div>
+            {% endif %}
+        {% endblock %}
+
+        {% block form_body %}
+            <div class="card admin-card">
+                <div class="card-body">
+                    {% for field in resource.formFields %}
+                        {% if form[field.name] is defined %}
+                            {% if field.type.value == 'image' %}
+                                {{ include(admin_template('crud/_image_row.html.twig', resource.name), {field: field}) }}
+                            {% elseif field.isTranslatable() %}
+                                {{ include(admin_template('crud/_translatable_row.html.twig', resource.name), {field: field}) }}
+                            {% else %}
+                                {{ form_row(form[field.name]) }}
+                            {% endif %}
+                        {% endif %}
+                    {% endfor %}
+                    {{ form_rest(form) }}
+                </div>
+            </div>
+        {% endblock %}
+
+        {% block form_actions %}
+            <div class="admin-form-actions">
+                <button type="submit" name="_action" value="save" class="btn btn-primary">{{ 'crud.save'|trans }}</button>
+                <button type="submit" name="_action" value="continue" class="btn btn-outline-secondary">{{ 'crud.save_continue'|trans }}</button>
+                {% if action == 'new' and admin_can(resource, 'new') %}
+                    <button type="submit" name="_action" value="another" class="btn btn-outline-secondary">{{ 'crud.save_another'|trans }}</button>
+                {% endif %}
+                <a class="btn btn-link" href="{{ admin_path(resource, 'index') }}" data-admin-cancel>{{ 'crud.cancel'|trans }}</a>
+            </div>
+        {% endblock %}
+    {{ form_end(form) }}
+{% endblock %}

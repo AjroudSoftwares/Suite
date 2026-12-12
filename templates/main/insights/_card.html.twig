@@ -1,0 +1,5 @@
+<article class="article-card">
+    <time datetime="{{ article.publishedAt|date('Y-m-d') }}">{{ article.publishedAt|format_date('long') }}</time>
+    <{{ heading }}><a href="{{ article_path(article) }}">{{ article.title }}</a></{{ heading }}>
+    {% if article.summary %}<p>{{ article.summary }}</p>{% endif %}
+</article>

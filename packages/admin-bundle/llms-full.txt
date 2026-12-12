@@ -1,0 +1,2182 @@
+# AjroudSoftwares Admin Bundle: full documentation
+
+> Admin generator for Symfony 8: Bootstrap 5.3, dark mode, right-to-left, multilingual, no satellite bundles. Admin pages are described by small PHP classes; the bundle renders them with overridable Twig templates.
+
+
+<!-- source: docs/getting-started/installation.md -->
+
+# Installation
+
+**Result:** an admin dashboard at `/admin`, with a sidebar, dark mode and a language menu, behind your login.
+
+## Requirements
+
+- PHP 8.5, Symfony 8.1 with `symfony/asset-mapper` (the default for new Symfony apps).
+- A firewall that logs your admins in (form login, HTTP basic…). The bundle does not create users or login pages.
+
+## 1. Install
+
+```bash
+composer require ajroudsoftwares/admin-bundle
+```
+
+Symfony Flex registers the bundle. Without Flex, add it to `config/bundles.php`:
+
+```php
+AjroudSoftwares\AdminBundle\AjroudAdminBundle::class => ['all' => true],
+```
+
+## 2. Configure
+
+<!-- example: config/packages/ajroud_admin.yaml -->
+```yaml
+# config/packages/ajroud_admin.yaml
+ajroud_admin:
+    title: Acme
+    role: ROLE_ADMIN
+    locales: [en, fr, ar]   # first = default; ar switches the layout to right-to-left
+    theme:
+        primary: '#3b7540'
+```
+
+Every key is optional; see the [configuration reference](../reference/configuration.md).
+
+## 3. Import the routes
+
+<!-- example: config/routes/ajroud_admin.yaml -->
+```yaml
+# config/routes/ajroud_admin.yaml
+ajroud_admin:
+    resource: .
+    type: ajroud_admin
+    prefix: /admin
+```
+
+## 4. Protect the prefix
+
+<!-- example: config/packages/security.yaml -->
+```yaml
+# config/packages/security.yaml (excerpt): protect the admin prefix with your firewall.
+security:
+    access_control:
+        - { path: ^/admin, roles: ROLE_ADMIN }
+```
+
+The bundle also checks `ajroud_admin.role` on each of its pages (or the admin's own `role`), so a missing rule never exposes the admin. A user who lacks `ajroud_admin.role` but may open some admins (their own `role`) is sent from the dashboard to the first of them.
+
+## 5. Open it
+
+Log in, then go to `/admin/`. CSS and JavaScript are served by AssetMapper from the bundle: no `importmap:require`, no Node, no build step.
+
+## Common mistakes
+
+- **404 on `/admin/`:** the route import is missing or uses another prefix. Check with `bin/console debug:router ajroud_admin_dashboard`.
+- **Unstyled page in production:** run `bin/console asset-map:compile` during your deploy, as for your own assets.
+- **Redirect loop to the login page:** the user lacks the role set in `ajroud_admin.role`.
+
+## Next
+
+- [Add your pages to the menu](../how-to/add-menu-items.md)
+- [Override a template](../how-to/override-templates.md)
+- [Change colors and spacing](../how-to/customize-theme.md)
+
+
+<!-- source: docs/how-to/add-actions.md -->
+
+# Add actions
+
+**Result:** your own buttons on each row and the detail page (row actions), in the bar that appears when rows are selected (batch actions), or next to the list title (page actions). They run a method of your admin and show the result as a toast.
+
+## Steps
+
+Add a public method with `#[AsAction]` to the admin. It receives the record (row), the list of selected records (batch) or nothing (page), and returns an `ActionResult`. Services come from the admin's constructor.
+
+<!-- example: src/Admin/ArticleAdmin.php -->
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace App\Admin;
+
+use AjroudSoftwares\AdminBundle\Action\ActionResult;
+use AjroudSoftwares\AdminBundle\Attribute\AsAction;
+use AjroudSoftwares\AdminBundle\Attribute\AsAdmin;
+use AjroudSoftwares\AdminBundle\Config\ActionScope;
+use AjroudSoftwares\AdminBundle\Config\AdminConfig;
+use AjroudSoftwares\AdminBundle\Field\Fields;
+use AjroudSoftwares\AdminBundle\Resource\Admin;
+use App\Entity\Article;
+use App\Entity\ArticleStatus;
+use Doctrine\ORM\QueryBuilder;
+
+#[AsAdmin(Article::class, label: 'Articles', singular: 'article', icon: 'bi:newspaper', group: 'Content')]
+final class ArticleAdmin extends Admin
+{
+    public function fields(Fields $fields): void
+    {
+        $fields->id();
+        $fields->text('title')->filterable();
+        $fields->relation('category')->filterable()->autocomplete();
+        $fields->image('cover');
+        $fields->choice('status', ArticleStatus::class)->filterable();
+        $fields->boolean('featured')->filterable();
+        $fields->money('price', currency: 'EUR')->hideOnIndex();
+        $fields->dateTime('publishedAt')->label('Published on')->filterable();
+        $fields->textarea('summary')->help('Shown in lists and search results.');
+        // Translatable fields (#[Gedmo\Translatable] on the entity) get language tabs without any option.
+        $fields->richText('content');
+    }
+
+    public function configure(AdminConfig $config): void
+    {
+        $config->defaultSort('publishedAt', 'DESC')->perPage(20);
+    }
+
+    // A button on each row and on the detail page.
+    #[AsAction(icon: 'bi:send', style: 'primary')]
+    public function publish(Article $article): ActionResult
+    {
+        if ($article->getStatus() === ArticleStatus::Published) {
+            return ActionResult::error('"%title%" is already published.', ['%title%' => (string) $article]);
+        }
+        $article->setStatus(ArticleStatus::Published)->setPublishedAt(new \DateTimeImmutable());
+
+        return ActionResult::success('"%title%" is published.', ['%title%' => (string) $article]);
+    }
+
+    /**
+     * On the selected rows (always confirmed first).
+     *
+     * @param list<Article> $articles
+     */
+    #[AsAction(scope: ActionScope::Batch, label: 'Archive', icon: 'bi:archive', style: 'danger')]
+    public function archive(array $articles): ActionResult
+    {
+        foreach ($articles as $article) {
+            $article->setStatus(ArticleStatus::Archived);
+        }
+
+        return ActionResult::success('%count% articles archived.', ['%count%' => (string) \count($articles)]);
+    }
+
+    // Archived articles are kept in the database but never listed, shown or edited here.
+    public function query(QueryBuilder $query, string $alias): void
+    {
+        $query->andWhere($alias . '.status != :archived')->setParameter('archived', ArticleStatus::Archived);
+    }
+}
+```
+
+Changes made to the records are saved after the method returns: no need to flush.
+
+## Options
+
+| `#[AsAction(...)]` | Default | Effect |
+|---|---|---|
+| `scope` | `ActionScope::Row` | `Row`: each row and the detail page. `Batch`: the selected rows. `Page`: next to the list title |
+| `label` | humanized method name | Button text, plain text or a translation key |
+| `icon` | none | `prefix:name`; row buttons in the list show only the icon |
+| `confirm` | `false` | Ask before running (a dialog, or a page without JavaScript). Batch actions always ask, listing the records |
+| `role` | none | Role or security attribute needed on top of the admin's role |
+| `style` | `secondary` | Bootstrap color of the button (`primary`, `danger`…) |
+
+| `ActionResult::…` | Result |
+|---|---|
+| `success('Done: %name%', ['%name%' => …])` | Green toast, back to the page the action started from |
+| `error('…')` | Red toast, back to the page |
+| `redirect($url, 'optional message')` | Goes to `$url` |
+| `response($response)` | Sends any response: a file download, your own page |
+
+## Show details or ask for a value before running
+
+A confirmed action can show more and post extra inputs: override `crud/action.html.twig` in the admin's templates folder, extend the bundle's and fill `confirm_message` and `confirm_fields`. The action reads the inputs from the request (inject `RequestStack` in the admin).
+
+```twig
+{# templates/admin/article/crud/action.html.twig #}
+{% extends '@AjroudAdmin/crud/action.html.twig' %}
+
+{% block confirm_fields %}
+    {% if action.name == 'publish' %}
+        <select name="channel" class="form-select w-auto" aria-label="Channel">
+            <option value="web">Web</option>
+            <option value="newsletter">Newsletter</option>
+        </select>
+    {% endif %}
+{% endblock %}
+```
+
+## Built in
+
+- **Delete selected:** a batch action of every admin whose delete page is enabled. Confirmed first; if another record still uses one of them, nothing is deleted.
+- **Export CSV:** a button on every list. It downloads the rows the list shows (search, filters and sort applied, every page, 10,000 rows at most) with the list's columns.
+- **Dialogs:** delete buttons and confirmed actions open in a dialog over the page; links you add with `data-admin-modal` do too ([decision 0007](../decisions/0007-own-dialogs.md)).
+
+## Rules
+
+- Every action runs as a POST with a CSRF token; records are loaded within the admin's `query()` scope, so an id outside it is refused (row) or skipped (batch).
+- The method signature is checked when the container is compiled: one parameter for row and batch actions, none for page actions.
+- The URL of an action is `/<admin>/action/<method-in-kebab-case>`; route `ajroud_admin_<admin>_action`.
+
+## Common mistakes
+
+- **"Action … must take the record as its only parameter":** inject services in the constructor, not in the method.
+- **Nothing saved:** the method changed a different object than the one it received; work on the record passed in.
+
+
+<!-- source: docs/how-to/add-menu-items.md -->
+
+# Add menu items
+
+**Result:** your own entries in the sidebar, next to the dashboard and the admins' entries (each admin adds itself, in its `group` section).
+
+## Steps
+
+Create a listener for `BuildMenuEvent`. It runs once per request, when the sidebar is built.
+
+<!-- example: src/EventListener/AdminMenuListener.php -->
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace App\EventListener;
+
+use AjroudSoftwares\AdminBundle\Event\BuildMenuEvent;
+use AjroudSoftwares\AdminBundle\Menu\MenuItem;
+use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
+
+#[AsEventListener]
+final class AdminMenuListener
+{
+    public function __invoke(BuildMenuEvent $event): void
+    {
+        // Your own page, in the section of an admin group (#[AsAdmin(group: 'Content')]).
+        $event->addToSection('Content', MenuItem::route('Statistics', 'app_admin_statistics', icon: 'bi:graph-up')->withRole('ROLE_ADMIN'));
+
+        // A new titled section; it disappears when the user can see none of its links.
+        $event->add(MenuItem::section('Links', [
+            MenuItem::url('Website', 'https://example.com', icon: 'bi:globe'),
+        ]));
+
+        // Shown only to users with this role.
+        $event->add(MenuItem::route('Settings', 'app_admin_settings', icon: 'bi:gear')->withRole('ROLE_SUPER_ADMIN'));
+    }
+}
+```
+
+That's all: with autoconfiguration, the attribute registers the listener.
+
+## Options
+
+| Need | Use |
+|---|---|
+| Link to a route | `MenuItem::route('Label', 'route_name', ['param' => 1], icon: 'bi:name')` |
+| Link to a URL | `MenuItem::url('Label', '/path')`. Absolute URLs (`https://…`) open in a new tab, with an icon |
+| Group links under a title | `MenuItem::section('Title', [ …items ])` (one level deep) |
+| Add to an existing section | `$event->addToSection('Content', $item)`: the section of an admin group, created when missing |
+| Keep an entry active on sub-pages | `->withActiveRoutes('app_report_')`: active on every route starting with the prefix |
+| Restrict to a role | `->withRole('ROLE_X')` on any item or section |
+| Translate the label | Labels are translation keys, domain `messages` by default; `->withTranslationDomain('admin')` to change it |
+| Remove an entry | `$event->remove('Label')` |
+
+## Icons
+
+`icon: 'bi:name'` renders `assets/icons/bi/name.svg` from your app, the layout used by Symfony UX Icons. Get one with `bin/console ux:icons:import bi:name` (no need to install the UX Icons bundle for the admin). A missing icon renders nothing; the label is always shown.
+
+## Rules
+
+- The active entry is the one whose route is the current route (or matches its `withActiveRoutes()` prefix; admin entries stay active on all five pages). URL entries are never marked active.
+- A section with no visible child is not rendered.
+
+## Common mistakes
+
+- **"Route does not exist" when rendering the sidebar:** the route name in `MenuItem::route()` is wrong. Check it with `bin/console debug:router`.
+- **Label shown as a key (`menu.articles`):** add the key to `translations/messages.<locale>.yaml`, or set the right domain.
+
+
+<!-- source: docs/how-to/add-pages.md -->
+
+# Add your own pages
+
+**Result:** a page of yours (a report, a settings screen) with the admin's sidebar, top bar and look, highlighted in the menu.
+
+## 1. The controller
+
+Put its route under the admin prefix, so your firewall rule protects it, and check the role yourself as well:
+
+<!-- example: src/Controller/StatisticsController.php -->
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace App\Controller;
+
+use App\Entity\Article;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
+
+// A page of your own inside the admin: under the admin prefix, protected like the admin, with its layout.
+// The menu entry comes from AdminMenuListener (route app_admin_statistics).
+#[IsGranted('ROLE_ADMIN')]
+final class StatisticsController extends AbstractController
+{
+    #[Route('/admin/statistics', name: 'app_admin_statistics', methods: ['GET'])]
+    public function __invoke(EntityManagerInterface $em): Response
+    {
+        $total = (int) $em->createQuery('SELECT COUNT(a.id) FROM ' . Article::class . ' a')->getSingleScalarResult();
+
+        return $this->render('admin/statistics.html.twig', ['total' => $total]);
+    }
+}
+```
+
+## 2. The template
+
+Extend `admin_layout()` and fill `page_title` and `content` ([Twig blocks](../reference/twig-blocks.md)). The bundle's components (cards, `admin-stat-value`…) and Bootstrap classes are available.
+
+<!-- example: templates/admin/statistics.html.twig -->
+```twig
+{# templates/admin/statistics.html.twig: extends the admin layout (admin_layout() also works in dialogs). #}
+{% extends admin_layout() %}
+
+{% block page_title %}Statistics{% endblock %}
+
+{% block content %}
+    <div class="card admin-card">
+        <div class="card-body">
+            <p class="admin-stat-value">{{ total }}</p>
+            <p class="text-body-secondary mb-0">articles in the database, archived ones included.</p>
+        </div>
+    </div>
+{% endblock %}
+```
+
+## 3. The menu entry
+
+Add it with a `BuildMenuEvent` listener; `addToSection()` puts it next to your admins ([add menu items](add-menu-items.md)). The entry is highlighted on its route.
+
+## In a dialog
+
+A link with `data-admin-modal` opens your page in the admin's dialog: `admin_layout()` then renders only its title and content. When its form succeeds, answer with `AdminResponse::done($request, $url)`: a redirect for a full page, or a 204 that closes the dialog and opens `$url` (your flash messages show there). A form with errors answers 422 to stay in the dialog.
+
+```php
+use AjroudSoftwares\AdminBundle\Http\AdminResponse;
+
+if ($form->isSubmitted() && $form->isValid()) {
+    // … do the work
+    $this->addFlash('success', 'Sent.');
+
+    return AdminResponse::done($request, $this->generateUrl('app_admin_statistics'));
+}
+
+return $this->render('admin/send.html.twig', ['form' => $form], new Response(status: $form->isSubmitted() ? 422 : 200));
+```
+
+## Top-bar items
+
+Override `_topbar.html.twig` in your admin templates folder, extend the bundle's and fill `topbar_items`:
+
+```twig
+{# templates/admin/_topbar.html.twig #}
+{% extends '@AjroudAdmin/_topbar.html.twig' %}
+
+{% block topbar_items %}
+    <a class="btn admin-icon-btn" href="{{ path('app_notifications') }}" aria-label="Notifications">
+        {{ admin_icon('bi:bell') }}
+    </a>
+{% endblock %}
+```
+
+A counter goes inside the button as `<span class="badge rounded-pill text-bg-danger">3</span>`: the bundle pins it to the button's corner (on the correct side in right-to-left).
+
+A dropdown follows the bundle's pattern, with no JavaScript needed: `<details class="dropdown admin-dropdown" data-admin-dropdown><summary class="btn admin-icon-btn">…</summary><ul class="dropdown-menu dropdown-menu-end">…</ul></details>`.
+
+## Rules
+
+- Your page must check access itself (`#[IsGranted]`): the bundle protects only its own routes.
+- Use `admin_layout()` rather than the layout's file name, so the page also works in a dialog.
+
+
+<!-- source: docs/how-to/build-the-dashboard.md -->
+
+# Build the dashboard
+
+**Result:** the home page shows your key figures, charts and latest records. The page appears at once; each widget loads in parallel, so a slow query never delays the others.
+
+## Steps
+
+Write one service implementing `DashboardInterface`. With autoconfiguration (the default), nothing else is needed.
+
+<!-- example: src/Dashboard/AppDashboard.php -->
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace App\Dashboard;
+
+use AjroudSoftwares\AdminBundle\Dashboard\ChartData;
+use AjroudSoftwares\AdminBundle\Dashboard\DashboardBuilder;
+use AjroudSoftwares\AdminBundle\Dashboard\DashboardInterface;
+use App\Entity\Article;
+use App\Entity\ArticleStatus;
+use Doctrine\ORM\EntityManagerInterface;
+
+// The only dashboard of the app: autoconfiguration registers it. Widgets are computed when shown, one by one.
+final readonly class AppDashboard implements DashboardInterface
+{
+    public function __construct(private EntityManagerInterface $em)
+    {
+    }
+
+    public function build(DashboardBuilder $dashboard): void
+    {
+        $dashboard->stat('published', 'Published articles', fn (): int => $this->count('a.status = :s', ['s' => ArticleStatus::Published]))
+            ->icon('bi:newspaper')
+            ->link('article');
+        $dashboard->stat('drafts', 'Drafts', fn (): int => $this->count('a.status = :s', ['s' => ArticleStatus::Draft]))
+            ->link('article');
+        // With the previous period: the card shows the change.
+        $dashboard->stat(
+            'this_month',
+            'Published this month',
+            fn (): int => $this->publishedBetween(new \DateTimeImmutable('first day of this month midnight'), new \DateTimeImmutable()),
+            previous: fn (): int => $this->publishedBetween(new \DateTimeImmutable('first day of last month midnight'), new \DateTimeImmutable('first day of this month midnight')),
+        )->cache(300);
+        $dashboard->chart('per_category', 'Articles per category', $this->perCategory(...), chart: 'doughnut')->width(4);
+        $dashboard->chart('per_day', 'Published per day', $this->perDay(...))->width(8);
+        $dashboard->table('latest', 'Latest articles', admin: 'article', limit: 5);
+    }
+
+    /** @param array<string, mixed> $parameters */
+    private function count(string $where, array $parameters = []): int
+    {
+        return (int) $this->em->createQuery('SELECT COUNT(a.id) FROM ' . Article::class . ' a WHERE ' . $where)
+            ->setParameters($parameters)
+            ->getSingleScalarResult();
+    }
+
+    private function publishedBetween(\DateTimeImmutable $from, \DateTimeImmutable $to): int
+    {
+        return $this->count('a.publishedAt >= :from AND a.publishedAt < :to', ['from' => $from, 'to' => $to]);
+    }
+
+    private function perCategory(): ChartData
+    {
+        $rows = $this->em->createQuery('SELECT c.name AS name, COUNT(a.id) AS total FROM ' . Article::class . ' a JOIN a.category c GROUP BY c.name ORDER BY c.name')
+            ->getArrayResult();
+
+        return ChartData::labels(array_column($rows, 'name'))->series('Articles', array_map('intval', array_column($rows, 'total')));
+    }
+
+    private function perDay(): ChartData
+    {
+        $days = [];
+        foreach ($this->em->getRepository(Article::class)->findAll() as $article) {
+            $day = $article->getPublishedAt()?->format('Y-m-d');
+            if ($day !== null) {
+                $days[$day] = ($days[$day] ?? 0) + 1;
+            }
+        }
+        ksort($days);
+
+        return ChartData::labels(array_keys($days))->series('Articles', array_values($days));
+    }
+}
+```
+
+## Widgets
+
+| `DashboardBuilder::…` | Shows | Default width |
+|---|---|---|
+| `stat($name, $title, fn () => $value, previous: fn () => $value, format: 'number'\|'money', currency: 'EUR')` | A figure; with `previous`, the change in % against the previous period | 3 |
+| `chart($name, $title, fn (): ChartData => …, chart: 'bar'\|'line'\|'doughnut')` | A Chart.js chart, colored from the theme (light and dark), plus a hidden table for screen readers | 8 |
+| `table($name, $title, admin: 'article', limit: 5)` | The latest records of an admin, in its default order and scope, linked to their detail page | 4 |
+| `links($name, $title, [MenuItem …])` | Shortcuts | 4 |
+
+`ChartData::labels([...])->series('Label', [values…])`: one value per label; add several series for grouped bars or several lines.
+
+| On any widget | Effect |
+|---|---|
+| `->width(1…12)` | Columns on large screens (half width on tablets, full width on phones) |
+| `->icon('bi:inbox')` | Icon in the corner |
+| `->link('article')` or `->link('/admin/report')` | Title linked to an admin's list or a URL |
+| `->role('ROLE_FINANCE')` | Only for users with that role |
+| `->cache(300)` | Keeps the rendered widget 300 seconds (per user and language) |
+
+## Rules
+
+- Callbacks run only when their widget is displayed, one request per widget (route `ajroud_admin_widget`, `/widget/<name>`).
+- A table widget is hidden from users who cannot open its admin's list.
+- Titles are plain text or translation keys (domain `messages`).
+- Chart.js (about 70 KB compressed) loads only on pages that show a chart.
+
+## Common mistakes
+
+- **Empty dashboard:** the class does not implement `DashboardInterface`, or is not a service.
+- **"Widget names are unique…":** two widgets share a name, or it contains characters other than `a-z 0-9 _ -`.
+- **A figure looks stale:** it is cached; lower or remove `->cache()`.
+
+
+<!-- source: docs/how-to/create-an-admin.md -->
+
+# Create an admin
+
+**Result:** five pages for an entity (list with search, filters, sorting and pagination; create; edit; detail; delete with confirmation), a menu entry, and access rules.
+
+## 1. The smallest admin
+
+A class that extends `Admin` with the `#[AsAdmin]` attribute. With autoconfiguration (the Symfony default), an empty class is enough: every field is guessed. This one adds a single line, the category's articles, listed on its detail page:
+
+<!-- example: src/Admin/CategoryAdmin.php -->
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace App\Admin;
+
+use AjroudSoftwares\AdminBundle\Attribute\AsAdmin;
+use AjroudSoftwares\AdminBundle\Field\Fields;
+use AjroudSoftwares\AdminBundle\Resource\Admin;
+use App\Entity\Category;
+
+#[AsAdmin(Category::class, label: 'Categories', singular: 'category', icon: 'bi:tags', group: 'Content')]
+final class CategoryAdmin extends Admin
+{
+    public function fields(Fields $fields): void
+    {
+        // Every field guessed from the entity, plus its articles, managed from the category's detail page.
+        $fields->guess();
+        $fields->children('articles');
+    }
+}
+```
+
+The pages live at `/admin/category` (the admin's name is the entity's short name in kebab case). `$fields->guess()` adds the fields of the Doctrine mapping ([guessing rules](../reference/field-types.md#guessing)); it is also what an admin without `fields()` gets.
+
+## 2. Choose the fields
+
+Override `fields()`. Declare each field **once**; it appears on the list, detail and form pages unless you say otherwise. Add `configure()` for sorting and paging, and `query()` to restrict which records the admin can reach.
+
+<!-- example: src/Admin/ArticleAdmin.php -->
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace App\Admin;
+
+use AjroudSoftwares\AdminBundle\Action\ActionResult;
+use AjroudSoftwares\AdminBundle\Attribute\AsAction;
+use AjroudSoftwares\AdminBundle\Attribute\AsAdmin;
+use AjroudSoftwares\AdminBundle\Config\ActionScope;
+use AjroudSoftwares\AdminBundle\Config\AdminConfig;
+use AjroudSoftwares\AdminBundle\Field\Fields;
+use AjroudSoftwares\AdminBundle\Resource\Admin;
+use App\Entity\Article;
+use App\Entity\ArticleStatus;
+use Doctrine\ORM\QueryBuilder;
+
+#[AsAdmin(Article::class, label: 'Articles', singular: 'article', icon: 'bi:newspaper', group: 'Content')]
+final class ArticleAdmin extends Admin
+{
+    public function fields(Fields $fields): void
+    {
+        $fields->id();
+        $fields->text('title')->filterable();
+        $fields->relation('category')->filterable()->autocomplete();
+        $fields->image('cover');
+        $fields->choice('status', ArticleStatus::class)->filterable();
+        $fields->boolean('featured')->filterable();
+        $fields->money('price', currency: 'EUR')->hideOnIndex();
+        $fields->dateTime('publishedAt')->label('Published on')->filterable();
+        $fields->textarea('summary')->help('Shown in lists and search results.');
+        // Translatable fields (#[Gedmo\Translatable] on the entity) get language tabs without any option.
+        $fields->richText('content');
+    }
+
+    public function configure(AdminConfig $config): void
+    {
+        $config->defaultSort('publishedAt', 'DESC')->perPage(20);
+    }
+
+    // A button on each row and on the detail page.
+    #[AsAction(icon: 'bi:send', style: 'primary')]
+    public function publish(Article $article): ActionResult
+    {
+        if ($article->getStatus() === ArticleStatus::Published) {
+            return ActionResult::error('"%title%" is already published.', ['%title%' => (string) $article]);
+        }
+        $article->setStatus(ArticleStatus::Published)->setPublishedAt(new \DateTimeImmutable());
+
+        return ActionResult::success('"%title%" is published.', ['%title%' => (string) $article]);
+    }
+
+    /**
+     * On the selected rows (always confirmed first).
+     *
+     * @param list<Article> $articles
+     */
+    #[AsAction(scope: ActionScope::Batch, label: 'Archive', icon: 'bi:archive', style: 'danger')]
+    public function archive(array $articles): ActionResult
+    {
+        foreach ($articles as $article) {
+            $article->setStatus(ArticleStatus::Archived);
+        }
+
+        return ActionResult::success('%count% articles archived.', ['%count%' => (string) \count($articles)]);
+    }
+
+    // Archived articles are kept in the database but never listed, shown or edited here.
+    public function query(QueryBuilder $query, string $alias): void
+    {
+        $query->andWhere($alias . '.status != :archived')->setParameter('archived', ArticleStatus::Archived);
+    }
+}
+```
+
+The entity behind it is [docs/examples/src/Entity/Article.php](../examples/src/Entity/Article.php): plain Doctrine attributes and validation constraints, nothing specific to the admin.
+
+## What you get
+
+| Page | Route | Notes |
+|---|---|---|
+| List | `ajroud_admin_article_index` | Search box over text fields; a filter per `filterable()` field, shown as removable chips; sortable headers; 20 rows per page; cards on phones |
+| Create | `ajroud_admin_article_new` | Bootstrap 5 form; validation errors summarized at the top; *Save*, *Save and continue editing*, *Save and add another* |
+| Edit | `ajroud_admin_article_edit` | Same form; warns before leaving with unsaved changes |
+| Detail | `ajroud_admin_article_detail` | Every field; relations link to their own admin |
+| Delete | `ajroud_admin_article_delete` | Confirmation page; deletes on POST with a CSRF token only |
+
+All five check the security attribute `ADMIN_ARTICLE_<PAGE>` (for example `ADMIN_ARTICLE_EDIT`), granted with the admin's role. Use it in your own code too: `is_granted('ADMIN_ARTICLE_NEW')`.
+
+## Recipes
+
+| Need | Do |
+|---|---|
+| Field only in the list | `->onlyOnIndex()` (also `onlyOnDetail()`, `onlyOnForm()`, `hideOnIndex()`, `hideOnForm()`, `hideOnDetail()`) |
+| Read-only field | `->hideOnForm()` |
+| Several related records | `$fields->relation('tags')->multiple()` (guessed for many-to-many) |
+| Many possible related records | `->autocomplete()`: a search box querying the target's admin instead of a select with every record |
+| An image | `$fields->image('cover')` ([upload images](upload-images.md)) |
+| An amount | `$fields->money('price', currency: 'EUR')`, or `currencyField: 'currency'` to read the code from the record |
+| A rate stored as a fraction | `$fields->percent('vat')` (0.19 is shown and edited as 19 %) |
+| Records pointing to this one | `$fields->children('articles')`: a table on the detail page, with add, edit and delete in dialogs; the add form gets the parent preselected |
+| Fixed list of values | `$fields->choice('kind', ['a' => 'Kind A', 'b' => 'Kind B'])`, or a backed enum class |
+| Label in your language | `->label('Titre')`, or define `admin.<admin name>.<field>` in `translations/messages.<locale>.yaml` |
+| Different role for one admin | `#[AsAdmin(..., role: 'ROLE_EDITOR')]`; users with only that role land on it from the dashboard |
+| No delete page | `$config->disable(Action::Delete)` in `configure()` |
+| Prefill new records | Override `createEntity()` |
+| Language tabs | Automatic for `#[Gedmo\Translatable]` properties ([translate fields](translate-fields.md)) |
+| Formatted text | `$fields->richText('content')` |
+| List of strings (JSON column) | `$fields->list('images')`, one item per line |
+| Custom display of one field | A template `templates/admin/<admin name>/field/<field>.html.twig` ([override templates](override-templates.md)) |
+
+Every field method: [field options](../reference/field-options.md). Every type: [field types](../reference/field-types.md).
+
+## Generate the class
+
+`bin/console admin:make Article --group=Content` writes `src/Admin/ArticleAdmin.php` with the guessed fields spelled out ([console commands](../reference/console-commands.md)).
+
+## Check what the bundle resolved
+
+```bash
+bin/console admin:debug                 # every admin
+bin/console admin:debug article         # fields, pages, routes, security attributes, template candidates
+bin/console admin:debug article --format=json
+```
+
+## Common mistakes
+
+- **No menu entry, 404 on the pages:** the class is not a service (check your `services.yaml` resource paths) or lacks `#[AsAdmin]`.
+- **"Cannot guess a type for …":** the property is not mapped (or is a JSON column); pass a type: `$fields->add('name', FieldType::Text)`.
+- **A relation field shows "Category #3":** give the target entity a `__toString()` method.
+- **Sorting by a relation does nothing:** relations are not sortable by default; sort by a column instead.
+
+
+<!-- source: docs/how-to/customize-theme.md -->
+
+# Customize the theme
+
+**Result:** the admin in your colors, in light and dark mode, without compiling Sass.
+
+## 1. Brand color
+
+Set `ajroud_admin.theme.primary` (a `#rrggbb` color). It drives buttons, links, focus rings, checkboxes, pagination and the active menu entry; dark mode derives a lighter shade for text automatically.
+
+```yaml
+ajroud_admin:
+    theme:
+        primary: '#3b7540'
+```
+
+## 2. Everything else: CSS variables
+
+Write a stylesheet that sets `--admin-*` variables:
+
+<!-- example: assets/styles/admin-theme.css -->
+```css
+/* assets/styles/admin-theme.css: brand tweaks on top of the bundle theme (load it from the stylesheets block). */
+:root {
+    --admin-sidebar-width: 17rem;
+    --admin-radius: .5rem;
+    --admin-font: "Inter", system-ui, sans-serif;
+}
+
+[data-bs-theme="dark"] {
+    --admin-body-bg: #0b1220;
+    --admin-surface: #111a2e;
+}
+```
+
+Load it after the bundle's CSS, from the `stylesheets` block of your layout ([override templates](override-templates.md)):
+
+```twig
+{% block stylesheets %}
+    {{ parent() }}
+    <link rel="stylesheet" href="{{ asset('styles/admin-theme.css') }}">
+{% endblock %}
+```
+
+## Variables
+
+| Variable | Default (light / dark) | Used for |
+|---|---|---|
+| `--admin-font` | system font stack | All text |
+| `--admin-sidebar-width` | `16rem` | Sidebar, expanded |
+| `--admin-sidebar-collapsed-width` | `4.5rem` | Sidebar, icons only |
+| `--admin-topbar-height` | `3.75rem` | Top bar and brand row |
+| `--admin-radius` | `.75rem` | Cards, alerts |
+| `--admin-body-bg` | `#f5f7fa` / `#0f1216` | Page background |
+| `--admin-surface` | `#fff` / `#171b21` | Cards, dropdowns |
+| `--admin-sidebar-bg` | `#fff` / `#13171c` | Sidebar |
+| `--admin-border` | `#e4e7ec` / `#262c35` | Borders, dividers |
+| `--admin-muted` | `#667085` / `#98a2b3` | Secondary text, section titles |
+| `--admin-primary-text` | primary / lighter primary | Links and active text |
+
+Bootstrap's own variables (`--bs-*`) and utility classes work as usual.
+
+## Rules
+
+- Do not set `--admin-primary` in CSS: the layout sets it from the config, together with the RGB value Bootstrap needs.
+- Write new rules with logical properties (`margin-inline-start`, not `margin-left`) so they also work right-to-left.
+
+
+<!-- source: docs/how-to/extend-an-admin.md -->
+
+# Extend an admin
+
+**Result:** an admin gets extra fields, settings or buttons from a class that lives elsewhere: an optional bundle (a paid module, a plugin) adds its features to the app's admins, and removing the bundle removes them, without an `if` in the admin.
+
+## Steps
+
+Create a class extending `AdminExtension` with `#[AsAdminExtension(TheAdmin::class)]`. With the default `services.yaml` (autoconfiguration) there is nothing to register; in a bundle, declare the class as a service with `autoconfigure: true`.
+
+<!-- example: src/Admin/CategoryPublishingExtension.php -->
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace App\Admin;
+
+use AjroudSoftwares\AdminBundle\Action\ActionResult;
+use AjroudSoftwares\AdminBundle\Attribute\AsAction;
+use AjroudSoftwares\AdminBundle\Attribute\AsAdminExtension;
+use AjroudSoftwares\AdminBundle\Field\Fields;
+use AjroudSoftwares\AdminBundle\Resource\AdminExtension;
+use App\Entity\ArticleStatus;
+use App\Entity\Category;
+
+/**
+ * Adds a field and a button to CategoryAdmin without touching it, as an optional bundle would.
+ * Services come from the extension's constructor, like in an admin.
+ */
+#[AsAdminExtension(CategoryAdmin::class)]
+final class CategoryPublishingExtension extends AdminExtension
+{
+    public function fields(Fields $fields): void
+    {
+        // Runs after CategoryAdmin::fields(): the guessed name gets a help text.
+        $fields->get('name')?->help('Shown in the article list.');
+    }
+
+    #[AsAction(icon: 'bi:send-check', confirm: true)]
+    public function publishDrafts(Category $category): ActionResult
+    {
+        $count = 0;
+        foreach ($category->getArticles() as $article) {
+            if ($article->getStatus() === ArticleStatus::Draft) {
+                $article->setStatus(ArticleStatus::Published);
+                ++$count;
+            }
+        }
+
+        return ActionResult::success(\sprintf('%d drafts published in "%s".', $count, $category->getName()));
+    }
+}
+```
+
+- `fields(Fields $fields)` runs after the admin's `fields()`: add fields, change one with `$fields->get('name')`, or `remove()` one.
+- `configure(AdminConfig $config)` runs after the admin's `configure()`.
+- Public methods with `#[AsAction]` become actions of the admin, exactly as if the admin declared them (same scopes, confirmation, roles, URL `/<admin>/action/<method-in-kebab-case>`); they run on the extension, so its constructor gets the services.
+- Several extensions of one admin run from the highest `priority` to the lowest (default 0).
+
+## Checks
+
+Errors are reported when the container is compiled, not at runtime:
+
+- the target class is not an admin (no `#[AsAdmin]` service);
+- the class does not extend `AdminExtension`;
+- an extension action has the same name as another action of the admin.
+
+`bin/console admin:debug <admin>` shows the extensions of an admin, in the order they run.
+
+
+<!-- source: docs/how-to/migrate-from-sonata.md -->
+
+# Migrate from Sonata Admin
+
+**Result:** your Sonata admins, custom pages and dashboard blocks run on this bundle, old URLs still work, and the Sonata packages are gone. This guide comes from a real migration (14 admins, 6 custom pages).
+
+## Plan
+
+1. Install the bundle **next to Sonata** under another prefix (`/backoffice`), with its own `templates_dir`, so both run at once.
+2. Port one admin at a time and compare both screens; your users keep working in Sonata meanwhile.
+3. Port the custom pages, dashboard blocks and notification links.
+4. Switch the prefix to `/admin`, redirect the old URLs, remove Sonata.
+
+## Concept map
+
+| Sonata | This bundle |
+|---|---|
+| `AbstractAdmin` + a `sonata.admin` service tag (`model_class`, `label`, `controller`) | A class extending `Admin` with `#[AsAdmin(Entity::class, label: …, icon: …, group: …)]`, autoconfigured ([admin class](../reference/admin-class.md)) |
+| `configureFormFields`, `configureListFields`, `configureShowFields`, `configureDatagridFilters` | One `fields(Fields $fields)` method; `onlyOnForm()`, `hideOnIndex()`, `filterable()`… choose the pages ([field options](../reference/field-options.md)) |
+| `configureQuery()` / `createQuery()` | `query(QueryBuilder $query, string $alias)`: it also scopes detail, edit, delete and autocomplete |
+| `configureRoutes()` removing `create` or `delete` | `configure(AdminConfig $config)` with `$config->disable(Action::New, Action::Delete)` |
+| Custom `CRUDController` actions + `configureRoutes()` + `list__action_*.html.twig` | `#[AsAction]` methods returning an `ActionResult` ([add actions](add-actions.md)); confirmation, CSRF and access are handled |
+| Batch actions (`configureBatchActions`) | `#[AsAction(scope: ActionScope::Batch)]`; "delete selected" is built in |
+| `sonata-project/exporter` | Built-in CSV export of the filtered list |
+| `sonata_type_model` / `ModelAutocompleteType` | `relation()`, `->autocomplete()` for large tables |
+| `sonata_type_collection` (inline sub-forms) | `children()`: the records are listed on the detail page and edited in dialogs |
+| CKEditor (`FOSCKEditorBundle`) | `richText()` (Tiptap, vendored); saved HTML goes through the `ajroud_admin.rich_text` sanitizer |
+| `SonataTranslationBundle` (locale switcher, `?tl=`) | Language tabs on every Gedmo translatable field ([translate fields](translate-fields.md)) |
+| Dashboard blocks (`sonata.block` services) | Widgets of a `DashboardInterface` service: stat, chart, table, links ([dashboard](build-the-dashboard.md)) |
+| `sonata.admin.event.configure.menu.sidebar` / KnpMenu | A `BuildMenuEvent` listener ([menu](add-menu-items.md)) |
+| Role handler (`ROLE_APP_ADMIN_POST_EDIT`…) | `ajroud_admin.role`, `#[AsAdmin(role: …)]`, and `ADMIN_<NAME>_<ACTION>` attributes for `is_granted()` |
+| `sonata_flash_success` / `sonata_flash_error` | Plain `success` / `error` flashes, shown as toasts |
+| `$admin->generateUrl('edit', ['id' => $id])` | `admin_path()` in Twig, `AdminUrls::generate()` / `forRecord()` in PHP |
+| `admin_app_post_list` route names | `ajroud_admin_post_index` ([routes](../reference/routes.md)) |
+
+## Port an admin
+
+A typical Sonata admin of four methods:
+
+```php
+protected function configureFormFields(FormMapper $form): void
+{
+    $form->add('title')->add('category', ModelAutocompleteType::class, ['property' => 'name'])->add('price', MoneyType::class);
+}
+protected function configureListFields(ListMapper $list): void
+{
+    $list->addIdentifier('title')->add('category')->add('price')->add(ListMapper::NAME_ACTIONS, null, ['actions' => ['edit' => [], 'delete' => []]]);
+}
+protected function configureDatagridFilters(DatagridMapper $filter): void
+{
+    $filter->add('category');
+}
+```
+
+becomes one method:
+
+```php
+public function fields(Fields $fields): void
+{
+    $fields->text('title');
+    $fields->relation('category')->autocomplete()->filterable();
+    $fields->money('price', 'EUR');
+}
+```
+
+Start with `$fields->guess()` (or `php bin/console admin:make Post`) and adjust. `php bin/console admin:debug post` prints what the admin ended up with.
+
+## Port the custom pages
+
+- **Templates** extending `@SonataAdmin/standard_layout.html.twig` and filling `sonata_admin_content` extend `admin_layout()` and fill `page_title` and `content` ([add pages](add-pages.md)). Replace Bootstrap 3 classes (`box`, `label label-*`, `btn-default`, `pull-right`) with Bootstrap 5 ones (`card admin-card`, `badge text-bg-*`, `btn-outline-secondary`, logical utilities such as `ms-auto`).
+- **Controllers** keep their routes; add `#[IsGranted]` yourself (the bundle protects only its own routes) and a menu entry with `addToSection()`.
+- **Pages opened from a list action** (a send form, an import form) become either an `#[AsAction]` with `confirm: true` and the `confirm_fields` block for extra inputs, or a page of yours opened with `data-admin-modal` that answers `AdminResponse::done()`.
+- **Buttons next to the list title** (import, export): override `crud/index.html.twig` in the admin's templates folder and fill `page_actions` with `{{ parent() }}`.
+
+## Links stored in your data
+
+Notifications or emails may hold Sonata URLs (`/admin/app/post/12/edit`). Generate new ones with `AdminUrls`, and keep the old ones working with a redirect controller mapping each Sonata code to an admin name:
+
+```php
+#[Route('/admin/app/{code}/{rest}', requirements: ['code' => '[a-z]+', 'rest' => '.*'], defaults: ['rest' => ''], methods: ['GET'])]
+public function legacy(string $code, string $rest, AdminUrls $urls): RedirectResponse
+{
+    $admin = self::ADMINS[$code] ?? null; // ['post' => 'post', 'blogcategory' => 'blog-category', …]
+    if ($admin === null) {
+        return $this->redirectToRoute(AdminRouteLoader::DASHBOARD);
+    }
+    $url = match (true) {
+        (bool) preg_match('#^([^/]+)/(edit|show)$#', $rest, $m) => $urls->generate($admin, $m[2] === 'show' ? 'detail' : 'edit', $m[1]),
+        $rest === 'create' => $urls->generate($admin, 'new'),
+        default => $urls->generate($admin),
+    };
+
+    return $this->redirect($url, Response::HTTP_MOVED_PERMANENTLY);
+}
+```
+
+Add `/admin/dashboard` → the dashboard as well.
+
+## Remove Sonata
+
+1. Routes: change the bundle's prefix to `/admin`; delete `config/routes/sonata_admin.yaml` and the `sonata_translation` import.
+2. Config: delete `config/packages/sonata_*.yaml` and `fos_ckeditor.yaml`; remove the bundles from `config/bundles.php` (Sonata, `KnpMenuBundle`, `FOSCKEditorBundle`, and `StimulusBundle` if only Sonata pulled it in).
+3. Code: delete the `AbstractAdmin` classes, their `sonata.admin` services, the `CRUDController` subclasses, block services and Sonata templates.
+4. Packages: remove `sonata-project/*` and `friendsofsymfony/ckeditor-bundle` from `composer.json`, drop the `ckeditor:install` auto-script, then `composer update "sonata-project/*" "knplabs/*" friendsofsymfony/ckeditor-bundle --with-dependencies`. Check what else leaves with them (`twig/string-extra`, `symfony/stimulus-bundle`): require it explicitly if you use it.
+5. Forms outside the admin that used `CKEditorType` (a public contact form) need another type: a `TextareaType`, or the bundle's rich-text widget inside the admin.
+6. `grep -ri "sonata\|knp_menu\|ckeditor" src templates config` must come back empty.
+
+## Pitfalls
+
+- **Deploys that never delete files** (zip or rsync without `--delete`): a leftover `config/packages/sonata_admin.yaml` configures a bundle that no longer exists and the container fails to compile. Delete removed config and classes on the server as part of the release.
+- **Users with narrower roles** (Sonata role handler): give their admins `#[AsAdmin(role: …)]`. Users without `ajroud_admin.role` are sent from the dashboard to the first admin they may open.
+- **Entity inheritance**: an admin of the exact class wins over one of a parent class (`Meeting extends Contact`), so links and `forRecord()` reach the right admin; still scope the parent admin's `query()` (`NOT INSTANCE OF`) if its list must exclude children.
+- **Rich text**: Tiptap keeps paragraphs, headings, lists, links, bold, italic, underline, quotes and code. CKEditor-only markup (tables, colors, fonts) is dropped when a record is saved again.
+
+
+<!-- source: docs/how-to/override-templates.md -->
+
+# Override templates
+
+**Result:** your markup in the admin (a footer, an extra script, a different sidebar), and bundle updates still apply to everything else.
+
+## Steps
+
+1. Find the template and the block: [Twig blocks reference](../reference/twig-blocks.md).
+2. Create the same file name under `templates/admin/` (or under the folder set in `ajroud_admin.templates_dir`).
+3. Extend the bundle's template with the `@AjroudAdmin/` prefix and override only the block you need.
+
+<!-- example: templates/admin/layout.html.twig -->
+```twig
+{# templates/admin/layout.html.twig: your layout, built on the bundle's one. Override blocks, never copy the file. #}
+{% extends '@AjroudAdmin/layout.html.twig' %}
+
+{% block footer %}
+    <footer class="admin-main pt-0 small text-body-secondary">
+        © {{ 'now'|date('Y') }} Acme · <a href="https://example.com/help">Help</a>
+    </footer>
+{% endblock %}
+```
+
+Every admin page now uses your layout, because pages extend `admin_template('layout.html.twig')`, which picks your file first.
+
+## One admin, one field
+
+Overrides can target a single admin: put the file in `templates/admin/<admin name>/`. A field's display is its own small template, so changing how one field looks takes a few lines:
+
+<!-- example: templates/admin/article/field/status.html.twig -->
+```twig
+{# templates/admin/article/field/status.html.twig: how the "status" field of the "article" admin is displayed. #}
+{% set colors = {draft: 'secondary', published: 'success', archived: 'dark'} %}
+<span class="badge rounded-pill text-bg-{{ colors[value.value] ?? 'light' }}">{{ admin_choice_label(field, value) }}</span>
+```
+
+It receives `field`, `value`, `entity`, `resource` and `page` (`index` or `detail`). The full order of lookups is in [template resolution](../concepts/template-resolution.md).
+
+## Recipes
+
+| Goal | Block | Tip |
+|---|---|---|
+| Add a stylesheet or script | `stylesheets` / `javascripts` | Start with `{{ parent() }}` to keep the bundle's assets |
+| Add a favicon or meta tag | `head` | |
+| Replace the sidebar or the top bar | `sidebar` / `topbar` | Or override only `_sidebar.html.twig`, `_menu_link.html.twig`, `_topbar.html.twig` |
+| Change the list of one admin | `list_table`, `list_row_actions`… in `templates/admin/<admin>/crud/index.html.twig` | Extend `@AjroudAdmin/crud/index.html.twig` |
+| Change how a type is displayed everywhere | — | `templates/admin/field/<type>.html.twig` |
+| Add buttons under a form | `form_actions` | Start with `{{ parent() }}` |
+| Change a message | — | Define the key in `translations/AjroudAdmin.<locale>.yaml` ([keys](../reference/translation-keys.md)) |
+
+## Rules
+
+- Extend `@AjroudAdmin/<name>`, never your own file name: `{% extends 'admin/layout.html.twig' %}` inside `admin/layout.html.twig` loops forever.
+- Documented blocks are public API: they keep their names and meaning within a major version. Markup inside them may change.
+- Symfony's native override (`templates/bundles/AjroudAdminBundle/…`) also works, but replaces the file for everyone, with no way to call the original. Prefer the folder above.
+
+## Common mistakes
+
+- **Override ignored:** the file is not under `templates/<templates_dir>/` with the exact bundle file name. `templates_dir` defaults to `admin`.
+- **Page loses its styles:** a `stylesheets` override without `{{ parent() }}`.
+
+
+<!-- source: docs/how-to/translate-fields.md -->
+
+# Translate fields
+
+**Result:** every translatable field of a form has one tab per language (a dot marks the languages not translated yet); the detail page shows all languages; Arabic, Persian, Hebrew and Urdu inputs are written right-to-left.
+
+## 1. Mark the fields as translatable
+
+With [Gedmo Translatable](https://github.com/doctrine-extensions/DoctrineExtensions/blob/main/doc/translatable.md) (for example through StofDoctrineExtensionsBundle), mark the properties on the entity. Nothing else is needed in the admin: those fields get language tabs automatically.
+
+<!-- example: src/Entity/Article.php -->
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace App\Entity;
+
+use Doctrine\DBAL\Types\Types;
+use Doctrine\ORM\Mapping as ORM;
+use Gedmo\Mapping\Annotation as Gedmo;
+use Gedmo\Translatable\Translatable;
+use Symfony\Component\Validator\Constraints as Assert;
+
+// Title, summary and content are translated with Gedmo Translatable: the admin edits them as language tabs.
+#[ORM\Entity]
+class Article implements \Stringable, Translatable
+{
+    #[ORM\Id, ORM\GeneratedValue, ORM\Column]
+    private ?int $id = null;
+
+    #[ORM\Column(length: 255)]
+    #[Assert\NotBlank]
+    #[Gedmo\Translatable]
+    private ?string $title = null;
+
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
+    #[Gedmo\Translatable]
+    private ?string $summary = null;
+
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
+    #[Gedmo\Translatable]
+    private ?string $content = null;
+
+    #[ORM\Column(enumType: ArticleStatus::class)]
+    private ArticleStatus $status = ArticleStatus::Draft;
+
+    #[ORM\Column]
+    private bool $featured = false;
+
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $publishedAt = null;
+
+    #[ORM\ManyToOne(inversedBy: 'articles')]
+    private ?Category $category = null;
+
+    /** Price of a sponsored article, in euros. */
+    #[ORM\Column(nullable: true)]
+    private ?float $price = null;
+
+    /** Path of the cover image, relative to public/ (what FileStorage returns). */
+    #[ORM\Column(length: 255, nullable: true)]
+    private ?string $cover = null;
+
+    public function __toString(): string
+    {
+        return (string) $this->title;
+    }
+
+    public function getId(): ?int
+    {
+        return $this->id;
+    }
+
+    public function getTitle(): ?string
+    {
+        return $this->title;
+    }
+
+    public function setTitle(?string $title): static
+    {
+        $this->title = $title;
+
+        return $this;
+    }
+
+    public function getSummary(): ?string
+    {
+        return $this->summary;
+    }
+
+    public function setSummary(?string $summary): static
+    {
+        $this->summary = $summary;
+
+        return $this;
+    }
+
+    public function getContent(): ?string
+    {
+        return $this->content;
+    }
+
+    public function setContent(?string $content): static
+    {
+        $this->content = $content;
+
+        return $this;
+    }
+
+    public function getStatus(): ArticleStatus
+    {
+        return $this->status;
+    }
+
+    public function setStatus(ArticleStatus $status): static
+    {
+        $this->status = $status;
+
+        return $this;
+    }
+
+    public function isFeatured(): bool
+    {
+        return $this->featured;
+    }
+
+    public function setFeatured(bool $featured): static
+    {
+        $this->featured = $featured;
+
+        return $this;
+    }
+
+    public function getPublishedAt(): ?\DateTimeImmutable
+    {
+        return $this->publishedAt;
+    }
+
+    public function setPublishedAt(?\DateTimeImmutable $publishedAt): static
+    {
+        $this->publishedAt = $publishedAt;
+
+        return $this;
+    }
+
+    public function getPrice(): ?float
+    {
+        return $this->price;
+    }
+
+    public function setPrice(?float $price): static
+    {
+        $this->price = $price;
+
+        return $this;
+    }
+
+    public function getCover(): ?string
+    {
+        return $this->cover;
+    }
+
+    public function setCover(?string $cover): static
+    {
+        $this->cover = $cover;
+
+        return $this;
+    }
+
+    public function getCategory(): ?Category
+    {
+        return $this->category;
+    }
+
+    public function setCategory(?Category $category): static
+    {
+        $this->category = $category;
+
+        return $this;
+    }
+}
+```
+
+The admin of this entity, [ArticleAdmin](../examples/src/Admin/ArticleAdmin.php), declares `title`, `summary` and `content` like any other field.
+
+## 2. Choose the languages
+
+The tabs follow `ajroud_admin.content_locales`, or the interface `locales` when it is not set:
+
+```yaml
+ajroud_admin:
+    locales: [fr, en]              # interface languages
+    content_locales: [fr, en, ar]  # languages of the content
+```
+
+The first tab is always the language stored in the entity's own columns: **Gedmo's default locale** (`stof_doctrine_extensions.default_locale`). The admin never changes it, so the admin and your site always agree on what the columns hold. The other tabs are stored as Gedmo translations.
+
+## How it behaves
+
+| Situation | Result |
+|---|---|
+| A translation tab left empty | No translation is stored (an existing one is deleted): your site shows the default language, or hides the content if it requires a translation |
+| The interface is in English, the default locale is French | Lists, forms and detail pages still show the French columns; translations appear in their own tabs and on the detail page |
+| A required field | Only the default-locale tab is required |
+| Search on the list | It looks into the default-locale columns and into every translation of the searchable fields (records with a single integer or string id) |
+| Filters on the list | They look into the default-locale columns |
+
+## Rich text
+
+`$fields->richText('content')` edits HTML with [Tiptap](https://tiptap.dev) (headings, bold, italic, underline, strike, lists, quotes, links, undo). It works in translation tabs too. The HTML is cleaned when saved and when displayed by the `ajroud_admin.rich_text` sanitizer (Symfony HtmlSanitizer): scripts, styles and unknown attributes are removed. The editor's script loads only on pages that have a rich-text field; without JavaScript, the field stays a plain textarea.
+
+## Another translation system
+
+Implement `AjroudSoftwares\AdminBundle\Translation\TranslatableAdapter` ([PHP API](../reference/php-api.md)) and alias it:
+
+```yaml
+# config/services.yaml
+AjroudSoftwares\AdminBundle\Translation\TranslatableAdapter: '@App\Translation\MyAdapter'
+```
+
+## Common mistakes
+
+- **No tabs:** the property lacks `#[Gedmo\Translatable]`, or Gedmo's Translatable listener is not enabled (`stof_doctrine_extensions.orm.default.translatable: true`). Check with `bin/console admin:debug <admin>`.
+- **Tabs in an unexpected order:** the first tab is Gedmo's default locale, whatever the order of `content_locales`.
+- **A field should not be translated in the admin:** `->translatable(false)`.
+
+
+<!-- source: docs/how-to/upload-images.md -->
+
+# Upload images
+
+**Result:** a file input with the current image and a "remove" checkbox in forms, a thumbnail in the list, a larger preview on the detail page. Replaced and removed files are deleted from the storage.
+
+## 1. A string column for the file
+
+The entity keeps what the storage returns, a path by default. A nullable string column is enough:
+
+```php
+/** Path of the cover image, relative to public/ (what FileStorage returns). */
+#[ORM\Column(length: 255, nullable: true)]
+private ?string $cover = null;
+```
+
+## 2. The field
+
+```php
+$fields->image('cover');                    // files go to the "article" folder (the admin's name)
+$fields->image('image', folder: 'projects');
+```
+
+Accepted: JPEG, PNG, WebP, GIF, AVIF, 8 MB at most (the file is checked as an image, not only by its extension). The full example is [ArticleAdmin](../examples/src/Admin/ArticleAdmin.php).
+
+## 3. Where files go
+
+By default, files are stored under `public/uploads/<folder>/` with a unique ASCII name (`2026-12-04-roof-3f2a1c.webp`), and the column gets `uploads/<folder>/<name>`, ready for `asset()` in your site's templates. Change the folder with `ajroud_admin.uploads_directory`.
+
+To store files elsewhere (an existing upload service, cloud storage), implement `FileStorage` and alias it:
+
+```php
+use AjroudSoftwares\AdminBundle\Upload\FileStorage;
+
+final readonly class MediaStorage implements FileStorage
+{
+    public function __construct(private UploadService $uploads, private Packages $packages) {}
+
+    public function store(UploadedFile $file, string $folder): string { return $this->uploads->uploadImage($file, $folder); }
+    public function delete(string $value): void { $this->uploads->deleteImage($value); }
+    public function url(string $value): string { return $this->packages->getUrl($value); }
+}
+```
+
+```yaml
+# config/services.yaml
+AjroudSoftwares\AdminBundle\Upload\FileStorage: '@App\Admin\MediaStorage'
+```
+
+## Rules
+
+- `delete()` must ignore values it does not own: the admin calls it with whatever the column held.
+- The old file is deleted only after the new value is saved, so a failed save never loses the current image.
+- The list filter of an image field is "has an image / has none".
+
+## Common mistakes
+
+- **"The file is not a valid image":** the file is not one of the accepted types, or is corrupted.
+- **Broken thumbnails:** `url()` must return a URL the browser can load; with the default storage, the `public/` folder must be the web root.
+- **Upload limits:** PHP's `upload_max_filesize` and `post_max_size` must allow 8 MB.
+
+
+<!-- source: docs/reference/admin-class.md -->
+
+# Admin class
+
+## `#[AsAdmin]`
+
+`AjroudSoftwares\AdminBundle\Attribute\AsAdmin`, on a class extending `Admin`. Read when the container is compiled.
+
+| Parameter | Default | Meaning |
+|---|---|---|
+| `entity` (required) | | The Doctrine entity class |
+| `name` | entity short name in kebab case (`feed-category`) | URL segment, route names (`ajroud_admin_feed_category_index`), security attributes (`ADMIN_FEED_CATEGORY_INDEX`), template folder |
+| `label` | humanized name | Title of the list page and the menu entry; plain text or a translation key (domain `messages`) |
+| `singular` | the label | One record, used in "Add …" |
+| `icon` | none | Menu icon, `prefix:name` ([icons](../how-to/add-menu-items.md#icons)) |
+| `group` | none | Menu section; admins with the same group share it |
+| `role` | `ajroud_admin.role` | Role or security attribute required for every page of this admin |
+| `order` | `0` | Menu position, lower first, then by label |
+
+Two admins cannot share a name: set `name` on one of them.
+
+## `Admin` methods
+
+`AjroudSoftwares\AdminBundle\Resource\Admin`. All optional. They run once per request, the first time the admin is used.
+
+| Method | Default | Purpose |
+|---|---|---|
+| `fields(Fields $fields): void` | `$fields->guess()` | Declare the fields ([options](field-options.md), [types](field-types.md)). `$fields->guess()` adds the guessed ones; `$fields->remove('x')` drops one |
+| `configure(AdminConfig $config): void` | nothing | Page settings, below |
+| `query(QueryBuilder $query, string $alias): void` | nothing | Restrict the records: applies to the list, the detail, edit and delete pages (out-of-scope records give a 404) and relation filters |
+| `createEntity(string $class): object` | `new $class()` | The object behind the create form |
+
+The admin is a service: inject what you need in its constructor (for example `Security` to scope by user).
+
+## `AdminConfig`
+
+`AjroudSoftwares\AdminBundle\Config\AdminConfig`, passed to `configure()`.
+
+| Method | Default | Effect |
+|---|---|---|
+| `defaultSort(string $field, string $direction = 'ASC')` | identifier, descending | Sort when the user has not clicked a header |
+| `perPage(int $perPage)` | 25 | Rows per page, 1 to 500 |
+| `disable(Action ...$actions)` | all enabled | Removes pages (`Action::New`, `Edit`, `Detail`, `Delete`): their routes answer 403 and their buttons disappear. The list cannot be disabled |
+
+## Security attributes
+
+Each page checks `ADMIN_<NAME>_<ACTION>` (name in upper case, dashes as underscores): granted when the action is enabled and the user has the admin's role. Actions: `INDEX`, `NEW`, `EDIT`, `DETAIL`, `DELETE`, `AUTOCOMPLETE` (the JSON search used by `->autocomplete()` relation fields of other admins; same rule as the list, cannot be disabled).
+
+
+<!-- source: docs/reference/configuration.md -->
+
+# Configuration
+
+All keys of `config/packages/ajroud_admin.yaml`, with their default values. Generated from `AjroudAdminBundle::configure()`.
+
+```yaml
+ajroud_admin:
+
+    # Name shown in the sidebar and the browser tab.
+    title:                Admin
+
+    # Role required to open the dashboard and every admin without its own role (#[AsAdmin(role: …)]).
+    role:                 ROLE_ADMIN
+
+    # Languages of the admin interface. The first one is the default. Arabic, Hebrew, Persian and Urdu switch the layout to right-to-left.
+    locales:
+
+        # Default:
+        - en
+
+    # Languages of translatable content (language tabs in forms). The first one is stored in the entity itself. Default: the interface locales.
+    content_locales:      []
+
+    # Folder under templates/ where the app overrides bundle templates (see docs/concepts/template-resolution.md).
+    templates_dir:        admin
+
+    # Folder under public/ where image fields store files (default FileStorage).
+    uploads_directory:    uploads
+    theme:
+
+        # Brand color as #rrggbb. Used for buttons, links, focus rings and the active menu item.
+        primary:              '#0d6efd'
+```
+
+
+<!-- source: docs/reference/console-commands.md -->
+
+# Console commands
+
+## `admin:make`
+
+```bash
+bin/console admin:make <Entity> [--namespace=App\Admin] [--group=Content] [--icon=bi:newspaper] [--dry-run]
+```
+
+Writes `src/Admin/<Entity>Admin.php` with `#[AsAdmin]` and one `fields()` line per guessed field (the same fields an empty admin gets, written out so you can edit them). `<Entity>` is a class name or a short name in `App\Entity`. `--dry-run` prints the class instead of writing it. An existing file is never overwritten.
+
+## `admin:debug`
+
+```bash
+bin/console admin:debug [<admin>] [--format=txt|json]
+```
+
+| Call | Shows |
+|---|---|
+| `admin:debug` | Every admin: name, entity, label, group, role |
+| `admin:debug article` | One admin: settings, each field (type, pages, sortable, searchable, template candidates), each page (enabled, route, security attribute), page template candidates |
+| `--format=json` | The same data as JSON |
+
+The JSON output is meant for scripts and AI agents: it is what the bundle actually does, so prefer it to reading the admin class and guessing. Keys: `admin`, `fields[]` (`name`, `type`, `pages`, `sortable`, `searchable`, `translatable`, `template`), `actions[]` (`action`, `enabled`, `route`, `attribute`), `templates[]` (`page`, `candidates`). Template candidates are listed in order; the first existing one is used.
+
+
+<!-- source: docs/reference/field-options.md -->
+
+# Field options
+
+Methods chained on a field in `Admin::fields()`, for example `$fields->text('title')->label('Headline')->filterable()`. Generated from the docblocks of `Field`.
+
+| Method | Effect |
+|---|---|
+| `label(string $label)` | Label shown in headers and forms: plain text or a translation key (domain "messages"). |
+| `help(string $help)` | Help text under the form input: plain text or a translation key. |
+| `onlyOnIndex()` | Shows the field on the list page only. |
+| `onlyOnDetail()` | Shows the field on the detail page only. |
+| `onlyOnForm()` | Shows the field in the create and edit forms only. |
+| `hideOnIndex()` | Hides the field from the list page. |
+| `hideOnDetail()` | Hides the field from the detail page. |
+| `hideOnForm()` | Hides the field from the create and edit forms (read-only field). |
+| `sortable(bool $sortable = true)` | Lets users sort the list by this field (or forbids it with false). Default: on, except textarea and relation. |
+| `searchable(bool $searchable = true)` | Includes the field in the list's search box (or excludes it with false). Default: on for text-like fields. |
+| `filterable(bool $filterable = true)` | Adds a filter for this field to the list's filter panel. |
+| `required(bool $required = true)` | Makes the form input required (default: required when the column is not nullable). |
+| `choices(array\|string $choices)` | Values of a choice field: ['value' => 'Label', …], or a backed enum class. |
+| `translatable(bool $translatable = true)` | Edits the field in every content locale, as language tabs (default: on for fields the translation adapter reports, such as #[Gedmo\Translatable] properties). |
+| `autocomplete(bool $autocomplete = true)` | Edits a relation with a search box that queries the target's admin as you type, instead of a select listing every record. The target entity needs an admin (its scope and access rules apply). |
+| `currency(?string $code = null, ?string $field = null)` | Currency of a money field: a fixed ISO code ("EUR"), or with $field the record property holding the code. |
+| `folder(string $folder)` | Folder an image field uploads into, passed to FileStorage (default: the admin's name). |
+| `multiple(bool $multiple = true)` | Lets a relation hold several records (many-to-many); edited with a multiple select. |
+| `template(string $template)` | Twig template displaying the value on the list and detail pages (receives field, value, entity, resource, page). |
+| `form(?string $type = null, array $options = [])` | Replaces the form type, and adds or overrides its options. |
+
+In templates, read a field with its getters (`field.isSortable()`, `field.getChoices()`): `field.sortable` would call the method `sortable()` above.
+
+
+<!-- source: docs/reference/field-types.md -->
+
+# Field types
+
+Generated from `FieldType`. The display template is resolved as described in [template resolution](../concepts/template-resolution.md).
+
+| Type | Declare with | Shows | Form input | Filter | Template |
+|---|---|---|---|---|---|
+| `id` | `$fields->id()` | Identifier. Shown in the list and detail, never in forms. | — | equals the number | `field/id.html.twig` |
+| `text` | `$fields->text()` | One line of text. | `TextType` | contains the text (case-insensitive) | `field/text.html.twig` |
+| `textarea` | `$fields->textarea()` | Several lines of text; shortened in the list. | `TextareaType` | contains the text (case-insensitive) | `field/textarea.html.twig` |
+| `richtext` | `$fields->richText()` | Formatted text (headings, bold, lists, links) edited with Tiptap; HTML cleaned on save and on display. | `RichTextType` | contains the text (case-insensitive) | `field/richtext.html.twig` |
+| `email` | `$fields->email()` | An e-mail address, shown as a mailto link. | `EmailType` | contains the text (case-insensitive) | `field/email.html.twig` |
+| `url` | `$fields->url()` | A web address, shown as a link opening in a new tab. | `UrlType` | contains the text (case-insensitive) | `field/url.html.twig` |
+| `integer` | `$fields->integer()` | A whole number, formatted for the locale. | `IntegerType` | equals the number | `field/integer.html.twig` |
+| `number` | `$fields->number()` | A decimal number, formatted for the locale. | `NumberType` | equals the number | `field/number.html.twig` |
+| `money` | `$fields->money()` | An amount in a currency: a fixed code (currency: 'EUR') or another property of the record (currencyField: 'currency'). | `NumberType` | equals the number | `field/money.html.twig` |
+| `percent` | `$fields->percent()` | A fraction shown and edited as a percentage (0.19 is 19 %). | `PercentType` | equals the number | `field/percent.html.twig` |
+| `boolean` | `$fields->boolean()` | Yes/no, shown as a badge and edited with a switch. | `CheckboxType` | yes / no | `field/boolean.html.twig` |
+| `choice` | `$fields->choice()` | One value among a fixed list (an array of value => label, or a backed enum; an enum implementing TranslatableInterface is shown translated). | `ChoiceType` | equals the chosen value | `field/choice.html.twig` |
+| `date` | `$fields->date()` | A date, formatted for the locale; edited with the browser date picker. | `DateType` | between two dates (both optional) | `field/date.html.twig` |
+| `datetime` | `$fields->dateTime()` | A date and time, formatted for the locale; edited with the browser picker. | `DateTimeType` | between two dates (both optional) | `field/datetime.html.twig` |
+| `relation` | `$fields->relation()` | A link to other entities (many-to-one, or many-to-many with multiple()); shown with links to their admin. | `EntityType` | is (or, for multiple(), includes) the chosen record | `field/relation.html.twig` |
+| `list` | `$fields->list()` | A list of strings (JSON or simple_array column), edited one item per line, shown as badges. | `ListType` | contains the text (case-insensitive) | `field/list.html.twig` |
+| `image` | `$fields->image()` | An image file: the column keeps what FileStorage returns (a path by default); uploaded, replaced or removed in forms, shown as a thumbnail. | `FileType` | has an image / has none | `field/image.html.twig` |
+| `children` | `$fields->children()` | The records pointing to this one (inverse one-to-many), listed on the detail page with edit, delete and add buttons that open the child admin in a dialog. | — | not filterable | `field/children.html.twig` |
+
+## Guessing
+
+A field added without a type (`$fields->add('name')`), and every field of `$fields->guess()` (the default when `fields()` is not overridden), gets its type from the Doctrine mapping:
+
+| Mapping | Type |
+|---|---|
+| identifier | `id` (hidden in forms) |
+| `enumType` column | `choice` with the enum's cases |
+| `string` named `*email*` / `*url`, `*link`, `*website` / other | `email` / `url` / `text` |
+| `text` | `textarea` (hidden in the list) |
+| `integer`, `smallint`, `bigint` / `decimal`, `float` | `integer` / `number` |
+| `boolean` | `boolean` |
+| `date*` / `datetime*` | `date` / `datetime` (`createdAt`, `updatedAt`, `deletedAt` are hidden in forms) |
+| many-to-one, one-to-one | `relation` |
+| many-to-many, one-to-many (owning side) | `relation` with `multiple()`, hidden in the list |
+| inverse side of a relation, `json`, binary | not guessed: declare it explicitly |
+
+A field is required in forms when its column is not nullable (booleans never are).
+
+
+<!-- source: docs/reference/php-api.md -->
+
+# PHP API
+
+Classes listed here follow semantic versioning. Classes marked `@internal` in the code can change in any release: don't use them in your app. A test fails if a class of `src/` is neither listed here nor marked `@internal`.
+
+## Writing admins
+
+| Class | Role | Reference |
+|---|---|---|
+| `AjroudSoftwares\AdminBundle\Attribute\AsAdmin` | Attribute turning a class into an admin | [Admin class](admin-class.md#asadmin) |
+| `AjroudSoftwares\AdminBundle\Resource\Admin` | Base class: `fields()`, `configure()`, `query()`, `createEntity()` | [Admin class](admin-class.md#admin-methods) |
+| `AjroudSoftwares\AdminBundle\Attribute\AsAdminExtension` | Attribute turning a class into an extension of an admin you don't own | [Extend an admin](../how-to/extend-an-admin.md) |
+| `AjroudSoftwares\AdminBundle\Resource\AdminExtension` | Base class of an extension: `fields()`, `configure()`, plus `#[AsAction]` methods | [Extend an admin](../how-to/extend-an-admin.md) |
+| `AjroudSoftwares\AdminBundle\Field\Fields` | The field list passed to `fields()`: `add()`, `get()`, `guess()`, `remove()` and one method per type (`text()`, `relation()`…) | [Field types](field-types.md) |
+| `AjroudSoftwares\AdminBundle\Field\Field` | One field and its options | [Field options](field-options.md) |
+| `AjroudSoftwares\AdminBundle\Field\FieldType` | Enum of field types | [Field types](field-types.md) |
+| `AjroudSoftwares\AdminBundle\Field\Page` | Enum: `Index`, `Detail`, `Form`, `Filter` (`Field::isOn(Page)`) | |
+| `AjroudSoftwares\AdminBundle\Config\AdminConfig` | Page settings passed to `configure()` | [Admin class](admin-class.md#adminconfig) |
+| `AjroudSoftwares\AdminBundle\Attribute\AsAction` | Attribute turning an admin method into a button | [Add actions](../how-to/add-actions.md) |
+| `AjroudSoftwares\AdminBundle\Config\ActionScope` | Enum: `Row`, `Batch`, `Page` (where an action appears) | [Add actions](../how-to/add-actions.md) |
+| `AjroudSoftwares\AdminBundle\Action\ActionResult` | What an action returns: `success()`, `error()`, `redirect()`, `response()` | [Add actions](../how-to/add-actions.md) |
+| `AjroudSoftwares\AdminBundle\Config\Action` | Enum of pages: `Index`, `New`, `Edit`, `Detail`, `Delete`, and `Autocomplete` (the JSON search of relation fields, allowed with the list) | |
+
+## Forms and translations
+
+| Class | Role |
+|---|---|
+| `AjroudSoftwares\AdminBundle\Form\RichTextType` | Tiptap editor, HTML cleaned by the `ajroud_admin.rich_text` sanitizer; usable in your own forms (theme `@AjroudAdmin/form/theme.html.twig`) |
+| `AjroudSoftwares\AdminBundle\Form\ListType` | A list of strings edited one per line; usable in your own forms |
+| `AjroudSoftwares\AdminBundle\Upload\FileStorage` | Interface of the file storage used by image fields: `store()`, `delete()`, `url()`. Alias it to your service ([upload images](../how-to/upload-images.md)) |
+| `AjroudSoftwares\AdminBundle\Translation\TranslatableAdapter` | Interface reading and writing translations: `translatableFields()`, `defaultLocale()`, `useDefaultLocale()`, `load()`, `save()`, `searchCondition()` (a DQL condition for the list search, or `null`). Alias it to your implementation for a translation system other than Gedmo ([translate fields](../how-to/translate-fields.md)) |
+
+## Dashboard
+
+| Class | Role |
+|---|---|
+| `AjroudSoftwares\AdminBundle\Dashboard\DashboardInterface` | Implemented by the app's dashboard service: `build(DashboardBuilder)` ([build the dashboard](../how-to/build-the-dashboard.md)) |
+| `AjroudSoftwares\AdminBundle\Dashboard\DashboardBuilder` | `stat()`, `chart()`, `table()`, `links()`, `all()` |
+| `AjroudSoftwares\AdminBundle\Dashboard\Widget` | One widget: `width()`, `icon()`, `link()`, `role()`, `cache()`; templates receive it as `widget` |
+| `AjroudSoftwares\AdminBundle\Dashboard\ChartData` | What a chart callback returns: `labels()`, `series()`, `toArray()` |
+
+## Menu
+
+### `AjroudSoftwares\AdminBundle\Menu\MenuItem`
+
+Immutable sidebar entry. See [Add menu items](../how-to/add-menu-items.md).
+
+| Method | Returns |
+|---|---|
+| `static route(string $label, string $route, array $parameters = [], ?string $icon = null)` | A link to a route |
+| `static url(string $label, string $url, ?string $icon = null)` | A link to a URL (absolute URLs open in a new tab) |
+| `static section(string $label, list<MenuItem> $children, ?string $icon = null)` | A titled group, hidden when empty |
+| `withRole(string $role)` | A copy visible only with this role or security attribute |
+| `withTranslationDomain(string $domain)` | A copy whose label is translated in this domain (default `messages`) |
+| `withActiveRoutes(string $routePrefix)` | A copy also marked active on routes starting with this prefix |
+| `withChild(MenuItem $child)` | A copy of a section with one more entry |
+| `isSection()` | `true` for a section |
+
+### `AjroudSoftwares\AdminBundle\Event\BuildMenuEvent`
+
+Dispatched once per request when the sidebar is built, after the dashboard and the admins' entries are in.
+
+| Method | Effect |
+|---|---|
+| `add(MenuItem $item)` | Appends a top-level entry |
+| `addToSection(string $section, MenuItem $item)` | Appends to the section with this label (an admin group), or creates it |
+| `remove(string $label)` | Removes every top-level entry with this label |
+| `items()` | The current top-level entries |
+
+## Your own pages
+
+### `AjroudSoftwares\AdminBundle\Http\AdminResponse`
+
+Static helpers for controllers of your own whose pages can open in the admin's dialog ([add pages](../how-to/add-pages.md)).
+
+| Member | Effect |
+|---|---|
+| `done(Request $request, string $url)` | After a successful POST: a redirect to `$url`, or, in a dialog, a 204 that closes it and opens `$url` |
+| `isModal(Request $request)` | Whether the dialog requested the page |
+| `MODAL_HEADER`, `MODAL_DONE_HEADER` | The header names (`X-Admin-Modal`, `X-Admin-Modal-Done`) |
+
+### `AjroudSoftwares\AdminBundle\Routing\AdminUrls`
+
+A service giving admin page URLs from PHP (notification links, emails, reports). In Twig, use `admin_path()`.
+
+| Method | Returns |
+|---|---|
+| `generate(string $admin, string $action = 'index', int\|string\|null $id = null, array $query = [], int $referenceType = …)` | URL of a page (`index`, `new`, `detail`, `edit`, `delete`) of the admin with this name |
+| `forRecord(object\|string $record, string $action = 'edit', int\|string\|null $id = null, int $referenceType = …)` | URL of a page of the admin managing this entity (or class + `$id`), `null` when none does; an admin of the exact class wins over one of a parent class |
+
+## Objects templates receive
+
+| Class | Template variable | Useful members |
+|---|---|---|
+| `AjroudSoftwares\AdminBundle\Resource\AdminResource` | `resource` | `name()`, `metadata`, `fields`, `config`, `indexFields()`, `detailFields()`, `filterFields()`, `field(name)`, `isEnabled(Action)` |
+| `AjroudSoftwares\AdminBundle\Resource\ResourceMetadata` | `resource.metadata` | `name`, `entity`, `label`, `singular`, `icon`, `group`, `role`, `actions`, `action(name)`, `actionsIn(ActionScope)`, `routeName(Action)`, `routePrefix()`, `attribute(Action)` |
+| `AjroudSoftwares\AdminBundle\Resource\ActionMetadata` | `action` (confirmation page), items of `admin_actions()` | `name`, `method`, `scope`, `label`, `icon`, `confirm`, `role`, `style`, `needsConfirmation()` |
+| `AjroudSoftwares\AdminBundle\Datagrid\ListResult` | `list` (list page) | `items`, `total`, `page`, `perPage`, `pages()`, `first()`, `last()`, `sort`, `direction`, `search`, `filters`, `query(changes)`, `withoutFilter(name)` |
+
+## Configuration and routing
+
+### `AjroudSoftwares\AdminBundle\Config\AdminSettings`
+
+The resolved `ajroud_admin` configuration (also `admin_settings()` in Twig). Inject it in your services if you need the admin's locales or role.
+
+| Member | Value |
+|---|---|
+| `title`, `role`, `locales`, `templatesDir`, `primaryColor` | The configuration values |
+| `defaultLocale()` | First configured locale |
+| `supportsLocale(string $locale)` | Whether the admin offers this language |
+| `isRtl(string $locale)` | `true` for Arabic, Persian, Hebrew, Urdu |
+| `primaryRgb()` | Primary color as `"r, g, b"` |
+
+### `AjroudSoftwares\AdminBundle\AjroudAdminBundle`
+
+The bundle class. Its configuration is described in the [configuration reference](configuration.md).
+
+### `AjroudSoftwares\AdminBundle\Routing\AdminRouteLoader`
+
+Route loader of type `ajroud_admin` ([routes](routes.md)). Public constants: `TYPE`, `DASHBOARD` (the dashboard route name). `routesFor(ResourceMetadata)` returns the five routes of one admin.
+
+
+<!-- source: docs/reference/routes.md -->
+
+# Routes
+
+Paths are relative to the prefix of the `ajroud_admin` route import (for example `/admin`). Every admin gets the five routes shown for `{name}`: its name from `#[AsAdmin]`, with dashes turned into underscores in route names (`feed-category` → `ajroud_admin_feed_category_index`). Generated from `AdminRouteLoader`.
+
+| Name | Path | Methods |
+|---|---|---|
+| `ajroud_admin_dashboard` | `/` | GET |
+| `ajroud_admin_widget` | `/widget/{name}` | GET |
+| `ajroud_admin_{name}_action` | `/{name}/action/{action}` | GET, POST |
+| `ajroud_admin_{name}_export` | `/{name}/export` | GET |
+| `ajroud_admin_{name}_index` | `/{name}` | GET |
+| `ajroud_admin_{name}_new` | `/{name}/new` | GET, POST |
+| `ajroud_admin_{name}_autocomplete` | `/{name}/autocomplete` | GET |
+| `ajroud_admin_{name}_detail` | `/{name}/{id}` | GET |
+| `ajroud_admin_{name}_edit` | `/{name}/{id}/edit` | GET, POST |
+| `ajroud_admin_{name}_delete` | `/{name}/{id}/delete` | GET, POST |
+
+
+<!-- source: docs/reference/translation-keys.md -->
+
+# Translation keys
+
+Domain `AjroudAdmin`. Shipped languages: `ar`, `en`, `fr`. Override a message by defining the same key in `translations/AjroudAdmin.<locale>.yaml` of your app. Generated from the English file.
+
+| Key | English |
+|---|---|
+| `layout.skip` | Skip to content |
+| `layout.navigation` | Main menu |
+| `layout.toggle_sidebar` | Show or hide the menu |
+| `layout.language` | Language |
+| `layout.signed_in_as` | Signed in as %user% |
+| `layout.logout` | Log out |
+| `layout.close` | Close |
+| `theme.label` | Theme |
+| `theme.light` | Light |
+| `theme.dark` | Dark |
+| `theme.auto` | Automatic |
+| `menu.dashboard` | Dashboard |
+| `dashboard.title` | Dashboard |
+| `dashboard.empty_title` | Nothing here yet |
+| `dashboard.empty_text` | Charts and key figures will appear here. |
+| `dashboard.vs_previous` | vs previous period |
+| `dashboard.no_data` | No data yet. |
+| `dashboard.error` | This widget could not be loaded. |
+| `crud.add` | Add %resource% |
+| `crud.search` | Search |
+| `crud.filters` | Filters |
+| `crud.active_filters` | Active filters |
+| `crud.apply` | Apply |
+| `crud.reset` | Clear |
+| `crud.remove_filter` | Remove this filter |
+| `crud.any` | Any |
+| `crud.yes` | Yes |
+| `crud.no` | No |
+| `crud.from` | From |
+| `crud.to` | To |
+| `crud.actions` | Actions |
+| `crud.view` | View |
+| `crud.edit` | Edit |
+| `crud.delete` | Delete |
+| `crud.count` | %first%–%last% of %total% |
+| `crud.pagination` | Pages |
+| `crud.previous` | Previous page |
+| `crud.next` | Next page |
+| `crud.empty.title` | No records yet |
+| `crud.empty.filtered` | No record matches your search |
+| `crud.title.new` | Add %resource% |
+| `crud.title.edit` | Edit %item% |
+| `crud.form.errors` | Please correct the following: |
+| `crud.save` | Save |
+| `crud.save_continue` | Save and continue editing |
+| `crud.save_another` | Save and add another |
+| `crud.cancel` | Cancel |
+| `crud.delete_title` | Delete %item%? |
+| `crud.delete_text` | This record will be deleted permanently. This cannot be undone. |
+| `crud.delete_confirm` | Delete permanently |
+| `crud.languages` | Languages |
+| `crud.translation_missing` | not translated yet |
+| `crud.remove_image` | Remove the image |
+| `crud.image_replace` | Choose a file to replace the image (JPEG, PNG, WebP, GIF or AVIF, 8 MB at most). |
+| `crud.image_types` | JPEG, PNG, WebP, GIF or AVIF, 8 MB at most. |
+| `crud.export` | Export CSV |
+| `crud.export_help` | Download the rows of this list (search and filters applied) as a CSV file |
+| `crud.selected` | %count% selected |
+| `crud.select_all` | Select every row of this page |
+| `crud.select_row` | Select %item% |
+| `crud.delete_selected` | Delete selected |
+| `crud.action_confirm_page` | Run "%action%"? |
+| `crud.action_confirm_records` | Run "%action%" on these %count% records? |
+| `crud.and_more` | and %count% more |
+| `crud.flash.created` | %item% was added. |
+| `crud.flash.updated` | %item% was saved. |
+| `crud.flash.deleted` | %item% was deleted. |
+| `crud.flash.delete_failed` | %item% cannot be deleted: other records use it. |
+| `crud.flash.none_selected` | Select at least one row first. |
+| `crud.flash.deleted_count` | %count% records were deleted. |
+| `crud.flash.delete_selected_failed` | Nothing was deleted: other records use some of the selected ones. |
+| `richtext.toolbar` | Formatting |
+| `richtext.bold` | Bold |
+| `richtext.italic` | Italic |
+| `richtext.underline` | Underline |
+| `richtext.strike` | Strikethrough |
+| `richtext.heading2` | Heading |
+| `richtext.heading3` | Subheading |
+| `richtext.bulletList` | Bulleted list |
+| `richtext.orderedList` | Numbered list |
+| `richtext.blockquote` | Quote |
+| `richtext.link` | Link |
+| `richtext.link_prompt` | Link address (leave empty to remove the link): |
+| `richtext.clear` | Clear formatting |
+| `richtext.undo` | Undo |
+| `richtext.redo` | Redo |
+| `autocomplete.placeholder` | Type to search… |
+| `autocomplete.no_results` | No match |
+| `autocomplete.remove` | Remove |
+
+
+<!-- source: docs/reference/twig-blocks.md -->
+
+# Twig blocks
+
+Blocks you can override from a template that extends a bundle page. Generated from the `@block` lines in the templates' comments; these blocks are public API (semantic versioning).
+
+## `layout.html.twig`
+
+| Block | Purpose |
+|---|---|
+| `title` | Content of the <title> tag. Defaults to the page title followed by the admin title. |
+| `stylesheets` | CSS of the page: Bootstrap (left-to-right or right-to-left build), the admin theme, the brand color. Use {{ parent() }} to add your own. |
+| `javascripts` | Scripts of the page (ES modules). Use {{ parent() }} to add your own. |
+| `head` | Extra tags at the end of <head> (meta, preload, favicon). |
+| `sidebar` | The whole sidebar (brand + menu). Rendered from _sidebar.html.twig. |
+| `topbar` | The bar at the top (sidebar toggle, theme, language, user menu). Rendered from _topbar.html.twig. |
+| `flashes` | Flash messages as toasts (success and info hide after a few seconds, errors and warnings stay). |
+| `page_header` | Title row of the page: page_title on the start side, page_actions on the end side. |
+| `page_title` | Text of the page's only <h1>. Also used in the <title> tag. |
+| `page_actions` | Buttons next to the title (for example "Create"). |
+| `content` | The page itself. |
+| `footer` | Below the content. Empty by default. |
+
+## `_topbar.html.twig`
+
+| Block | Purpose |
+|---|---|
+| `topbar_items` | Your own items before the theme menu (a notification bell…). Override _topbar.html.twig, extend @AjroudAdmin/_topbar.html.twig and fill this block. |
+
+## `dashboard.html.twig`
+
+| Block | Purpose |
+|---|---|
+| `dashboard_widgets` | The grid of widgets. |
+
+## `crud/index.html.twig`
+
+| Block | Purpose |
+|---|---|
+| `list_toolbar` | Search box, filter panel and export button above the table. |
+| `list_batch` | The "selected rows" bar (batch actions), shown when rows are selected. |
+| `list_table` | The table, or the empty state when there are no rows. |
+| `list_row_actions` | Buttons at the end of each row (custom actions, view, edit, delete). Receives `entity`. |
+| `list_footer` | Row count and pagination under the table. |
+
+## `crud/form.html.twig`
+
+| Block | Purpose |
+|---|---|
+| `form_errors_summary` | The list of errors at the top, each linking to its input. |
+| `form_body` | The inputs, in field order; translatable fields as language tabs (crud/_translatable_row.html.twig). |
+| `form_actions` | The bar with Save, Save and continue, Save and add another, Cancel. |
+
+## `crud/detail.html.twig`
+
+| Block | Purpose |
+|---|---|
+| `detail_body` | The list of fields and values. |
+
+
+<!-- source: docs/reference/twig-functions.md -->
+
+# Twig functions
+
+Available in every template of the app. A test fails if a function exists without a section here. `resource` is an `AdminResource` (or an admin name, where noted), `field` a `Field`, `entity` a record.
+
+## Layout
+
+### admin_settings
+
+`admin_settings(): AdminSettings`. The bundle configuration: `title`, `role`, `locales`, `templatesDir`, `primaryColor`, and the helpers `defaultLocale()`, `isRtl(locale)`, `primaryRgb()`.
+
+### admin_menu
+
+`admin_menu(): list<MenuEntry>`. The sidebar entries for the current user and request: `label`, `translationDomain`, `href` (null for a section), `icon`, `active`, `external`, `children`.
+
+### admin_icon
+
+`admin_icon(name, attributes = {}): string`. Inline SVG for `prefix:name`, from the app's `assets/icons/<prefix>/<name>.svg`, then from the bundle's icons. Default attributes: `class="admin-icon" aria-hidden="true"`; passing `aria-label` makes it an accessible image instead. Renders nothing when the icon does not exist.
+
+```twig
+{{ admin_icon('bi:gear', {class: 'admin-icon text-primary'}) }}
+```
+
+### admin_template
+
+`admin_template(name, admin = null): string`. The template to use for a bundle template name: the most specific override that exists ([template resolution](../concepts/template-resolution.md)).
+
+```twig
+{% extends admin_template('layout.html.twig', resource.name) %}
+```
+
+### admin_layout
+
+`admin_layout(admin = null): string`. The layout a page extends: `layout.html.twig`, or `_modal.html.twig` (title and content only) when the page is loaded into a dialog ([decision 0007](../decisions/0007-own-dialogs.md)).
+
+```twig
+{% extends admin_layout(resource.name) %}
+```
+
+### admin_logout_url
+
+`admin_logout_url(): ?string`. Logout URL of the current firewall, or `null` when the firewall has no logout configured.
+
+### admin_locale_name
+
+`admin_locale_name(locale): string`. Name of a language in that language (`fr` → "Français").
+
+## CRUD pages
+
+### admin_path
+
+`admin_path(resource, action, entity = null, query = {}): string`. URL of a page of an admin; `resource` may be an admin name. `entity` is required for `detail`, `edit` and `delete`.
+
+```twig
+<a href="{{ admin_path('article', 'edit', article) }}">Edit</a>
+```
+
+### admin_can
+
+`admin_can(resource, action): bool`. Whether the user may open that page (role and enabled pages). `resource` may be an admin name.
+
+### admin_resource_label
+
+`admin_resource_label(resource, singular = false): string`. The admin's label (or singular), translated.
+
+### admin_resource_for
+
+`admin_resource_for(entity): ?string`. Name of the admin managing a record or class, or `null`.
+
+### admin_field_label
+
+`admin_field_label(resource, field): string`. The field's label: explicit label, else `admin.<admin>.<field>` from `messages` when defined, else the humanized name.
+
+### admin_field_template
+
+`admin_field_template(resource, field): string`. The template displaying that field ([field level of the resolution](../concepts/template-resolution.md)).
+
+### admin_value
+
+`admin_value(entity, field): mixed`. The field's value on a record (getter, isser or public property), `null` when unreadable.
+
+### admin_record
+
+`admin_record(entity): string`. A record as text: `__toString()`, else class name and id.
+
+### admin_id
+
+`admin_id(entity): string`. The record's identifier.
+
+### admin_format_date
+
+`admin_format_date(value, withTime = false): string`. A date in the admin locale (medium format).
+
+### admin_format_number
+
+`admin_format_number(value, decimal = true): string`. A number in the admin locale.
+
+### admin_choice_label
+
+`admin_choice_label(field, value): string`. Label of a choice value: the configured label, the enum's `label()` method, or the humanized enum case.
+
+### admin_relation_options
+
+`admin_relation_options(field): list<object>`. Records offered by a relation filter (200 at most, within the target admin's scope).
+
+### admin_content_locales
+
+`admin_content_locales(): list<string>`. Content languages, the one stored in the entity's columns first (language tabs, detail page).
+
+### admin_upload_url
+
+`admin_upload_url(value): string`. URL of a file stored by an image field (through `FileStorage::url()`).
+
+### admin_money
+
+`admin_money(entity, field, value): string`. A money field's value with its currency (fixed, or read from the record).
+
+### admin_format_percent
+
+`admin_format_percent(value): string`. A fraction as a percentage in the admin locale (0.19 → "19%").
+
+### admin_money_value
+
+`admin_money_value(value, currency): string`. An amount with an ISO currency code ("€1,500.00"), or a plain number without a valid code.
+
+### admin_children
+
+`admin_children(entity, field): array`. What a children field shows: `resource` (the child admin, or null), `mappedBy` (the back-reference property) and `records` (within the child admin's scope).
+
+### admin_actions
+
+`admin_actions(resource, scope): list<ActionMetadata>`. Custom actions of a scope (`row`, `batch`, `page`) the user may run; `batch` also lists the built-in "delete selected" when deleting is allowed.
+
+### admin_action_path
+
+`admin_action_path(resource, action, entity = null, back = null): string`. URL running (or, for confirmed actions, confirming) an action; `back` is the page to return to.
+
+### admin_action_token
+
+`admin_action_token(resource, action): string`. CSRF token value for running an action.
+
+### admin_export_path
+
+`admin_export_path(resource, query = {}): string`. URL of the CSV export of the list, with the given search, filters and sort (`list.query`).
+
+### admin_delete_token
+
+`admin_delete_token(resource, entity): string`. CSRF token value for the delete form of a record.
+
+
+<!-- source: docs/concepts/architecture.md -->
+
+# Architecture
+
+## When the container is compiled
+
+`#[AsAdmin]` classes are tagged by autoconfiguration; `AdminPass` reads the attributes (the only reflection) and gives `ResourceRegistry` a plain array of metadata plus a service locator of the admin objects. `AdminRouteLoader` turns the metadata into routes.
+
+## Request flow
+
+```
+GET /admin/article/12/edit                   route ajroud_admin_article_edit {_admin: article, id: 12}
+  → LocaleListener                           ?_locale=xx or the session picks the admin language
+  → firewall + access_control                (the app's security)
+  → CrudController::edit                     one controller for every admin
+      ResourceRegistry::get('article')       runs ArticleAdmin::fields() and configure() once per request
+      AdminVoter                             ADMIN_ARTICLE_EDIT: page enabled + the admin's role
+      ListQuery::find()                      Admin::query() scope applies: out of scope → 404
+      CrudFormFactory                        one Symfony form type per field type
+      TemplateResolver                       templates/admin/article/crud/form.html.twig → … → @AjroudAdmin/crud/form.html.twig
+  → layout.html.twig                         admin_menu() → MenuBuilder (dashboard + admins) → BuildMenuEvent listeners
+```
+
+The list page goes through `ListQuery::list()`: scope, joins for the relations shown, search, filters (`FilterApplier`), sort, then Doctrine's `OffsetPaginator`.
+
+## Code map
+
+| Folder | Responsibility |
+|---|---|
+| `src/AjroudAdminBundle.php` | Configuration tree, service loading, AssetMapper path for the bundle's assets |
+| `src/Attribute/` | `#[AsAdmin]` |
+| `src/Resource/` | `Admin` base class, `ResourceMetadata`, `AdminResource`, `ResourceRegistry` |
+| `src/Field/` | `Fields` (builder), `Field`, `FieldType`, `Page`, `FieldGuesser` (Doctrine metadata) |
+| `src/Datagrid/` | List queries: `ListQuery`, `FilterApplier`, `ListResult` |
+| `src/Form/` | `CrudFormFactory`: fields → Symfony form |
+| `src/Security/` | `AdminVoter` (`ADMIN_<NAME>_<ACTION>`) |
+| `src/Command/` | `admin:debug` |
+| `src/DependencyInjection/` | `AdminPass` (compile-time collection of admins) |
+| `src/Config/` | Configuration objects (`AdminSettings`, `AdminConfig`, `Action`) |
+| `src/Controller/` | HTTP entry points, thin: check access, call one service, render (`DashboardController`, `CrudController`) |
+| `src/Event/` | Events the app listens to (`BuildMenuEvent`) |
+| `src/EventListener/` | The bundle's own listeners (`LocaleListener`) |
+| `src/Menu/` | Menu items (input), entries (resolved output), builder |
+| `src/Routing/` | The `ajroud_admin` route loader |
+| `src/Twig/` | Twig functions, template resolution, icons |
+| `config/services.php` | Every service, listed explicitly: the container is the map of the bundle |
+| `templates/` | Layout, dashboard, `crud/` pages and partials, `field/` display templates (one per type) |
+| `assets/` | Theme CSS, layout JS, vendored Bootstrap CSS (left-to-right and right-to-left builds) |
+| `translations/` | Interface messages, domain `AjroudAdmin` |
+| `tools/`, `bin/docs-generate` | Documentation generator (not shipped as API) |
+| `tests/App/` | Demo app used by the functional tests; it loads `docs/examples/` |
+
+## Assets
+
+The bundle registers its `assets/` folder in AssetMapper under the `ajroud-admin/` prefix. The layout links `ajroud-admin/vendor/bootstrap/bootstrap(.rtl).min.css`, `ajroud-admin/admin.css` and the `ajroud-admin/admin.js` module. Nothing goes through the app's importmap, and nothing needs compiling.
+
+
+<!-- source: docs/concepts/design-rules.md -->
+
+# Design rules
+
+These rules settle design questions. A change that breaks one needs a new decision record in `docs/decisions/`.
+
+| Rule | In practice |
+|---|---|
+| **Small classes, one job each** | Classes that describe (configuration, admin definitions) never do work; services that do work (routing, querying, rendering) never hold configuration. No class above ~300 lines. |
+| **Configuration is data** | Attributes are read when the container is compiled; per request, `fields()` and `configure()` run once (plain method calls) and their result is locked. No reflection or config merging at runtime. |
+| **Declare a field once** | One `fields()` method; each field says where it appears (list, form, detail, filter). |
+| **One template per page** | Pages are small and overridable per admin; the same template renders in a dialog (`admin_layout()`), no separate ajax templates. |
+| **Explicit over magic** | Guessed defaults are fine when one line overrides them and a debug command shows the result. |
+| **Dependency policy** | PHP: Symfony components, official Symfony UX packages, Doctrine, Twig extras. No third-party bundles. JS and CSS: vendored files served by AssetMapper; no Node build in the host app. |
+| **Small, marked public API** | Documented in the reference; everything else `@internal`. Semantic versioning from 1.0. |
+| **Docs ship with the code** | A feature is done when its reference entry, a recipe and a tested example are in the same commit. |
+| **Tested and typed** | PHPStan level max; every behaviour covered by a test; examples run in the test app. |
+| **Accessible and bidirectional** | Logical CSS properties only; one `<h1>` per page; keyboard reachable; labels on icon buttons. |
+
+
+<!-- source: docs/concepts/roadmap.md -->
+
+# Roadmap
+
+| Milestone | Adds | Status |
+|---|---|---|
+| **M0 Skeleton** | Layout (sidebar, top bar, dark mode, right-to-left), menu, dashboard shell, theme, docs tooling | ✅ in 0.1-dev |
+| **M1 CRUD core** | `#[AsAdmin]` admins with one `fields()` method; list (sort, search, pagination, filters), create/edit forms, detail, delete with confirmation, toasts, access voter, `admin:debug` | ✅ in 0.1-dev |
+| **M2a Languages and rich text** | Translatable fields as language tabs (Gedmo adapter), rich text (Tiptap), list field | ✅ in 0.1-dev |
+| **M2b Fields** | Relation autocomplete, image upload (`FileStorage`), `admin:make` generator | ✅ in 0.1-dev |
+| **0.1.0** | First tagged release, public repository | next |
+| **M3a Actions and dialogs** | `#[AsAction]` row, batch and page actions with confirmation; delete selected; dialogs; CSV export | ✅ in 0.1-dev |
+| **M3b Children and money** | Children field (child records from their parent's page, in dialogs, parent preselected, back to the parent), money and percent fields, scripts started inside dialogs | ✅ in 0.1-dev |
+| **M4a Dashboard** | `DashboardInterface`: stat cards with trend, Chart.js charts, latest-record tables, links; each widget loaded on its own, optional cache and role | ✅ in 0.1-dev |
+| **M4b Pages** | Custom pages with the admin layout (documented, example tested), `topbar_items` block, multiple choices | ✅ in 0.1-dev |
+| **M5a Switch** | Pieces for replacing Sonata in a real app: dashboard fallback for users with an admin-specific role, `AdminUrls`, `AdminResponse`, confirmation blocks | ✅ in 0.1-dev |
+| **M5b Release** | Docs website (GitHub Pages from `docs/`), Sonata migration guide, public release | ✅ 0.1.0 |
+| **1.0** | Stable API (Semantic Versioning), after use in production | next |
+
+
+<!-- source: docs/concepts/template-resolution.md -->
+
+# Template resolution
+
+Every template the bundle renders goes through `TemplateResolver` (Twig: `admin_template()`, `admin_field_template()`). The first existing candidate wins. `<dir>` is `ajroud_admin.templates_dir` (default `admin`), `<admin>` the admin's name.
+
+## Pages and partials
+
+Example: the list page (`crud/index.html.twig`) of the `article` admin.
+
+| Order | Location | Example |
+|---|---|---|
+| 1 | The admin's folder | `templates/admin/article/crud/index.html.twig` |
+| 2 | The app | `templates/admin/crud/index.html.twig` |
+| 3 | The bundle | `@AjroudAdmin/crud/index.html.twig` |
+
+The layout (and `_modal.html.twig`, the layout of pages shown in a dialog), `_sidebar`, `_topbar`, `_menu_link`, `dashboard` and the CRUD partials (`crud/_filters`, `crud/_pagination`…) resolve the same way; outside an admin's pages, level 1 is skipped.
+
+## Field display (list and detail pages)
+
+Example: the `status` field (type `choice`) of the `article` admin.
+
+| Order | Location | Example |
+|---|---|---|
+| 1 | `->template()` on the field | `->template('admin/_status_badge.html.twig')` |
+| 2 | The admin's folder, by field name | `templates/admin/article/field/status.html.twig` |
+| 3 | The app, by type | `templates/admin/field/choice.html.twig` |
+| 4 | The bundle, by type | `@AjroudAdmin/field/choice.html.twig` |
+
+A field template receives `field`, `value`, `entity`, `resource` and `page` (`index` or `detail`). Call the field's getters explicitly (`field.isSortable()`, `field.getChoices()`): Twig would resolve `field.sortable` to the configuration method `sortable()`.
+
+## Why not Symfony's bundle override?
+
+Symfony lets you replace a bundle template with `templates/bundles/AjroudAdminBundle/<name>`. That replaces the file globally and your file cannot extend the original. With the resolver, your file extends `@AjroudAdmin/<name>` and overrides one block, so bundle updates still reach the rest of the page; and you can override one admin or one field only.
+
+## The `templates_dir` setting
+
+Defaults to `admin`. Change it when that folder is taken, for example by another admin you are migrating from:
+
+```yaml
+ajroud_admin:
+    templates_dir: backoffice
+```
+
+## Which template won?
+
+`bin/console admin:debug <admin>` lists the candidates of every page and field, in order ([console commands](../reference/console-commands.md)).
+
+
+<!-- source: docs/decisions/0001-own-bundle.md -->
+
+# 0001: Our own bundle, MIT, not a Sonata fork
+
+- **Status:** accepted, 2026-12-03
+- **Context:** the AjroudSoftwares app ran Sonata Admin 4 (AdminLTE 2, Bootstrap 3, jQuery). It was hard to theme, configured through long `configure*` methods, depended on bundles without stable releases (translation bundle) or out of support (CKEditor 4), and centred on an `AbstractAdmin` class of about 3,000 lines. A fork would inherit all of that.
+- **Decision:** write a new bundle from scratch. Keep the concepts users know (admin = resource; list, form, detail, filters; dashboard groups), drop the legacy. Package `ajroudsoftwares/admin-bundle`, namespace `AjroudSoftwares\AdminBundle`, MIT license, public repository in the company's GitHub organisation.
+- **Consequences:** we maintain it ourselves. Migrating from Sonata is mechanical but manual; the app moves one screen at a time, with both admins running side by side. MIT keeps the bundle usable in any project, which rules out GPL-only dependencies (see 0004).
+
+
+<!-- source: docs/decisions/0002-no-satellite-bundles.md -->
+
+# 0002: No satellite bundles
+
+- **Status:** accepted, 2026-12-03
+- **Context:** Sonata needs KnpMenuBundle, SonataBlockBundle, SonataIntlBundle, SonataExporter, SonataForm/TwigExtensions and SonataTranslationBundle. Each has its own configuration, release cycle and abstractions, for features that take a few hundred lines when written for one purpose.
+- **Decision:** dependencies are limited to Symfony components, official Symfony UX packages, Doctrine and Twig extras. The menu is a small set of value objects plus an event; dashboard widgets, CSV export and translatable-field support live in the bundle. Front-end libraries are vendored files served by AssetMapper.
+- **Consequences:** fewer moving parts, one configuration file, faster pages. We write and test more code ourselves, kept small by the design rules.
+
+
+<!-- source: docs/decisions/0003-bootstrap-plain-css.md -->
+
+# 0003: Bootstrap 5.3 as vendored CSS, theme in plain CSS
+
+- **Status:** accepted, 2026-12-03
+- **Context:** the brief asks for the latest Bootstrap and a modern default look. Bootstrap 6 was in alpha (October 2026), 5.3.9 was the stable release. Right-to-left needs Bootstrap's separate RTL build, which is produced with RTLCSS (Node). Requiring Sass or Node in every host app contradicts "no build step".
+- **Decision:** build on Bootstrap 5.3. Vendor its compiled `bootstrap.min.css` and `bootstrap.rtl.min.css` (MIT) in `assets/vendor/bootstrap/`; the layout picks the one matching the language direction. The admin theme is plain CSS: Bootstrap's components are mapped to `--admin-*` variables, and the brand color comes from the configuration. No Bootstrap JavaScript: dropdowns use `<details>`, the rest is a small module.
+- **Consequences:** zero front-end tooling for users; theming through CSS variables at runtime. Sass-level customisation (removing components to save bytes) is not offered. Moving to Bootstrap 6 when it is stable means swapping the vendored files and adjusting the variable mapping.
+
+
+<!-- source: docs/decisions/0004-tiptap.md -->
+
+# 0004: Tiptap for rich text
+
+- **Status:** accepted, 2026-12-03 (implemented in milestone M2)
+- **Context:** CKEditor 4 no longer gets open-source releases. CKEditor 5 is licensed GPL 2+ or commercially, which does not fit an MIT bundle. Tiptap's core and open-source extensions are MIT.
+- **Decision:** the rich-text field uses Tiptap through a small script of the bundle; saved HTML is cleaned with `symfony/html-sanitizer`.
+- **Consequences:** existing HTML content keeps working. Tiptap's paid "Pro" extensions are not used.
+
+
+<!-- source: docs/decisions/0005-one-fields-method.md -->
+
+# 0005: One fields() method per admin
+
+- **Status:** accepted, 2026-12-03 (implemented in milestone M1)
+- **Context:** in Sonata, an admin repeats the same field names in `configureListFields`, `configureFormFields`, `configureDatagridFilters` and `configureShowFields`, with different options in each.
+- **Decision:** an admin class has one `fields(Fields $f)` method. Each field is declared once with its type and options, and says where it appears (`onlyOnIndex()`, `hideOnForm()`, `filterable()`…). Layout (tabs, columns) is declared in the same flow. Optional hooks exist for what is not about fields: `configure()` (sorting, paging, search) and `query()` (scoping).
+- **Consequences:** shorter admin classes and one place to read. Pages that need very different fields use explicit visibility per page.
+
+
+<!-- source: docs/decisions/0006-docs-for-people-and-agents.md -->
+
+# 0006: Documentation for people and AI agents
+
+- **Status:** accepted, 2026-12-03
+- **Context:** admin bundle documentation tends to mix tutorials and reference in long pages, with examples that drift from the code. AI coding agents make this worse: they copy outdated snippets confidently. Many users will reach the docs through an agent.
+- **Decision:**
+  - Entry points: `README.md` (people), `AGENTS.md` (agents working on the bundle), `llms.txt` and `llms-full.txt` (agents using it, shipped in the package).
+  - Pages sorted by question: getting started, how-to, reference, concepts, decisions. Each has front matter (title, one-line summary, version, related pages).
+  - Examples are real files in `docs/examples/`, copied into pages by `bin/docs-generate`, and loaded by the test app.
+  - Reference pages are generated from the code where possible (configuration, routes, Twig blocks, translation keys).
+  - `bin/docs-generate --check` runs in `composer check`: stale or invalid docs fail the build.
+  - The website is GitHub Pages rendering `docs/` as is (`docs/_config.yml`, just-the-docs theme): no second source. (Built by a small Jekyll 4 workflow since [0008](0008-docs-site-jekyll-4.md), so Twig examples are not read as Liquid.)
+- **Consequences:** every feature costs a recipe, a reference entry and an example. In return, docs stay true, and an agent finds the right page from one index.
+
+
+<!-- source: docs/decisions/0007-own-dialogs.md -->
+
+# 0007: Own dialogs instead of Turbo Frames
+
+- **Status:** accepted, 2026-12-05
+- **Context:** the plan said pages would open in modals through Turbo Frames. Turbo brings a navigation model (Drive, frames, streams) the admin does not otherwise need, about 30 KB of JavaScript, and rules of its own (redirect handling, frame ids) that every page template would have to follow.
+- **Decision:** a link with `data-admin-modal` makes admin.js fetch its page with the header `X-Admin-Modal`. Pages extend `admin_layout()`, which then returns `_modal.html.twig` (title and content, no sidebar), so **the same template** serves the full page and the dialog. Forms in the dialog are submitted by fetch; a successful save, delete or action answers `204` with the next URL in `X-Admin-Modal-Done`, and the page goes there. Without JavaScript, the links open the full page.
+- **Consequences:** about 80 lines of JavaScript, no dependency, no new rules for templates. Scripts of a page (rich text, autocomplete) are not started inside a dialog yet: dialogs are used for confirmations and short forms.
+
+
+<!-- source: docs/decisions/0008-docs-site-jekyll-4.md -->
+
+# 0008: Docs website built with Jekyll 4 by a workflow
+
+- **Status:** accepted, 2026-12-06. Amends [0006](0006-docs-for-people-and-agents.md) ("no build step of ours").
+- **Context:** GitHub Pages' built-in build (Jekyll 3) runs every Markdown page through Liquid. Twig uses the same `{% %}` and `{{ }}` delimiters, so the first Twig example (`{% extends %}`) failed the build. Jekyll 3 cannot turn Liquid off; `{% raw %}` around every example would show up in the files people and agents read on GitHub and in `vendor/`.
+- **Decision:** `.github/workflows/pages.yml` builds `docs/` with Jekyll 4 (`docs/Gemfile`, just-the-docs) and `render_with_liquid: false` for every page, then publishes it with the official Pages actions. Repository setting: Pages → Source: GitHub Actions.
+- **Consequences:** the Markdown stays the single source, untouched. Pages can never use Liquid (they don't need it). One small workflow to keep; it runs only when `docs/` changes.

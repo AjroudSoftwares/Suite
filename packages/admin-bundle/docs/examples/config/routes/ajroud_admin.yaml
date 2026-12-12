@@ -1,0 +1,5 @@
+# config/routes/ajroud_admin.yaml
+ajroud_admin:
+    resource: .
+    type: ajroud_admin
+    prefix: /admin

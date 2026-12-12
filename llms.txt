@@ -1,0 +1,28 @@
+# Ajroud Suite
+
+> Company website + back office in one Symfony 8 / PHP 8.5 app, SQLite by default: multilingual public site (fr, en, ar, right-to-left ready), admin for requests, CRM, quotes and invoices, a token data API and an MCP server for AI agents. Open core: Community (MIT) and Enterprise modules (licence key). Installs with one `docker compose up`.
+
+Start with AGENTS.md: install, configure, change content, operate, extend, check.
+
+## Use
+
+- [AGENTS.md](AGENTS.md): instructions for agents (install, configuration table, operations, rules enforced by tests)
+- [Data API](docs/08-content-api.md): read and change content and business data with a bearer token; resources, fields, procedure
+- [MCP server](modules/mcp/README.md): Enterprise; connect Claude or any MCP client to `/api/content/_mcp`
+- [Skills](docs/agents/skills/README.md): Claude Code skills for an install: install, change content, upgrade, health check
+- [compose.yaml](compose.yaml): one-machine install and its environment variables
+
+## Extend
+
+- [Modules](modules/README.md): layout of a module, extension points, list of modules and editions
+- [Admin bundle](packages/admin-bundle/AGENTS.md): how admin pages, fields, actions and extensions are declared
+
+## Editions and licences
+
+- [Modules](modules/README.md): Enterprise modules (licence key, private Composer packages); a module without a valid licence keeps working with an admin warning
+
+## Optional
+
+- [Client space](modules/portal/README.md): Enterprise; clients log in and see their quotes and invoices
+- [Online quote acceptance](modules/billing-pro/README.md): Enterprise
+- [Azure Blob storage and off-site backups](modules/cloud/README.md): Enterprise

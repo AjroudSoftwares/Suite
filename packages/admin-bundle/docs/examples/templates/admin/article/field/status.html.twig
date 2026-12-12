@@ -1,0 +1,3 @@
+{# templates/admin/article/field/status.html.twig: how the "status" field of the "article" admin is displayed. #}
+{% set colors = {draft: 'secondary', published: 'success', archived: 'dark'} %}
+<span class="badge rounded-pill text-bg-{{ colors[value.value] ?? 'light' }}">{{ admin_choice_label(field, value) }}</span>

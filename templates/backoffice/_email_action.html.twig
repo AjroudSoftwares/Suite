@@ -1,0 +1,36 @@
+{#-
+    Confirmation of the actions that email a client (invoice, quote, client: <admin>/crud/action.html.twig): the
+    language of the email (read by App\Backoffice\EmailLocale); for Send, the recipient, the total and warnings.
+-#}
+{% extends '@AjroudAdmin/crud/action.html.twig' %}
+
+{% block confirm_message %}
+    {% if action.name == 'send' and records|length == 1 %}
+        {% set document = records|first %}
+        {% set email = document.prospect ? document.prospect.email : null %}
+        {% if email %}
+            <p>{{ 'admin.send.to'|trans({'%reference%': document.reference, '%name%': document.prospect.username, '%email%': email}) }}</p>
+            <p>{{ 'admin.send.total'|trans({'%total%': document.total|format_currency(document.devise ?? 'EUR')}) }}</p>
+            {% if document.status == 'overdue' %}
+                <p class="text-danger">{{ 'admin.send.overdue'|trans({'%date%': document.dueDate|format_date}) }}</p>
+            {% endif %}
+            {% if document.sentAt %}
+                <p class="text-warning-emphasis">{{ 'admin.send.already_sent'|trans({'%date%': document.sentAt|format_datetime('short', 'short')}) }}</p>
+            {% endif %}
+        {% else %}
+            <p class="text-danger">{{ 'admin.action.no_email'|trans }}</p>
+        {% endif %}
+    {% else %}
+        {{ parent() }}
+    {% endif %}
+{% endblock %}
+
+{% block confirm_fields %}
+    {% if action.name in ['send', 'invite'] %}
+        <select name="locale" class="form-select w-auto" aria-label="{{ 'admin.send.language'|trans }}">
+            {% for locale in ['fr', 'en', 'ar'] %}
+                <option value="{{ locale }}">{{ admin_locale_name(locale) }}</option>
+            {% endfor %}
+        </select>
+    {% endif %}
+{% endblock %}

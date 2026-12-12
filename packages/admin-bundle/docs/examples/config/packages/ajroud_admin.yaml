@@ -1,0 +1,7 @@
+# config/packages/ajroud_admin.yaml
+ajroud_admin:
+    title: Acme
+    role: ROLE_ADMIN
+    locales: [en, fr, ar]   # first = default; ar switches the layout to right-to-left
+    theme:
+        primary: '#3b7540'

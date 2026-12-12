@@ -1,0 +1,21 @@
+{#- Delete confirmation. Receives `resource` and `entity`. The form posts a CSRF token; GET never deletes. -#}
+{% extends admin_layout(resource.name) %}
+{% trans_default_domain 'AjroudAdmin' %}
+
+{% block page_title %}{{ 'crud.delete_title'|trans({'%item%': admin_record(entity)}) }}{% endblock %}
+
+{% block content %}
+    <div class="card admin-card admin-confirm">
+        <div class="card-body">
+            <p class="d-flex gap-2 align-items-start">
+                {{ admin_icon('bi:exclamation-triangle', {class: 'admin-icon text-danger mt-1'}) }}
+                <span>{{ 'crud.delete_text'|trans }}</span>
+            </p>
+            <form method="post" class="d-flex flex-wrap gap-2">
+                <input type="hidden" name="_token" value="{{ admin_delete_token(resource, entity) }}">
+                <button type="submit" class="btn btn-danger">{{ admin_icon('bi:trash') }}<span>{{ 'crud.delete_confirm'|trans }}</span></button>
+                <a class="btn btn-outline-secondary" href="{{ admin_can(resource, 'detail') ? admin_path(resource, 'detail', entity) : admin_path(resource, 'index') }}" data-admin-close>{{ 'crud.cancel'|trans }}</a>
+            </form>
+        </div>
+    </div>
+{% endblock %}

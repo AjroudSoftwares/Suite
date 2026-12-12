@@ -1,0 +1,66 @@
+server {
+    listen 8080;
+    listen [::]:8080;
+    root /home/site/wwwroot/public;
+    client_max_body_size 100M;
+    # Don't advertise the nginx version in the Server header / error pages
+    server_tokens off;
+
+    # Enable Gzip Compression
+    gzip on;
+    gzip_types text/plain text/css application/json application/javascript text/xml application/xml application/xml+rss text/javascript;
+    gzip_proxied any;
+    gzip_min_length 256;
+
+    # Never serve or route dotfiles (.env, .git, .htaccess, ...): answer scanners here, without PHP.
+    # /.well-known/ stays reachable (certificate validation, security.txt).
+    location ~ /\.(?!well-known/) {
+        return 404;
+    }
+
+    location / {
+        try_files $uri /index.php$is_args$args;
+    }
+
+    # Compiled assets have a content hash in their name: cache them forever.
+    location ^~ /build/ {
+        expires 1y;
+        add_header Cache-Control "public, immutable";
+        try_files $uri =404;
+    }
+
+    location ~* \.(jpg|jpeg|png|gif|ico|css|js|svg|woff|woff2|ttf|eot)$ {
+        expires 30d;
+        add_header Cache-Control "public, no-transform";
+    }
+
+    # Only the Symfony front controller is executed. "internal" means it can only be reached through
+    # the try_files fallback above, never requested directly as /index.php.
+    location ~ ^/index\.php(/|$) {
+        internal;
+        fastcgi_split_path_info ^(.+?\.php)(|/.*)$;
+        fastcgi_pass 127.0.0.1:9000;
+        include fastcgi_params;
+        fastcgi_param HTTP_PROXY "";
+        fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
+        fastcgi_param PATH_INFO $fastcgi_path_info;
+        fastcgi_param QUERY_STRING $query_string;
+        fastcgi_hide_header X-Powered-By;
+        fastcgi_intercept_errors on;
+        fastcgi_connect_timeout 300;
+        fastcgi_send_timeout 3600;
+        fastcgi_read_timeout 3600;
+        fastcgi_buffer_size 128k;
+        fastcgi_buffers 4 256k;
+        fastcgi_busy_buffers_size 256k;
+        fastcgi_temp_file_write_size 256k;
+    }
+
+    # Any other .php file: 404 (nothing else in public/ may ever be executed)
+    location ~ \.php$ {
+        return 404;
+    }
+
+    error_log /var/log/nginx/project_error.log;
+    access_log /var/log/nginx/project_access.log;
+}

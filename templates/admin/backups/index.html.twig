@@ -1,0 +1,78 @@
+{#- Database backups (BackupController): local copies, off-site copies in Blob storage, "Back up now". -#}
+{% extends admin_layout() %}
+
+{% block page_title %}{{ 'admin.backups.title'|trans }}{% endblock %}
+
+{% macro size(bytes) %}{{ bytes > 1048576 ? (bytes / 1048576)|number_format(1) ~ ' MB' : (bytes / 1024)|number_format(0) ~ ' KB' }}{% endmacro %}
+
+{% block content %}
+    {% if result is not null %}
+        <div class="alert alert-{{ result.success ? 'success' : 'danger' }}">
+            {% if result.success %}
+                <strong>{{ 'admin.backups.done'|trans }}</strong>
+                <div><code>{{ result.local }}</code>{% if result.offsite %} · {{ admin_icon('bi:cloud-check') }} <code>{{ result.offsite }}</code>{% endif %}</div>
+            {% else %}
+                <strong>{{ 'admin.backups.failed'|trans }}</strong>
+                <pre class="mb-0 mt-2 text-wrap">{{ result.error }}</pre>
+            {% endif %}
+        </div>
+    {% endif %}
+
+    <div class="card admin-card mb-3">
+        <div class="card-body">
+            {% if configured %}
+                <p class="text-success">{{ admin_icon('bi:cloud-check') }} {{ 'admin.backups.offsite_on'|trans }}</p>
+            {% elseif available %}
+                <p class="text-warning-emphasis">{{ admin_icon('bi:exclamation-triangle') }} {{ 'admin.backups.offsite_off'|trans({'%setting%': setting}) }}</p>
+            {% else %}
+                <p class="text-body-secondary">{{ admin_icon('bi:info-circle') }} {{ 'admin.backups.offsite_enterprise'|trans }}</p>
+            {% endif %}
+            {% if database %}
+                <form method="post" action="{{ path('admin_backups_run') }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('admin_backups') }}">
+                    <button type="submit" class="btn btn-primary">{{ admin_icon('bi:cloud-arrow-up') }}<span>{{ 'admin.backups.run'|trans }}</span></button>
+                </form>
+                <p class="form-text mb-0">{{ 'admin.backups.help'|trans }}</p>
+            {% else %}
+                <p class="text-body-secondary mb-0">{{ 'admin.backups.no_database'|trans }}</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-lg-6">
+            <div class="card admin-card h-100">
+                <div class="card-header">{{ 'admin.backups.offsite'|trans }}</div>
+                <div class="card-body">
+                    {% if offsite_error %}
+                        <p class="text-danger mb-0">{{ offsite_error }}</p>
+                    {% elseif offsite is empty %}
+                        <p class="text-body-secondary mb-0">{{ 'admin.backups.none'|trans }}</p>
+                    {% else %}
+                        <table class="table table-sm mb-0">
+                            {% for item in offsite %}
+                                <tr><td><code>{{ item.name }}</code></td><td>{{ item.date ? item.date|date('d/m/Y H:i') : '' }}</td><td class="text-end">{{ _self.size(item.size) }}</td></tr>
+                            {% endfor %}
+                        </table>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="card admin-card h-100">
+                <div class="card-header">{{ 'admin.backups.local'|trans }}</div>
+                <div class="card-body">
+                    {% if local is empty %}
+                        <p class="text-body-secondary mb-0">{{ 'admin.backups.none'|trans }}</p>
+                    {% else %}
+                        <table class="table table-sm mb-0">
+                            {% for item in local %}
+                                <tr><td><code>{{ item.name }}</code></td><td>{{ item.date|date('d/m/Y H:i') }}</td><td class="text-end">{{ _self.size(item.size) }}</td></tr>
+                            {% endfor %}
+                        </table>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}

@@ -1,0 +1,2 @@
+{#- Field display, type percent: a fraction shown as a percentage. -#}
+{%- if value is null or value is same as('') -%}{{ include('@AjroudAdmin/field/_empty.html.twig') }}{%- else -%}<span class="admin-number">{{ admin_format_percent(value) }}</span>{%- endif -%}

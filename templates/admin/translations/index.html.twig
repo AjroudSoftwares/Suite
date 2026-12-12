@@ -1,0 +1,44 @@
+{#- Content missing a translation (TranslationReportController), with a link to its edit page. -#}
+{% extends admin_layout() %}
+
+{% block page_title %}{{ 'admin.translations.title'|trans }}{% endblock %}
+
+{% block content %}
+    <div class="card admin-card">
+        {% if rows is empty %}
+            <div class="card-body text-success">{{ admin_icon('bi:check-circle') }} {{ 'admin.translations.complete'|trans }}</div>
+        {% else %}
+            <div class="card-body">
+                {% for locale, count in totals %}
+                    <span class="badge text-bg-warning">{{ locale|upper }} : {{ count }}</span>
+                {% endfor %}
+                <p class="form-text mb-0">{{ 'admin.translations.help'|trans }}</p>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th scope="col">{{ 'admin.translations.type'|trans }}</th>
+                            <th scope="col">{{ 'admin.translations.content'|trans }}</th>
+                            <th scope="col">{{ 'admin.translations.missing'|trans }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in rows %}
+                            <tr>
+                                <td>{{ row.type }}</td>
+                                <td>{% if row.edit %}<a href="{{ row.edit }}">{{ row.label ?: '#' ~ row.id }}</a>{% else %}{{ row.label ?: '#' ~ row.id }}{% endif %}</td>
+                                <td>
+                                    {% for locale, fields in row.missing %}
+                                        <span class="badge text-bg-secondary">{{ locale|upper }}</span>
+                                        <small class="text-body-secondary me-2">{{ fields|join(', ') }}</small>
+                                    {% endfor %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    </div>
+{% endblock %}

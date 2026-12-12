@@ -1,0 +1,15 @@
+# The company running this install. Templates read it as the Twig global `company`, translations as %company%.
+# bin/console suite:install writes the install's own profile to var/data/company.yaml, which overrides this file.
+# The company's own texts (about page, privacy policy, SEO descriptions, invoice seller details) go in
+# company/translations/messages.{fr,en,ar}.yml or var/data/translations/: any key there overrides translations/.
+parameters:
+    app.company:
+        name: 'My company'
+        website: 'http://localhost:8080'
+        logo: 'assets/media/icons8-tech-480.png'
+        # Network name => URL; the name is also the icon (ux_icon('bi:<name>')) and the email image.
+        social: {}
+
+twig:
+    globals:
+        company: '%app.company%'

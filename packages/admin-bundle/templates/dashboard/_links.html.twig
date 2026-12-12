@@ -1,0 +1,10 @@
+{#- Links widget: shortcuts. Receives widget. -#}
+<div class="card-body">
+    {{ include(admin_template('dashboard/_header.html.twig')) }}
+    <ul class="admin-widget-list">
+        {% for item in widget.items() %}
+            {% set href = item.route ? path(item.route, item.routeParameters) : item.url %}
+            <li><a href="{{ href }}">{% if item.icon %}{{ admin_icon(item.icon) }} {% endif %}{{ item.label|trans({}, item.translationDomain) }}</a></li>
+        {% endfor %}
+    </ul>
+</div>

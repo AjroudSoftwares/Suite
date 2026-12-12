@@ -1,0 +1,37 @@
+{#- Notifications (NotificationController): newest first; opening the page marks them read. -#}
+{% extends admin_layout() %}
+
+{% block page_title %}{{ 'admin.notifications.title'|trans }}{% endblock %}
+
+{% block page_actions %}
+    {% if notifs is not empty %}
+        <form action="{{ path('delete-all-notifications') }}" method="post" onsubmit="return confirm('{{ 'admin.notifications.delete_all_confirm'|trans|e('js') }}')">
+            <input type="hidden" name="_token" value="{{ csrf_token('admin_notifications') }}">
+            <button type="submit" class="btn btn-outline-danger">{{ admin_icon('bi:trash') }}<span>{{ 'admin.notifications.delete_all'|trans }}</span></button>
+        </form>
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+    <div class="card admin-card">
+        {% if notifs is empty %}
+            <div class="card-body text-body-secondary">{{ 'admin.notifications.none'|trans }}</div>
+        {% else %}
+            <ul class="list-group list-group-flush">
+                {% for notif in notifs %}
+                    <li class="list-group-item d-flex align-items-start gap-3">
+                        <div class="flex-grow-1">
+                            <a href="{{ notif.link }}" class="{{ notif.isRead ? '' : 'fw-semibold' }}">{{ notif.title }}</a>
+                            {% if notif.description %}<div class="small text-body-secondary">{{ notif.description }}</div>{% endif %}
+                            <div class="small text-body-secondary">{{ notif.createdAt|format_datetime('medium', 'short') }}</div>
+                        </div>
+                        <form action="{{ path('delete-notification', {notif: notif.id}) }}" method="post">
+                            <input type="hidden" name="_token" value="{{ csrf_token('admin_notifications') }}">
+                            <button type="submit" class="btn admin-icon-btn" aria-label="{{ 'admin.notifications.delete'|trans }}" title="{{ 'admin.notifications.delete'|trans }}">{{ admin_icon('bi:trash') }}</button>
+                        </form>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+    </div>
+{% endblock %}

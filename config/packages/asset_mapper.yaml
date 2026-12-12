@@ -1,0 +1,13 @@
+framework:
+    asset_mapper:
+        # Not the default /assets/: public/assets holds committed images and admin uploads.
+        public_prefix: /build/
+        paths:
+            - assets/
+        missing_import_mode: strict
+        importmap_polyfill: false
+
+when@prod:
+    framework:
+        asset_mapper:
+            missing_import_mode: warn

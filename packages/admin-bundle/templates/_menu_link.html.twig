@@ -1,0 +1,11 @@
+{#- One sidebar link. Receives `entry` (a resolved menu entry: label, translationDomain, href, icon, active, external). -#}
+{%- set label = entry.label|trans({}, entry.translationDomain) -%}
+<li>
+    <a class="admin-nav-link{{ entry.active ? ' active' }}" href="{{ entry.href }}" title="{{ label }}"
+            {%- if entry.active %} aria-current="page"{% endif %}
+            {%- if entry.external %} target="_blank" rel="noopener"{% endif %}>
+        {% if entry.icon %}{{ admin_icon(entry.icon) }}{% else %}<span class="admin-icon admin-icon-dot" aria-hidden="true"></span>{% endif %}
+        <span class="admin-label">{{ label }}</span>
+        {% if entry.external %}{{ admin_icon('bi:box-arrow-up-right', {class: 'admin-icon admin-icon-sm admin-label'}) }}{% endif %}
+    </a>
+</li>

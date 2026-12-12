@@ -1,0 +1,6 @@
+# The admin (packages/admin-bundle, docs/09-admin-bundle-plan.md). Old Sonata and /backoffice URLs redirect
+# through App\Controller\Admin\LegacyAdminRedirectController.
+ajroud_admin:
+    resource: .
+    type: ajroud_admin
+    prefix: /admin

@@ -1,0 +1,27 @@
+{#- Top bar of the new admin: the bundle's, plus the notification bell (latest five; all of them on the notifications page). -#}
+{% extends '@AjroudAdmin/_topbar.html.twig' %}
+
+{% block topbar_items %}
+    {% if backoffice_licence_warning() %}
+        <a class="btn admin-icon-btn text-warning" href="{{ path('admin_licence') }}" title="{{ 'admin.licence.warning'|trans }}" aria-label="{{ 'admin.licence.warning'|trans }}">{{ admin_icon('bi:shield-exclamation') }}</a>
+    {% endif %}
+    {% set notifications = backoffice_notifications() %}
+    <details class="dropdown admin-dropdown" data-admin-dropdown>
+        <summary class="btn admin-icon-btn" aria-label="{{ 'admin.notifications.title'|trans }}{{ notifications.unread ? ' (' ~ notifications.unread ~ ')' }}" title="{{ 'admin.notifications.title'|trans }}">
+            {{ admin_icon('bi:bell') }}
+            {% if notifications.unread %}<span class="badge rounded-pill text-bg-danger">{{ notifications.unread }}</span>{% endif %}
+        </summary>
+        <ul class="dropdown-menu dropdown-menu-end admin-notifications">
+            {% for notification in notifications.latest %}
+                <li class="dropdown-item-text{{ notification.isRead ? '' : ' fw-semibold' }}">
+                    {{ notification.title }}
+                    {% if notification.description %}<br><small class="text-body-secondary">{{ notification.description }}</small>{% endif %}
+                </li>
+            {% else %}
+                <li class="dropdown-item-text text-body-secondary">{{ 'admin.notifications.none'|trans }}</li>
+            {% endfor %}
+            <li><hr class="dropdown-divider"></li>
+            <li><a class="dropdown-item" href="{{ path('notifications') }}">{{ 'admin.notifications.all'|trans }}</a></li>
+        </ul>
+    </details>
+{% endblock %}

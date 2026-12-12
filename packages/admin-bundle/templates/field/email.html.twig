@@ -1,0 +1,2 @@
+{#- Field display, type email: a mailto link. -#}
+{%- if value is null or value is same as('') -%}{{ include('@AjroudAdmin/field/_empty.html.twig') }}{%- else -%}<a href="mailto:{{ value }}">{{ value }}</a>{%- endif -%}

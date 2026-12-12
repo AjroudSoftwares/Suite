@@ -1,0 +1,79 @@
+monolog:
+    channels:
+        - deprecation # Deprecations are logged in the dedicated "deprecation" channel when it exists
+
+when@dev:
+    monolog:
+        handlers:
+            main:
+              type: rotating_file
+              path: "%kernel.logs_dir%/%kernel.environment%.log"
+              level: debug
+              max_files: 2
+              channels: [ "!event" ]
+            console:
+                type: console
+                process_psr_3_messages: false
+                channels: ["!event", "!doctrine", "!console"]
+
+when@test:
+    monolog:
+        handlers:
+            main:
+                type: fingers_crossed
+                action_level: error
+                handler: nested
+                excluded_http_codes: [404, 405]
+                channels: ["!event"]
+            nested:
+                type: stream
+                path: "%kernel.logs_dir%/%kernel.environment%.log"
+                level: debug
+
+when@prod:
+    monolog:
+        handlers:
+            # Every request and console run logs at INFO (route matched, messages handled...), so
+            # each day with traffic gets its own prod-YYYY-MM-DD.log. Do not raise action_level to
+            # warning: days without problems then produce no file at all (2026-11-21/22 went missing).
+            # 404/405 (mostly bots probing /wp-login.php, /.git etc.) are not written.
+            main:
+                type: fingers_crossed
+                action_level: info
+                excluded_http_codes: [ 404, 405 ]
+                buffer_size: 50
+                handler: grouped
+                channels: [ "!event",'!doctrine', '!deprecation' ]
+            grouped:
+                type: group
+                members: [ console, streamed, deduplicated ]
+            console:
+                type: console
+                process_psr_3_messages: false
+                channels: [ "!event", "!doctrine", "!console" ]
+            streamed:
+                type: rotating_file
+                path: '%kernel.logs_dir%/%kernel.environment%.log'
+                level: info
+                # One file per day; on the first write of a new day, files beyond the newest 15 are deleted.
+                max_files: 15
+                # The web app (PHP-FPM user) and the email WebJob both write here: whichever creates the
+                # day's file first must leave it writable for the other.
+                file_permission: 0o666
+            deduplicated:
+                type: deduplication
+                handler: mail_failsafe
+            # Alert emails are queued in the database: when the database is what failed, sending throws
+            # and a second error page was appended to the first one. Swallow failures of the alert itself.
+            mail_failsafe:
+                type: whatfailuregroup
+                members: [ symfony_mailer ]
+            symfony_mailer:
+                type: symfony_mailer
+                # .env defaults; each install sets its own (App Settings / suite:install).
+                from_email: '%env(ALERT_EMAIL_FROM)%'
+                to_email: '%env(ALERT_EMAIL_TO)%'
+                subject: '%env(ALERT_EMAIL_SUBJECT)%'
+                level: critical
+                formatter: monolog.formatter.html
+                content_type: text/html

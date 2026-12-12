@@ -1,0 +1,2 @@
+{#- Field display, type datetime, formatted for the locale. -#}
+{%- if value is null -%}{{ include('@AjroudAdmin/field/_empty.html.twig') }}{%- else -%}<time datetime="{{ value|date('c') }}">{{ admin_format_date(value, true) }}</time>{%- endif -%}

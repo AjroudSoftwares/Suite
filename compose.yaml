@@ -1,0 +1,31 @@
+# Ajroud Suite on one machine: http://localhost:8080, admin at /admin/.
+#   SUITE_ADMIN_PASSWORD='choose-a-long-one' docker compose up --build
+# Data (SQLite database, uploads' secret, company profile) lives in the "suite-data" volume.
+services:
+  suite:
+    build:
+      context: .
+      secrets: [composer_auth]
+    ports:
+      - "8080:80"
+    environment:
+      SUITE_ADMIN: ${SUITE_ADMIN:-admin}
+      SUITE_ADMIN_PASSWORD: ${SUITE_ADMIN_PASSWORD:-}
+      SUITE_ADMIN_EMAIL: ${SUITE_ADMIN_EMAIL:-}
+      SUITE_COMPANY: ${SUITE_COMPANY:-My company}
+      SUITE_WEBSITE: ${SUITE_WEBSITE:-http://localhost:8080}
+      # Emails: a real transport (smtp://user:pass@host:587), then who receives requests and alerts.
+      MAILER_DSN: ${MAILER_DSN:-null://null}
+      MAILER_SENDER: ${MAILER_SENDER:-no-reply@example.com}
+      # OWNER_EMAILS: you@example.com
+      # ALERT_EMAIL_TO: you@example.com
+    volumes:
+      - suite-data:/app/var/data
+    restart: unless-stopped
+
+volumes:
+  suite-data:
+
+secrets:
+  composer_auth:
+    environment: COMPOSER_AUTH

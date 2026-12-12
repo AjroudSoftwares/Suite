@@ -1,0 +1,37 @@
+{% extends 'base.html.twig' %}
+{% block title %}{{ 'seo.about.title'|trans }}{% endblock %}
+{% block meta_description %}{{ 'seo.about.description'|trans }}{% endblock %}
+
+{% block body %}
+    <div class="page-header">
+        <div class="hero-net" aria-hidden="true"></div>
+        <div class="container">
+            <h1>{{ 'aboutus.title'|trans }}</h1>
+            <p>{{ 'aboutus.trusted_partner'|trans }}</p>
+        </div>
+    </div>
+    <div class="container">
+        <div class="prose fs-5 pb-5">
+        <p>{{ 'aboutus.description_1'|trans|raw }}</p>
+        <p>{{ 'aboutus.description_2'|trans|raw }}</p>
+        </div>
+    </div>
+    {% for section, list in {'what_we_do': 'services', 'our_advantages': 'advantages'} %}
+        <section class="section{{ loop.first ? ' section-tint' }}">
+            <div class="container">
+                <div class="section-head"><h2>{{ ('aboutus.' ~ section)|trans|trim(':')|trim }}</h2></div>
+                <div class="card-grid card-grid-wide">
+                    {% for item in ('aboutus.' ~ list)|trans|split('<br><br>') %}
+                        <div class="info-card">{{ item|replace({':</b>': '</b>'})|raw }}</div>
+                    {% endfor %}
+                </div>
+            </div>
+        </section>
+    {% endfor %}
+    <div class="container">
+        <div class="cta-band">
+            <h2>{{ 'aboutus.build_together'|trans }}</h2>
+            <a class="btn btn-light rounded-pill px-4 py-3" href="{{ path('main_contact') }}">{{ 'site.start_project'|trans }}</a>
+        </div>
+    </div>
+{% endblock %}

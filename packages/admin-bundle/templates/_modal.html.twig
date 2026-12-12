@@ -1,0 +1,8 @@
+{#-
+    Layout of a page opened in a dialog by admin.js (request header X-Admin-Modal): the page's title and content,
+    without the sidebar and top bar. Pages extend admin_layout(), which picks this file or layout.html.twig.
+-#}
+<div class="admin-modal-page">
+    <h1 class="admin-modal-title" id="admin-modal-title">{% block page_title %}{% endblock %}</h1>
+    {% block content %}{% endblock %}
+</div>

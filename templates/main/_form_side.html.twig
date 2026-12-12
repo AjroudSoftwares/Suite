@@ -1,0 +1,8 @@
+<aside class="side-panel">
+    <h2>{{ 'site.next'|trans }}</h2>
+    <ol class="steps steps-stacked">
+        {% for step in ['reply', 'call', 'proposal'] %}
+            <li><p>{{ ('site.next_' ~ step)|trans }}</p></li>
+        {% endfor %}
+    </ol>
+</aside>

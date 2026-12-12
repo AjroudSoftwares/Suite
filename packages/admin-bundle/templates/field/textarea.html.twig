@@ -1,0 +1,9 @@
+{#- Field display, type textarea: shortened to 80 characters in the list, full with line breaks on the detail page. -#}
+{%- if value is null or value is same as('') -%}
+    {{ include('@AjroudAdmin/field/_empty.html.twig') }}
+{%- elseif page == 'index' -%}
+    {%- set plain = value|striptags -%}
+    <span title="{{ plain|length > 80 ? plain }}">{{ plain|length > 80 ? plain|slice(0, 80)|trim ~ '…' : plain }}</span>
+{%- else -%}
+    {{ value|nl2br }}
+{%- endif -%}

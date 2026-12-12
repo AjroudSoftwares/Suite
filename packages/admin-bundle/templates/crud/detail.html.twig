@@ -1,0 +1,51 @@
+{#-
+    Detail page of a record. Receives `resource` and `entity`.
+    @block detail_body: The list of fields and values.
+-#}
+{% extends admin_layout(resource.name) %}
+{% trans_default_domain 'AjroudAdmin' %}
+
+{% block page_title %}{{ admin_record(entity) }}{% endblock %}
+
+{% block page_actions %}
+    {% for action in admin_actions(resource, 'row') %}
+        {{ include(admin_template('crud/_action_button.html.twig', resource.name), {action: action, entity: entity, back: app.request.requestUri, form: null}) }}
+    {% endfor %}
+    {% if admin_can(resource, 'edit') %}
+        <a class="btn btn-primary" href="{{ admin_path(resource, 'edit', entity) }}">{{ admin_icon('bi:pencil') }}<span>{{ 'crud.edit'|trans }}</span></a>
+    {% endif %}
+    {% if admin_can(resource, 'delete') %}
+        <a class="btn btn-outline-danger" href="{{ admin_path(resource, 'delete', entity) }}" data-admin-modal>{{ admin_icon('bi:trash') }}<span>{{ 'crud.delete'|trans }}</span></a>
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+    <p><a href="{{ admin_path(resource, 'index') }}">{{ admin_icon('bi:chevron-left', {class: 'admin-icon admin-icon-sm admin-flip-rtl'}) }} {{ admin_resource_label(resource) }}</a></p>
+    {% block detail_body %}
+        <div class="card admin-card">
+            <dl class="admin-detail mb-0">
+                {% for field in resource.detailFields %}
+                    <div class="admin-detail-row">
+                        <dt>{{ admin_field_label(resource, field) }}</dt>
+                        <dd>
+                            {% if field.isTranslatable() %}
+                                {#- Every content locale: the entity's own value first, then the translations. -#}
+                                <dl class="admin-translations">
+                                    {% for locale in admin_content_locales() %}
+                                        {% set value = loop.first ? admin_value(entity, field) : (translations[locale][field.name] ?? null) %}
+                                        <div class="admin-translation">
+                                            <dt title="{{ admin_locale_name(locale) }}">{{ locale|upper }}</dt>
+                                            <dd lang="{{ locale }}" dir="{{ admin_settings().isRtl(locale) ? 'rtl' : 'ltr' }}">{{ include(admin_field_template(resource, field), {field: field, value: value, entity: entity, resource: resource, page: 'detail'}) }}</dd>
+                                        </div>
+                                    {% endfor %}
+                                </dl>
+                            {% else %}
+                                {{ include(admin_field_template(resource, field), {field: field, value: admin_value(entity, field), entity: entity, resource: resource, page: 'detail'}) }}
+                            {% endif %}
+                        </dd>
+                    </div>
+                {% endfor %}
+            </dl>
+        </div>
+    {% endblock %}
+{% endblock %}

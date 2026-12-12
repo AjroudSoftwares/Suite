@@ -1,0 +1,24 @@
+{#- An image field in a form: the current image, a "remove" checkbox, the file input. Receives `form`, `field`, `entity`. -#}
+{%- trans_default_domain 'AjroudAdmin' -%}
+{%- set input = form[field.name] -%}
+{%- set current = admin_value(entity, field) -%}
+<div class="mb-3 admin-image-row">
+    {{ form_label(input) }}
+    <div class="admin-image-field">
+        {% if current %}
+            <img class="admin-thumb admin-thumb-lg" src="{{ admin_upload_url(current) }}" alt="" loading="lazy">
+        {% endif %}
+        <div class="flex-grow-1">
+            {{ form_widget(input) }}
+            {% if form[field.name ~ '__remove'] is defined %}
+                <div class="form-check mt-2">
+                    {{ form_widget(form[field.name ~ '__remove'], {attr: {class: 'form-check-input'}}) }}
+                    <label class="form-check-label" for="{{ form[field.name ~ '__remove'].vars.id }}">{{ 'crud.remove_image'|trans }}</label>
+                </div>
+            {% endif %}
+            <div class="form-text">{{ current ? 'crud.image_replace'|trans : 'crud.image_types'|trans }}</div>
+        </div>
+    </div>
+    {{ form_errors(input) }}
+    {{ form_help(input) }}
+</div>

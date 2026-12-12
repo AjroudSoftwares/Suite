@@ -1,0 +1,2 @@
+{#- Field display, type id. Receives field, value, entity, resource, page ("index" or "detail"). -#}
+{%- if value is null -%}{{ include('@AjroudAdmin/field/_empty.html.twig') }}{%- else -%}<span class="admin-id">{{ value }}</span>{%- endif -%}

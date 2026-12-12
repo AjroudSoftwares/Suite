@@ -1,0 +1,196 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Entity;
+
+use App\Entity\traits\UserTraitEntity;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
+use Doctrine\DBAL\Types\Types;
+use Doctrine\ORM\Mapping as ORM;
+use Gedmo\Timestampable\Traits\TimestampableEntity;
+
+#[ORM\Entity]
+#[ORM\Table(name: 'prospect')]
+#[ORM\InheritanceType('SINGLE_TABLE')]
+#[ORM\DiscriminatorColumn(name: 'discr', type: 'string')]
+#[ORM\DiscriminatorMap(['prospect' => Prospect::class, 'client' => Client::class])]
+abstract class AbstractProspect
+{
+    use TimestampableEntity;
+    use UserTraitEntity;
+
+    #[ORM\Id]
+    #[ORM\GeneratedValue]
+    #[ORM\Column]
+    private ?int $id = null;
+    #[ORM\Column(length: 255, nullable: true)]
+    private ?string $username = null;
+    #[ORM\Column(length: 255, nullable: true)]
+    private ?string $email = null;
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
+    private ?string $description = null;
+    /**
+     * @var Collection<int, Meeting>
+     */
+    #[ORM\OneToMany(mappedBy: 'prospect', targetEntity: Meeting::class)]
+    private Collection $meetings;
+    /**
+     * @var Collection<int, Service>
+     */
+    #[ORM\ManyToMany(targetEntity: Service::class, inversedBy: 'prospects')]
+    #[ORM\JoinTable(name: 'prospect_service')]
+    #[ORM\JoinColumn(name: 'prospect_id', referencedColumnName: 'id')]
+    private Collection $services;
+    /**
+     * @var Collection<int, AbstractQuote>
+     */
+    #[ORM\OneToMany(mappedBy: 'prospect', targetEntity: AbstractQuote::class)]
+    private Collection $quotes;
+    #[ORM\Column(length: 255, nullable: true)]
+    private ?string $address = null;
+    public function __construct()
+    {
+        $this->meetings = new ArrayCollection();
+        $this->services = new ArrayCollection();
+        $this->quotes = new ArrayCollection();
+    }
+
+    public function __toString(): string
+    {
+        return $this->username ?? '';
+    }
+
+    public function getId(): ?int
+    {
+        return $this->id;
+    }
+
+    public function getUsername(): ?string
+    {
+        return $this->username;
+    }
+
+    public function setUsername(?string $username): static
+    {
+        $this->username = $username;
+        return $this;
+    }
+
+    public function getEmail(): ?string
+    {
+        return $this->email;
+    }
+
+    public function setEmail(?string $email): static
+    {
+        $this->email = $email;
+        return $this;
+    }
+
+    public function getDescription(): ?string
+    {
+        return $this->description;
+    }
+
+    public function setDescription(?string $description): static
+    {
+        $this->description = $description;
+        return $this;
+    }
+
+    /**
+     * @return Collection<int, Meeting>
+     */
+    public function getMeetings(): Collection
+    {
+        return $this->meetings;
+    }
+
+    public function addMeeting(Meeting $meeting): static
+    {
+        if (!$this->meetings->contains($meeting)) {
+            $this->meetings->add($meeting);
+            $meeting->setProspect($this);
+        }
+
+        return $this;
+    }
+
+    public function removeMeeting(Meeting $meeting): static
+    {
+        if ($this->meetings->removeElement($meeting)) {
+            // set the owning side to null (unless already changed)
+            if ($meeting->getProspect() === $this) {
+                $meeting->setProspect(null);
+            }
+        }
+
+        return $this;
+    }
+
+    /**
+     * @return Collection<int, Service>
+     */
+    public function getServices(): Collection
+    {
+        return $this->services;
+    }
+
+    public function addService(Service $service): static
+    {
+        if (!$this->services->contains($service)) {
+            $this->services->add($service);
+        }
+
+        return $this;
+    }
+
+    public function removeService(Service $service): static
+    {
+        $this->services->removeElement($service);
+        return $this;
+    }
+
+    /**
+     * @return Collection<int, AbstractQuote>
+     */
+    public function getQuotes(): Collection
+    {
+        return $this->quotes;
+    }
+
+    public function addQuote(AbstractQuote $quote): static
+    {
+        if (!$this->quotes->contains($quote)) {
+            $this->quotes->add($quote);
+            $quote->setProspect($this);
+        }
+
+        return $this;
+    }
+
+    public function removeQuote(AbstractQuote $quote): static
+    {
+        if ($this->quotes->removeElement($quote)) {
+            // set the owning side to null (unless already changed)
+            if ($quote->getProspect() === $this) {
+                $quote->setProspect(null);
+            }
+        }
+
+        return $this;
+    }
+
+    public function getAddress(): ?string
+    {
+        return $this->address;
+    }
+
+    public function setAddress(?string $address): static
+    {
+        $this->address = $address;
+        return $this;
+    }
+}

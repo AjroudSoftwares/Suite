@@ -1,0 +1,46 @@
+{#- Edition and licence (LicenceController): installed modules, licence key status. -#}
+{% extends admin_layout() %}
+
+{% block page_title %}{{ 'admin.licence.title'|trans }}{% endblock %}
+
+{% block content %}
+    <div class="card admin-card mb-3">
+        <div class="card-body">
+            <p class="mb-2"><strong>{{ 'admin.licence.edition'|trans }} :</strong> {{ ('admin.licence.edition_' ~ edition.value)|trans }}</p>
+            {% if licence %}
+                <p class="mb-1"><strong>{{ 'admin.licence.customer'|trans }} :</strong> {{ licence.customer }}</p>
+                <p class="mb-1"><strong>{{ 'admin.licence.expires'|trans }} :</strong> {{ licence.expires|format_date }}
+                    {% if licence.isExpired %}<span class="badge text-bg-danger">{{ 'admin.licence.expired'|trans }}</span>{% endif %}</p>
+                <p class="mb-0"><strong>{{ 'admin.licence.covers'|trans }} :</strong> {{ '*' in licence.modules ? 'admin.licence.all_modules'|trans : licence.modules|join(', ') }}</p>
+            {% elseif error %}
+                <p class="text-danger mb-0">{{ admin_icon('bi:exclamation-triangle') }} {{ 'admin.licence.invalid'|trans }} {{ error }}</p>
+            {% elseif not has_key %}
+                <p class="text-body-secondary mb-0">{{ 'admin.licence.no_key'|trans({'%file%': file}) }}</p>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if unlicensed is not empty %}
+        <div class="alert alert-warning">{{ admin_icon('bi:shield-exclamation') }} {{ 'admin.licence.unlicensed'|trans({'%modules%': unlicensed|join(', ')}) }}</div>
+    {% endif %}
+
+    <div class="card admin-card">
+        <div class="card-header">{{ 'admin.licence.modules'|trans }}</div>
+        <div class="card-body">
+            {% if modules is empty %}
+                <p class="text-body-secondary mb-0">{{ 'admin.licence.no_modules'|trans }}</p>
+            {% else %}
+                <table class="table table-sm mb-0">
+                    {% for name, module in modules %}
+                        <tr>
+                            <td>{{ module.label|trans }}</td>
+                            <td><code>{{ name }}</code></td>
+                            <td>{{ ('admin.licence.edition_' ~ module.edition.value)|trans }}</td>
+                            <td class="text-end">{% if name in unlicensed %}<span class="badge text-bg-warning">{{ 'admin.licence.not_covered'|trans }}</span>{% else %}<span class="badge text-bg-success">{{ 'admin.licence.covered'|trans }}</span>{% endif %}</td>
+                        </tr>
+                    {% endfor %}
+                </table>
+            {% endif %}
+        </div>
+    </div>
+{% endblock %}

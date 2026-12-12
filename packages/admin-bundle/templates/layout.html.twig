@@ -1,0 +1,82 @@
+{#-
+    Base layout of every admin page. Override a block, not the file: see docs/how-to/override-templates.md.
+    Lines starting with "@block" document the public blocks; bin/docs-generate turns them into docs/reference/twig-blocks.md.
+-#}
+{%- trans_default_domain 'AjroudAdmin' -%}
+{%- set settings = admin_settings() -%}
+{%- set locale = app.request.locale -%}
+{%- set rtl = settings.isRtl(locale) -%}
+<!DOCTYPE html>
+<html lang="{{ locale }}" dir="{{ rtl ? 'rtl' : 'ltr' }}" data-bs-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    {#- @block title: Content of the <title> tag. Defaults to the page title followed by the admin title. -#}
+    <title>{% block title %}{{ block('page_title') is defined and block('page_title')|striptags|trim ? block('page_title')|striptags|trim ~ ' · ' }}{{ settings.title }}{% endblock %}</title>
+    {#- Applied before the first paint, so dark mode and the collapsed sidebar never flash. -#}
+    <script>
+        (function () {
+            try {
+                var theme = localStorage.getItem('ajroud-admin-theme') || 'auto';
+                if (theme === 'auto') theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+                document.documentElement.setAttribute('data-bs-theme', theme);
+                if (localStorage.getItem('ajroud-admin-sidebar') === 'collapsed') document.documentElement.classList.add('admin-sidebar-collapsed');
+            } catch (e) {}
+        })();
+    </script>
+    {#- @block stylesheets: CSS of the page: Bootstrap (left-to-right or right-to-left build), the admin theme, the brand color. Use {{ parent() }} to add your own. -#}
+    {% block stylesheets %}
+        <link rel="stylesheet" href="{{ asset(rtl ? 'ajroud-admin/vendor/bootstrap/bootstrap.rtl.min.css' : 'ajroud-admin/vendor/bootstrap/bootstrap.min.css') }}">
+        <link rel="stylesheet" href="{{ asset('ajroud-admin/admin.css') }}">
+        <style>:root { --admin-primary: {{ settings.primaryColor }}; --admin-primary-rgb: {{ settings.primaryRgb }}; }</style>
+    {% endblock %}
+    {#- @block javascripts: Scripts of the page (ES modules). Use {{ parent() }} to add your own. -#}
+    {% block javascripts %}
+        <script type="module" src="{{ asset('ajroud-admin/admin.js') }}"></script>
+    {% endblock %}
+    {#- @block head: Extra tags at the end of <head> (meta, preload, favicon). -#}
+    {% block head %}{% endblock %}
+</head>
+<body class="admin">
+<a class="visually-hidden-focusable admin-skip" href="#admin-main">{{ 'layout.skip'|trans }}</a>
+<div class="admin-shell">
+    {#- @block sidebar: The whole sidebar (brand + menu). Rendered from _sidebar.html.twig. -#}
+    {% block sidebar %}{{ include(admin_template('_sidebar.html.twig')) }}{% endblock %}
+    <div class="admin-backdrop" data-admin-sidebar-close hidden></div>
+    <div class="admin-body">
+        {#- @block topbar: The bar at the top (sidebar toggle, theme, language, user menu). Rendered from _topbar.html.twig. -#}
+        {% block topbar %}{{ include(admin_template('_topbar.html.twig')) }}{% endblock %}
+        <main id="admin-main" class="admin-main" tabindex="-1">
+            {#- @block flashes: Flash messages as toasts (success and info hide after a few seconds, errors and warnings stay). -#}
+            {% block flashes %}
+                <div class="admin-toasts" aria-live="polite">
+                    {% for type, messages in app.flashes %}
+                        {% set color = {error: 'danger', notice: 'info'}[type] ?? type %}
+                        {% for message in messages %}
+                            <div class="toast show admin-toast admin-toast-{{ color }}" role="{{ color in ['danger', 'warning'] ? 'alert' : 'status' }}" {{ color in ['success', 'info'] ? 'data-admin-toast-auto' }}>
+                                <div class="toast-body">{{ message|trans({}, 'messages') }}</div>
+                                <button type="button" class="btn-close" data-admin-toast-close aria-label="{{ 'layout.close'|trans }}"></button>
+                            </div>
+                        {% endfor %}
+                    {% endfor %}
+                </div>
+            {% endblock %}
+            {#- @block page_header: Title row of the page: page_title on the start side, page_actions on the end side. -#}
+            {% block page_header %}
+                <header class="admin-page-header">
+                    {#- @block page_title: Text of the page's only <h1>. Also used in the <title> tag. -#}
+                    <h1 class="admin-page-title">{% block page_title %}{% endblock %}</h1>
+                    {#- @block page_actions: Buttons next to the title (for example "Create"). -#}
+                    <div class="admin-page-actions">{% block page_actions %}{% endblock %}</div>
+                </header>
+            {% endblock %}
+            {#- @block content: The page itself. -#}
+            {% block content %}{% endblock %}
+        </main>
+        {#- @block footer: Below the content. Empty by default. -#}
+        {% block footer %}{% endblock %}
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,54 @@
+{#- Private files (SettingsController, UploadService): upload, download, delete. Served to administrators only. -#}
+{% extends admin_layout() %}
+
+{% block page_title %}{{ 'admin.files.title'|trans }}{% endblock %}
+
+{% block content %}
+    <div class="card admin-card mb-3">
+        <form class="card-body d-flex flex-wrap gap-2 align-items-end" action="{{ path('admin_file_manager_upload') }}" method="post" enctype="multipart/form-data">
+            <input type="hidden" name="_token" value="{{ csrf_token('admin_file_manager') }}">
+            <div class="flex-grow-1">
+                <label class="form-label" for="files-upload">{{ 'admin.files.choose'|trans }}</label>
+                <input type="file" class="form-control" id="files-upload" name="file[]" multiple required>
+            </div>
+            <button type="submit" class="btn btn-primary">{{ admin_icon('bi:upload') }}<span>{{ 'admin.files.upload'|trans }}</span></button>
+        </form>
+    </div>
+
+    <div class="card admin-card">
+        {% if files is empty %}
+            <div class="card-body text-body-secondary">{{ 'admin.files.none'|trans }}</div>
+        {% else %}
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th scope="col">{{ 'admin.files.name'|trans }}</th>
+                            <th scope="col" class="text-end">{{ 'admin.files.size'|trans }}</th>
+                            <th scope="col">{{ 'admin.files.type'|trans }}</th>
+                            <th scope="col">{{ 'admin.files.date'|trans }}</th>
+                            <th scope="col"><span class="visually-hidden">{{ 'admin.files.actions'|trans }}</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for file in files %}
+                            <tr>
+                                <td class="text-break">{{ file.filename }}</td>
+                                <td class="text-end text-nowrap">{{ (file.size / 1000)|format_number({fraction_digit: 1}) }} KB</td>
+                                <td>{{ file.extension }}</td>
+                                <td class="text-nowrap">{{ file.cTime|date('Y-m-d H:i') }}</td>
+                                <td class="text-end text-nowrap">
+                                    <a href="{{ path('admin_file_manager_download', {name: file.filename}) }}" class="btn admin-icon-btn" download aria-label="{{ 'admin.files.download'|trans }}" title="{{ 'admin.files.download'|trans }}">{{ admin_icon('bi:download') }}</a>
+                                    <form action="{{ path('admin_file_manager_delete', {name: file.filename}) }}" method="post" class="d-inline" onsubmit="return confirm('{{ 'admin.files.delete_confirm'|trans|e('js') }}')">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('admin_file_manager') }}">
+                                        <button type="submit" class="btn admin-icon-btn" aria-label="{{ 'admin.files.delete'|trans }}" title="{{ 'admin.files.delete'|trans }}">{{ admin_icon('bi:trash') }}</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    </div>
+{% endblock %}

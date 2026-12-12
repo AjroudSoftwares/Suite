@@ -1,0 +1,97 @@
+{#- Application logs (LogViewerController): one day at a time, filtered by level and text, newest first. -#}
+{% extends admin_layout() %}
+
+{% block page_title %}{{ 'admin.logs.title'|trans }}{% endblock %}
+
+{% block content %}
+    <div class="card admin-card">
+        <div class="card-body">
+            <form method="get" action="{{ path('admin_log_viewer') }}" class="row g-2 align-items-end">
+                <div class="col-sm-6 col-md-2">
+                    <label class="form-label" for="log-date">{{ 'admin.logs.day'|trans }}</label>
+                    <select id="log-date" name="date" class="form-select" onchange="this.form.submit()">
+                        {% for date in dates %}
+                            <option value="{{ date }}" {{ date == filters.date ? 'selected' }}>{{ date }}</option>
+                        {% else %}
+                            <option value="">{{ 'admin.logs.no_files'|trans }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-sm-6 col-md-2">
+                    <label class="form-label" for="log-level">{{ 'admin.logs.level'|trans }}</label>
+                    <select id="log-level" name="level" class="form-select" onchange="this.form.submit()">
+                        <option value="" {{ filters.level == '' ? 'selected' }}>{{ 'admin.logs.all_levels'|trans }}</option>
+                        {% for level in levels %}
+                            <option value="{{ level }}" {{ level == filters.level ? 'selected' }}>{{ level }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-sm-6 col-md-2">
+                    <label class="form-label" for="log-limit">{{ 'admin.logs.per_page'|trans }}</label>
+                    <select id="log-limit" name="limit" class="form-select" onchange="this.form.submit()">
+                        {% for size in pageSizes %}
+                            <option value="{{ size }}" {{ size == filters.limit ? 'selected' }}>{{ size }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-sm-6 col-md-4">
+                    <label class="form-label" for="log-q">{{ 'admin.logs.search'|trans }}</label>
+                    <input id="log-q" type="search" name="q" value="{{ filters.q }}" class="form-control" placeholder="{{ 'admin.logs.search_placeholder'|trans }}">
+                </div>
+                <div class="col-md-2 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">{{ 'admin.logs.filter'|trans }}</button>
+                    <a href="{{ path('admin_log_viewer') }}" class="btn btn-outline-secondary">{{ 'admin.logs.reset'|trans }}</a>
+                </div>
+            </form>
+        </div>
+
+        {% if result.entries is empty %}
+            <div class="card-body border-top text-body-secondary">{{ 'admin.logs.empty'|trans }}</div>
+        {% else %}
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 admin-logs">
+                    <thead>
+                        <tr>
+                            <th scope="col">{{ 'admin.logs.time'|trans }}</th>
+                            <th scope="col">{{ 'admin.logs.level'|trans }}</th>
+                            <th scope="col">{{ 'admin.logs.channel'|trans }}</th>
+                            <th scope="col">{{ 'admin.logs.message'|trans }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for entry in result.entries %}
+                            <tr>
+                                <td><code>{{ entry.datetime|date('H:i:s') }}</code></td>
+                                <td><span class="badge text-bg-{{ entry.levelClass }}">{{ entry.level }}</span></td>
+                                <td>{{ entry.channel }}</td>
+                                <td class="text-break">
+                                    <details>
+                                        <summary class="text-truncate">{{ entry.message }}</summary>
+                                        <small class="text-body-secondary">{{ entry.datetime|date('Y-m-d H:i:s.u P') }}</small>
+                                        <pre class="text-wrap mt-2">{{ entry.message }}</pre>
+                                        {% if entry.context %}
+                                            <strong>{{ 'admin.logs.context'|trans }}</strong>
+                                            <pre class="text-wrap overflow-auto" style="max-height: 25rem">{{ entry.context }}</pre>
+                                        {% endif %}
+                                    </details>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+
+        {% if result.page > 1 or result.hasNext %}
+            <nav class="card-footer d-flex justify-content-between align-items-center" aria-label="{{ 'admin.logs.pages'|trans }}">
+                {% if result.page > 1 %}
+                    <a class="btn btn-outline-secondary btn-sm" href="{{ path('admin_log_viewer', filters|merge({page: result.page - 1})) }}">{{ 'admin.logs.newer'|trans }}</a>
+                {% else %}<span></span>{% endif %}
+                <span class="text-body-secondary small">{{ 'admin.logs.page'|trans({'%page%': result.page}) }}</span>
+                {% if result.hasNext %}
+                    <a class="btn btn-outline-secondary btn-sm" href="{{ path('admin_log_viewer', filters|merge({page: result.page + 1})) }}">{{ 'admin.logs.older'|trans }}</a>
+                {% else %}<span></span>{% endif %}
+            </nav>
+        {% endif %}
+    </div>
+{% endblock %}

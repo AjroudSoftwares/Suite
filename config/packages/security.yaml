@@ -1,0 +1,81 @@
+security:
+    role_hierarchy:
+        # RSS readers open only the feed admins (#[AsAdmin(role: 'ROLE_PODCAST_USER')]); admins open everything.
+        ROLE_PODCAST_USER: [ROLE_USER]
+        ROLE_ADMIN: [ROLE_PODCAST_USER]
+    password_hashers:
+        Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface: 'auto'
+    providers:
+        admin_provider:
+            entity:
+                class: App\Entity\Admin
+                property: username
+        client_provider:
+            entity:
+                class: App\Entity\Client
+                property: email
+    firewalls:
+        dev:
+            pattern: ^/(_(profiler|wdt)|css|images|js)/
+            security: false
+        # Content API (docs/08-content-api.md): bearer token, no session.
+        content_api:
+            pattern: ^/api/content
+            stateless: true
+            provider: admin_provider
+            custom_authenticators: [App\Security\ContentApiAuthenticator]
+            entry_point: App\Security\ContentApiAuthenticator
+        # Client space: clients only, its own session token, never the admin's.
+        portal:
+            pattern: ^/(fr|en|ar)/portal
+            lazy: true
+            provider: client_provider
+            login_throttling:
+                max_attempts: 5
+                interval: '15 minutes'
+            form_login:
+                login_path: portal_login
+                check_path: portal_login
+                enable_csrf: true
+                default_target_path: portal_index
+            logout:
+                path: portal_logout
+                target: portal_login
+        main:
+            lazy: true
+            provider: admin_provider
+            login_throttling:
+                max_attempts: 5
+                interval: '15 minutes'
+            remember_me:
+                secret: '%kernel.secret%'
+                lifetime: 604800
+            form_login:
+                login_path: main_login
+                check_path: main_login
+                enable_csrf: true
+                default_target_path: /admin/
+                always_use_default_target_path: true
+                remember_me: true
+            logout:
+                target: /
+    access_control:
+         - { path: ^/api/content, roles: ROLE_ADMIN }
+         - { path: ^/(fr|en|ar)/portal/(login|password|forgot), roles: PUBLIC_ACCESS }
+         - { path: ^/(fr|en|ar)/portal, roles: ROLE_CLIENT }
+         # The admin bundle and the settings pages check their own roles (ROLE_ADMIN, feeds: ROLE_PODCAST_USER).
+         - { path: ^/admin, roles: ROLE_USER }
+         - { path: ^/, roles: PUBLIC_ACCESS }
+
+when@test:
+    security:
+        password_hashers:
+            # By default, password hashers are resource intensive and take time. This is
+            # important to generate secure password hashes. In tests however, secure hashes
+            # are not important, waste resources and increase test times. The following
+            # reduces the work factor to the lowest possible values.
+            Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface:
+                algorithm: auto
+                cost: 4 # Lowest possible value for bcrypt
+                time_cost: 3 # Lowest possible value for argon
+                memory_cost: 10 # Lowest possible value for argon

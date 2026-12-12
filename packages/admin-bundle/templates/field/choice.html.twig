@@ -1,0 +1,2 @@
+{#- Field display, type choice: the label of the value (labels joined with commas for a multiple choice). -#}
+{%- if value is empty -%}{{ include('@AjroudAdmin/field/_empty.html.twig') }}{%- else -%}{{ admin_choice_label(field, value) }}{%- endif -%}

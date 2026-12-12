@@ -1,0 +1,10 @@
+# Our own admin bundle (packages/admin-bundle), replacing Sonata screen by screen: docs/09-admin-bundle-plan.md.
+# Reference of every key: packages/admin-bundle/docs/reference/configuration.md
+ajroud_admin:
+    title: Ajroud Suite
+    role: ROLE_ADMIN
+    locales: [fr, en, ar]
+    # templates/admin/ still belongs to Sonata until the switch (milestone M5).
+    templates_dir: backoffice
+    theme:
+        primary: '#3b7540'
