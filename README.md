@@ -32,7 +32,7 @@ On Azure (one App Service, data on its persistent storage): [![Deploy to Azure](
 | MCP server for AI agents | | ✅ |
 | Support with response times | | ✅ |
 
-Community is free and MIT. Enterprise modules are private Composer packages with a yearly licence: see [modules/README.md](modules/README.md) and contact us through https://ajroudsoftwares.tn.
+Community is free and MIT. Enterprise modules are Composer packages with a yearly licence, installed with the licence as login ([modules/README.md](modules/README.md#install-an-enterprise-module)); contact us through https://ajroudsoftwares.tn.
 
 ## Develop
 

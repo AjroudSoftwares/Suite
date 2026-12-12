@@ -36,6 +36,7 @@ final class LicenceController extends AbstractController
             'check_enabled' => $checkIn->isEnabled(),
             'version' => Suite::VERSION,
             'newer' => $checkIn->newerRelease(),
+            'repository' => $checkIn->repositoryUrl(),
         ]);
     }
 

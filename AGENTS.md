@@ -7,7 +7,7 @@ Map of the docs for machines: [llms.txt](llms.txt). Ready-made Claude Code skill
 ## Editions
 
 - **Community** (MIT, this repository): everything in `src/`, `templates/`, `packages/admin-bundle`.
-- **Enterprise** (licence key, private Composer packages): the modules in `modules/` (see [modules/README.md](modules/README.md)): client space (`portal`), online quote acceptance (`billing-pro`), Azure Blob storage and off-site backups (`cloud`), MCP server for AI agents (`mcp`).
+- **Enterprise** (licence key; modules installed with Composer from our repository, the licence is the login: [modules/README.md](modules/README.md#install-an-enterprise-module)): client space (`portal`), online quote acceptance (`billing-pro`), Azure Blob storage and off-site backups (`cloud`), MCP server for AI agents (`mcp`).
 - A module without a valid licence keeps working; the admin shows a warning (Paramètres → Licence). Never try to bypass or remove the check: ask the user for a key.
 
 ## Install

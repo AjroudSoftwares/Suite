@@ -1,6 +1,6 @@
 # Ajroud Suite modules
 
-Each folder is a module: a Symfony bundle the core never references (docs/10-editions-plan.md §4). Enterprise modules move to private repos in phase E3 (`AjroudSoftwares/suite-<name>`). Until then they live here, with the same layout they'll have there.
+Each module is a Symfony bundle the core never references (docs/10-editions-plan.md §4). Enterprise modules are developed in the private repository and sold as Composer packages; installed with Composer they live in `vendor/ajroud-suite/<name>`, with the same layout.
 
 | Module | Edition | What it adds |
 |---|---|---|
@@ -8,6 +8,19 @@ Each folder is a module: a Symfony bundle the core never references (docs/10-edi
 | [cloud](cloud/README.md) | Enterprise | Azure Blob: uploads in Blob (`MEDIA_STORAGE=azure`), off-site database backups, `app:storage:copy` |
 | [mcp](mcp/README.md) | Enterprise | Data API writes (read-only in Community) and the MCP server: AI agents (Claude Desktop, Claude Code, any MCP client) read and change data through the data API |
 | [portal](portal/README.md) | Enterprise | Client space: clients log in, see their quotes and invoices; "Invite" on the client admin |
+
+## Install an Enterprise module
+
+With a licence: the modules are Composer packages (`ajroud-suite/<name>`) in our repository, where the licence is the login (user name = licence id, shown in Paramètres → Licence; password = the licence key). It lists only the modules your licence covers; a revoked, replaced or expired licence gets no updates.
+
+```bash
+composer config repositories.ajroud-suite composer https://ajroudsoftwares.tn/composer
+composer config http-basic.ajroudsoftwares.tn <licence id> "$SUITE_LICENCE"
+composer require ajroud-suite/portal        # or billing-pro, cloud, mcp
+php bin/console app:migrate                 # if the module has migrations (or Paramètres → Migrations)
+```
+
+Symfony Flex registers the module in `config/bundles.php` (it rewrites the file as a plain list). With Docker, build your own image with the same login: `COMPOSER_AUTH='{"http-basic":{"ajroudsoftwares.tn":{"username":"<licence id>","password":"<licence key>"}}}' docker compose build`.
 
 ## Layout of a module
 
@@ -22,6 +35,7 @@ modules/<name>/
   translations/             messages.{fr,en,ar}.yml, every key in all three
   tests/                    namespace AjroudSuite\<Name>\Tests, suite "modules" of phpunit.xml.dist
   README.md                 what it does, what it needs from the app, its extension points
+  composer.json             package ajroud-suite/<name> (type symfony-bundle): makes it a sold module
 ```
 
 Every class of `src/` is a service (autowired, autoconfigured) except `Entity/` and the bundle class.
@@ -32,6 +46,7 @@ Every class of `src/` is a service (autowired, autoconfigured) except `Entity/` 
 2. `composer.json`: add the `autoload` and `autoload-dev` PSR-4 entries, then `composer dump-autoload`.
 3. `config/bundles.php`: add the bundle inside the `SUITE_CORE_ONLY` block.
 4. Add it to the table above and to `docs/10-editions-plan.md` §3.
+5. To sell it, give it a `composer.json` (copy one of the others): the licence server's Composer repository lists every module that has one, versioned `App\Suite::VERSION`.
 
 ## Rules
 

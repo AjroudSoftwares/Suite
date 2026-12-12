@@ -104,6 +104,12 @@ final readonly class LicenceCheckIn
         ];
     }
 
+    /** Address of the licence server's Composer repository of Enterprise modules (login: licence id + key). */
+    public function repositoryUrl(): string
+    {
+        return rtrim($this->server, '/') . '/composer';
+    }
+
     /** A newer release than this code, or null. */
     public function newerRelease(): ?string
     {

@@ -35,12 +35,17 @@ class Kernel extends BaseKernel
      * so a request arriving while files were being copied could leave a half-old cache (routes!) for the new release.
      * The local disk starts empty at every container start, after the copy, and is faster than network storage.
      * One directory per SAPI and user: console commands (email WebJob, SSH) may not run as the PHP-FPM user.
-     * And one per install: two installs on one machine (each with its own modules) must not share a container.
+     * And one per install and per set of packages: two installs on one machine must not share a container, and
+     * installing or removing a module (composer.lock, config/bundles.php) starts from a fresh one, since prod never
+     * checks whether its cache is stale.
      */
     public function getCacheDir(): string
     {
         if ($this->environment === 'prod') {
-            return sys_get_temp_dir() . '/symfony-cache/' . substr(md5($this->getProjectDir()), 0, 8) . '-' . \PHP_SAPI . '-' . (function_exists('posix_geteuid') ? posix_geteuid() : 0) . '/prod';
+            $project = $this->getProjectDir();
+            $stamp = $project . @filemtime($project . '/composer.lock') . @filemtime($project . '/config/bundles.php');
+
+            return sys_get_temp_dir() . '/symfony-cache/' . substr(md5($stamp), 0, 8) . '-' . \PHP_SAPI . '-' . (function_exists('posix_geteuid') ? posix_geteuid() : 0) . '/prod';
         }
 
         // The core without modules (config/bundles.php) is another container: never share its cache.

@@ -8,7 +8,7 @@
         <div class="card-body">
             <p class="mb-2"><strong>{{ 'admin.licence.edition'|trans }} :</strong> {{ ('admin.licence.edition_' ~ edition.value)|trans }}</p>
             {% if licence %}
-                <p class="mb-1"><strong>{{ 'admin.licence.customer'|trans }} :</strong> {{ licence.customer }}</p>
+                <p class="mb-1"><strong>{{ 'admin.licence.customer'|trans }} :</strong> {{ licence.customer }} <span class="text-body-secondary">({{ 'admin.licence.id'|trans }} <code>{{ licence.id }}</code>)</span></p>
                 <p class="mb-1"><strong>{{ 'admin.licence.expires'|trans }} :</strong> {{ licence.expires|format_date }}
                     {% if licence.isExpired %}<span class="badge text-bg-danger">{{ 'admin.licence.expired'|trans }}</span>{% endif %}</p>
                 <p class="mb-0"><strong>{{ 'admin.licence.covers'|trans }} :</strong> {{ '*' in licence.modules ? 'admin.licence.all_modules'|trans : licence.modules|join(', ') }}</p>
@@ -45,6 +45,18 @@
             {% endif %}
         </div>
     </div>
+
+    {% if licence %}
+        <div class="card admin-card mb-3">
+            <div class="card-header">{{ 'admin.licence.install'|trans }}</div>
+            <div class="card-body">
+                <p class="small mb-2">{{ 'admin.licence.install_help'|trans }}</p>
+                <pre class="small mb-0"><code>composer config repositories.ajroud-suite composer {{ repository }}
+composer config http-basic.{{ repository|split('/')[2] }} {{ licence.id }} "$SUITE_LICENCE"
+composer require ajroud-suite/{{ '*' in licence.modules ? 'portal' : licence.modules|first }}</code></pre>
+            </div>
+        </div>
+    {% endif %}
 
     {% if unlicensed is not empty %}
         <div class="alert alert-warning">{{ admin_icon('bi:shield-exclamation') }} {{ 'admin.licence.unlicensed'|trans({'%modules%': unlicensed|join(', ')}) }}</div>

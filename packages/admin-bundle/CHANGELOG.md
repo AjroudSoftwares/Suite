@@ -9,6 +9,9 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [Sem
 - `Fields::get()` returns a declared field, to change its options.
 - Choice fields show enums implementing Symfony's `TranslatableInterface` translated, in lists, detail pages, filters and forms (forms used to render the enum object and fail).
 
+### Fixed
+- The sidebar scrolls to the current page's link when the menu is taller than the screen (it stayed at the top, hiding the active entry).
+
 ## 0.1.5 - 2026-12-06
 
 ### Changed

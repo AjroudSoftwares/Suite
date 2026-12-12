@@ -48,6 +48,18 @@ toggle?.addEventListener('click', () => {
 backdrop?.addEventListener('click', () => setOpen(false));
 largeScreen.addEventListener('change', () => setOpen(false));
 
+// The current page's link stays in view when the menu is taller than the screen: the sidebar (not the page) scrolls
+// so the link is centred.
+const sidebar = document.querySelector('.admin-sidebar');
+const activeLink = sidebar?.querySelector('.admin-nav-link.active');
+if (sidebar && activeLink) {
+    const box = sidebar.getBoundingClientRect();
+    const link = activeLink.getBoundingClientRect();
+    if (link.top < box.top || link.bottom > box.bottom) {
+        sidebar.scrollTop += link.top - box.top - (box.height - link.height) / 2;
+    }
+}
+
 // Dropdowns (<details data-admin-dropdown>): one open at a time, closed by an outside click or Escape.
 const openDropdowns = () => [...document.querySelectorAll('[data-admin-dropdown][open]')];
 document.addEventListener('click', (event) => {
