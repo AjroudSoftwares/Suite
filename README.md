@@ -29,7 +29,7 @@ On Azure (one App Service, data on its persistent storage): [![Deploy to Azure](
 | Client space (clients log in, see quotes and invoices) | | ✅ |
 | Online quote acceptance | | ✅ |
 | Azure Blob uploads and off-site backups | | ✅ |
-| MCP server for AI agents | | ✅ |
+| MCP server and Claude connector (OAuth, per-resource access set in the admin) | | ✅ |
 | Support with response times | | ✅ |
 
 Community is free and MIT. Enterprise modules are Composer packages with a yearly licence, installed with the licence as login ([modules/README.md](modules/README.md#install-an-enterprise-module)); contact us through https://ajroudsoftwares.tn.

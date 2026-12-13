@@ -4,7 +4,7 @@
     "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
     "This file is @generated automatically"
   ],
-  "content-hash": "7cfbbfedacf617accdb04a76530f4e1a",
+  "content-hash": "e1fb1ccd6abb1c59676ad9e3320d585f",
   "packages": [
     {
       "name": "ajroudsoftwares/admin-bundle",
@@ -110,7 +110,7 @@
       "version": "2.0.0",
       "source": {
         "type": "git",
-        "url": "git@github.com:AjroudSoftwares/RSS.git",
+        "url": "https://github.com/AjroudSoftwares/RSS.git",
         "reference": "340cd7b87b0767f8d8c92a7984003860e9db9f68"
       },
       "dist": {

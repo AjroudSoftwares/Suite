@@ -3,6 +3,9 @@
   "license": "MIT",
   "minimum-stability": "stable",
   "prefer-stable": true,
+  "provide": {
+    "ajroud-suite/core": "0.10.0"
+  },
   "require": {
     "php": ">=8.5",
     "ext-ctype": "*",

@@ -17,7 +17,7 @@ class Kernel extends BaseKernel
         registerContainerConfiguration as private loadDefaultConfiguration;
     }
 
-    /** Where suite:install writes the company profile in Docker installs (a volume that outlives the image). */
+    /** Where suite:install writes the company profile (Docker: a volume that outlives the image; untracked, so updates never conflict). */
     public const string LOCAL_COMPANY_FILE = 'var/data/company.yaml';
 
     /** config/, then the install's own company profile when there is one (overrides config/packages/company.yaml). */

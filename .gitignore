@@ -45,3 +45,6 @@ phpstan.neon
 ###< phpstan/phpstan ###
 
 /config/removed-files.txt
+
+# Composer login to Enterprise modules (the licence key): never commit it
+/auth.json

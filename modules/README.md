@@ -20,6 +20,8 @@ composer require ajroud-suite/portal        # or billing-pro, cloud, mcp
 php bin/console app:migrate                 # if the module has migrations (or Paramètres → Migrations)
 ```
 
+`composer config http-basic` saves the login in `auth.json`, which `.gitignore` keeps out of git: never commit it. A module requires a core at least as recent as itself (`ajroud-suite/core`, provided by the root `composer.json`): if Composer refuses it, update the suite first (`git pull`, `composer install`).
+
 Symfony Flex registers the module in `config/bundles.php` (it rewrites the file as a plain list). With Docker, build your own image with the same login: `COMPOSER_AUTH='{"http-basic":{"ajroudsoftwares.tn":{"username":"<licence id>","password":"<licence key>"}}}' docker compose build`.
 
 ## Layout of a module

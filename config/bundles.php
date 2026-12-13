@@ -23,7 +23,6 @@ return [
     ...(($_SERVER['SUITE_CORE_ONLY'] ?? $_ENV['SUITE_CORE_ONLY'] ?? '') === '1' ? [] : array_filter([
         AjroudSuite\BillingPro\BillingProBundle::class => ['all' => true],
         AjroudSuite\Cloud\CloudBundle::class => ['all' => true],
-        AjroudSuite\Licensing\LicensingBundle::class => ['all' => true],
         AjroudSuite\Mcp\McpBundle::class => ['all' => true],
         AjroudSuite\Portal\PortalBundle::class => ['all' => true],
     ], class_exists(...), ARRAY_FILTER_USE_KEY)),

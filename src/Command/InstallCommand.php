@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Command;
 
 use App\Entity\Admin;
+use App\Kernel;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -21,14 +22,12 @@ use Symfony\Component\Yaml\Yaml;
 
 /**
  * Turns a fresh checkout into a running Ajroud Suite (docs/10-editions-plan.md §7): database schema, first admin,
- * company profile. Safe to run again: existing tables and users are kept. Every question has an option, so
- * provisioning scripts (SaaS) run it with --no-interaction.
+ * company profile. Safe to run again: existing tables and users are kept. Every question has an option; with
+ * --admin-password (scripts, agents, SaaS provisioning) nothing is asked and missing options take their default.
  */
 #[AsCommand(name: 'suite:install', description: 'Install Ajroud Suite: database, first admin, company profile')]
 final class InstallCommand extends Command
 {
-    public const string COMPANY_FILE = 'config/packages/company.yaml';
-
     /** @param array<string, mixed> $company */
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
@@ -37,6 +36,8 @@ final class InstallCommand extends Command
         private readonly string $projectDir,
         #[Autowire('%app.company%')]
         private readonly array $company,
+        #[Autowire('%kernel.environment%')]
+        private readonly string $environment,
     ) {
         parent::__construct();
     }
@@ -46,10 +47,10 @@ final class InstallCommand extends Command
         $this
             ->addOption('admin', null, InputOption::VALUE_REQUIRED, 'Username of the first admin')
             ->addOption('admin-email', null, InputOption::VALUE_REQUIRED, 'Email of the first admin')
-            ->addOption('admin-password', null, InputOption::VALUE_REQUIRED, 'Password of the first admin (asked when interactive)')
+            ->addOption('admin-password', null, InputOption::VALUE_REQUIRED, 'Password of the first admin (without it, every missing option is asked)')
             ->addOption('company', null, InputOption::VALUE_REQUIRED, 'Company name shown on the site, documents and emails')
             ->addOption('website', null, InputOption::VALUE_REQUIRED, 'Public URL of the site, e.g. https://example.com')
-            ->addOption('company-file', null, InputOption::VALUE_REQUIRED, 'Where to write the company profile', self::COMPANY_FILE);
+            ->addOption('company-file', null, InputOption::VALUE_REQUIRED, 'Where to write the company profile (read after config/packages/company.yaml)', Kernel::LOCAL_COMPANY_FILE);
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
@@ -89,6 +90,15 @@ final class InstallCommand extends Command
         $this->writeCompany($file, ['name' => $name, 'website' => $website] + $this->company);
         $io->writeln(\sprintf('Written to %s (logo and social links can be edited there).', $input->getOption('company-file')));
 
+        $io->section('4. Styles and scripts');
+        $assets = $this->buildAssets($output);
+        if ($assets === false) {
+            $io->error('Building the styles failed (sass:build downloads Dart Sass from GitHub the first time). Fix the error above, then run: php bin/console sass:build && php bin/console asset-map:compile');
+
+            return Command::FAILURE;
+        }
+        $io->writeln($assets ? 'Built.' : 'Already built: kept.');
+
         $io->success('Installed. Next: php bin/console cache:clear, then set MAILER_DSN, OWNER_EMAILS and ALERT_EMAIL_* (see .env).');
 
         return Command::SUCCESS;
@@ -97,7 +107,13 @@ final class InstallCommand extends Command
     /** Creates every table on an empty database and records all migrations as executed. */
     private function createSchema(): bool
     {
-        if ($this->entityManager->getConnection()->createSchemaManager()->tablesExist(['user'])) {
+        $connection = $this->entityManager->getConnection();
+        // A fresh checkout has no var/data yet: SQLite creates the file, not its folder.
+        $path = $connection->getParams()['path'] ?? null;
+        if (\is_string($path) && $path !== '' && !is_dir(\dirname($path))) {
+            mkdir(\dirname($path), 0775, true);
+        }
+        if ($connection->createSchemaManager()->tablesExist(['user'])) {
             return false;
         }
         (new SchemaTool($this->entityManager))->createSchema($this->entityManager->getMetadataFactory()->getAllMetadata());
@@ -114,10 +130,36 @@ final class InstallCommand extends Command
         return true;
     }
 
+    /**
+     * Compiles the SCSS and, in prod, the asset map, which a checkout does not contain (the Docker image and our deploy
+     * build them, so they are skipped there). Null when there was nothing to do, false on failure.
+     */
+    private function buildAssets(OutputInterface $output): ?bool
+    {
+        $prod = $this->environment === 'prod';
+        if ($prod ? is_file($this->projectDir . '/public/build/manifest.json') : glob($this->projectDir . '/var/sass/*.css') !== []) {
+            return null;
+        }
+        $application = $this->getApplication();
+        if ($application === null) {
+            return false;
+        }
+        foreach ($prod ? ['sass:build', 'asset-map:compile'] : ['sass:build'] as $command) {
+            $run = new ArrayInput([]);
+            $run->setInteractive(false);
+            if ($application->find($command)->run($run, $output) !== Command::SUCCESS) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     private function option(InputInterface $input, SymfonyStyle $io, string $name, string $question, string $default): string
     {
         $value = (string) $input->getOption($name);
-        if ($value === '' && $input->isInteractive()) {
+        // A scripted run passes the password: never wait for an answer nobody will type.
+        if ($value === '' && $input->isInteractive() && $input->getOption('admin-password') === null) {
             $value = (string) $io->ask($question, $default !== '' ? $default : null);
         }
 
