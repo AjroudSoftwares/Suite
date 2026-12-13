@@ -9,6 +9,7 @@ use AjroudSoftwares\AdminBundle\Command\MakeCommand;
 use AjroudSoftwares\AdminBundle\Config\AdminSettings;
 use AjroudSoftwares\AdminBundle\Controller\ActionController;
 use AjroudSoftwares\AdminBundle\Controller\CrudController;
+use AjroudSoftwares\AdminBundle\Controller\InlineEditController;
 use AjroudSoftwares\AdminBundle\Export\CsvExporter;
 use AjroudSoftwares\AdminBundle\Controller\DashboardController;
 use AjroudSoftwares\AdminBundle\Dashboard\WidgetRenderer;
@@ -108,6 +109,7 @@ return static function (ContainerConfigurator $container): void {
     $services->set(DashboardController::class)->public()->tag('controller.service_arguments');
     $services->set(CrudController::class)->public()->tag('controller.service_arguments');
     $services->set(ActionController::class)->public()->tag('controller.service_arguments');
+    $services->set(InlineEditController::class)->public()->tag('controller.service_arguments');
     $services->set(CsvExporter::class);
     $services->set(DebugCommand::class);
     $services->set(MakeCommand::class);

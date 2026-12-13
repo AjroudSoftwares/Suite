@@ -1,6 +1,6 @@
 ---
 title: Admin class
-summary: The #[AsAdmin] attribute, the Admin base class methods (fields, configure, query, createEntity) and AdminConfig settings.
+summary: The #[AsAdmin] attribute, the Admin base class methods (fields, configure, query, createEntity, save hooks) and AdminConfig settings.
 applies_to: 0.1
 related: [how-to/create-an-admin.md, reference/field-options.md, reference/field-types.md, reference/php-api.md]
 ---
@@ -34,6 +34,8 @@ Two admins cannot share a name: set `name` on one of them.
 | `configure(AdminConfig $config): void` | nothing | Page settings, below |
 | `query(QueryBuilder $query, string $alias): void` | nothing | Restrict the records: applies to the list, the detail, edit and delete pages (out-of-scope records give a 404) and relation filters |
 | `createEntity(string $class): object` | `new $class()` | The object behind the create form |
+| `beforeSave(object $entity, bool $creating): void` | nothing | The create (`$creating`) or edit form is valid, the record not yet saved: set computed values, stamp, sign. Throwing stops the save |
+| `afterSave(object $entity, bool $creating): void` | nothing | The record from the form is saved: send an email, dispatch a message |
 
 The admin is a service: inject what you need in its constructor (for example `Security` to scope by user).
 

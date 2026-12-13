@@ -12,6 +12,7 @@
 {% set back = app.request.requestUri %}
 {% set batch_actions = admin_actions(resource, 'batch') %}
 {% set row_actions = admin_actions(resource, 'row') %}
+{% set can_edit = admin_can(resource, 'edit') %}
 
 {% block page_title %}{{ admin_resource_label(resource) }}{% endblock %}
 
@@ -119,7 +120,12 @@
                                         {% endif %}
                                         {% for field in resource.indexFields %}
                                             <td data-label="{{ admin_field_label(resource, field) }}">
-                                                {{ include(admin_field_template(resource, field), {field: field, value: admin_value(entity, field), entity: entity, resource: resource, page: 'index'}) }}
+                                                {% set display = include(admin_field_template(resource, field), {field: field, value: admin_value(entity, field), entity: entity, resource: resource, page: 'index'}) %}
+                                                {% if field.isEditableInList() and can_edit %}
+                                                    <div class="admin-inline" data-admin-inline="{{ admin_inline_path(resource, entity, field) }}"{% if field.type.value == 'boolean' %} data-admin-inline-toggle{% endif %} tabindex="0" title="{{ 'crud.inline.edit'|trans }}">{{ display }}</div>
+                                                {% else %}
+                                                    {{ display }}
+                                                {% endif %}
                                             </td>
                                         {% endfor %}
                                         <td class="admin-row-actions">

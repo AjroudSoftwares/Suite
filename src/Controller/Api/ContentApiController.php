@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller\Api;
 
+use App\Api\AgentAccess;
 use App\Api\ContentApiWrites;
 use App\Api\ContentResources;
 use App\Entity\Article;
@@ -30,6 +31,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\PropertyAccess\PropertyAccess;
 use Symfony\Component\PropertyAccess\PropertyAccessorInterface;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Uid\AbstractUid;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 use Throwable;
@@ -41,6 +43,7 @@ use Throwable;
  * business ones (requests, prospects, clients, quotes, invoices…) come from the Doctrine mapping.
  * No delete: hide (disabled) or unpublish (publishedAt null) instead. Every write is logged. See docs/08-content-api.md.
  * Writes need the Enterprise edition (ContentApiWrites); without it the API is read-only.
+ * AI agents connected with OAuth (AgentAccess, module mcp) only reach the resources an admin opened to them.
  */
 #[Route(path: '/api/content', name: 'api_content_', format: 'json')]
 final class ContentApiController extends AbstractController
@@ -60,7 +63,9 @@ final class ContentApiController extends AbstractController
         private readonly LoggerInterface $logger,
         private readonly ServicePages $servicePages,
         private readonly ArticlePages $articlePages,
+        private readonly TokenStorageInterface $tokens,
         private readonly ?ContentApiWrites $writes = null,
+        private readonly ?AgentAccess $agents = null,
     ) {
         $this->accessor = PropertyAccess::createPropertyAccessor();
     }
@@ -70,6 +75,12 @@ final class ContentApiController extends AbstractController
     {
         $resources = [];
         foreach ($this->resources->all() as $name => $resource) {
+            if (!$this->agentAllows($name, false)) {
+                continue;
+            }
+            if (!$this->agentAllows($name, true)) {
+                $resource['readonly'] = true;
+            }
             foreach ($resource['fields'] as $field => $spec) {
                 if (isset($spec['class'])) {
                     $resource['fields'][$field]['resource'] = $this->resources->nameOf($spec['class']);
@@ -327,10 +338,24 @@ final class ContentApiController extends AbstractController
         };
     }
 
+    /** CONTENT_API_TOKEN may do everything; an OAuth agent what its permissions allow. */
+    private function agentAllows(string $resource, bool $write): bool
+    {
+        $token = $this->tokens->getToken();
+        if ($this->agents === null || $token === null || !$token->hasAttribute(AgentAccess::TOKEN_ATTRIBUTE)) {
+            return true;
+        }
+
+        return $this->agents->allows((string) $token->getAttribute(AgentAccess::TOKEN_ATTRIBUTE), $resource, $write);
+    }
+
     /** @return ApiResource */
     private function definition(string $resource, bool $write = false): array
     {
         $definition = $this->resources->all()[$resource] ?? throw $this->createNotFoundException(sprintf('Unknown resource "%s".', $resource));
+        if (!$this->agentAllows($resource, $write)) {
+            throw $this->createAccessDeniedException(sprintf('This AI agent may not %s "%s": an admin opens it in Settings → AI agents.', $write ? 'change' : 'read', $resource));
+        }
         if ($write && ($definition['readonly'] ?? false)) {
             throw new \Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException(['GET'], sprintf('"%s" is read-only.', $resource));
         }

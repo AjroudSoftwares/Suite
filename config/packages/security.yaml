@@ -54,8 +54,8 @@ security:
                 login_path: main_login
                 check_path: main_login
                 enable_csrf: true
+                # Back to the page that asked for the login (e.g. an AI agent's consent page), else the admin.
                 default_target_path: /admin/
-                always_use_default_target_path: true
                 remember_me: true
             logout:
                 target: /

@@ -150,17 +150,24 @@ final readonly class CrudController
 
     private function form(Request $request, AdminResource $resource, object $entity, Action $action): Response
     {
-        $form = $this->forms->create($resource, $entity);
+        $creating = $action === Action::New;
+        $form = $this->forms->create($resource, $entity, $creating);
         $form->handleRequest($request);
         if ($form->isSubmitted() && $form->isValid()) {
             $manager = $this->lists->manager($resource);
             $replacedFiles = $this->uploads->apply($resource, $entity, $form);
+            foreach ([$resource->admin, ...array_values($resource->extensions)] as $hooks) {
+                $hooks->beforeSave($entity, $creating);
+            }
             $manager->persist($entity);
             $manager->flush();
             if ($this->translations->save($resource, $entity, $form)) {
                 $manager->flush();
             }
             $this->uploads->delete($replacedFiles); // only once the new values are saved
+            foreach ([$resource->admin, ...array_values($resource->extensions)] as $hooks) {
+                $hooks->afterSave($entity, $creating);
+            }
             $this->flash($request, 'success', $action === Action::New ? 'crud.flash.created' : 'crud.flash.updated', $this->formatter->record($entity));
             $id = $this->lists->identifierValue($resource, $entity);
 

@@ -1,0 +1,22 @@
+{#-
+    One-field form of inline editing on the list (fields with editableInList()), put into the table cell by admin.js.
+    Receives `resource`, `field`, `entity` and `form`. No <form> tag: the cell already sits inside the list's form,
+    so admin.js collects the inputs itself.
+-#}
+{% trans_default_domain 'AjroudAdmin' %}
+{% form_theme form 'bootstrap_5_layout.html.twig' '@AjroudAdmin/form/theme.html.twig' %}
+<div class="admin-inline-form" data-admin-inline-form>
+    {% for child in form %}
+        {% if child.vars.name == '_token' %}
+            {{ form_widget(child) }}
+        {% else %}
+            {{ form_widget(child, {attr: child.vars.attr|merge({'aria-label': admin_field_label(resource, field), class: (child.vars.attr.class ?? '') ~ ' form-control-sm'})}) }}
+            {{ form_errors(child) }}
+        {% endif %}
+    {% endfor %}
+    {{ form_errors(form) }}
+    <div class="admin-inline-buttons">
+        <button type="button" class="btn btn-sm btn-primary admin-icon-btn" data-admin-inline-save title="{{ 'crud.inline.save'|trans }}" aria-label="{{ 'crud.inline.save'|trans }}">{{ admin_icon('bi:check2') }}</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary admin-icon-btn" data-admin-inline-cancel title="{{ 'crud.inline.cancel'|trans }}" aria-label="{{ 'crud.inline.cancel'|trans }}">{{ admin_icon('bi:x-lg') }}</button>
+    </div>
+</div>

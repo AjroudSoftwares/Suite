@@ -70,6 +70,9 @@ Domain `AjroudAdmin`. Shipped languages: `ar`, `en`, `fr`. Override a message by
 | `crud.image_types` | JPEG, PNG, WebP, GIF or AVIF, 8 MB at most. |
 | `crud.export` | Export CSV |
 | `crud.export_help` | Download the rows of this list (search and filters applied) as a CSV file |
+| `crud.inline.edit` | Click to change |
+| `crud.inline.save` | Save |
+| `crud.inline.cancel` | Cancel |
 | `crud.selected` | %count% selected |
 | `crud.select_all` | Select every row of this page |
 | `crud.select_row` | Select %item% |

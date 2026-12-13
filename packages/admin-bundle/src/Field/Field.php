@@ -36,6 +36,9 @@ final class Field
     /** @var array<string, mixed> */
     private array $formOptions = [];
     private bool $immutableDate = false;
+    private bool $onCreate = true;
+    private bool $onEdit = true;
+    private bool $editableInList = false;
     private bool $locked = false;
 
     public function __construct(
@@ -98,6 +101,28 @@ final class Field
     public function hideOnForm(): self
     {
         return $this->set(fn () => $this->pages[Page::Form->value] = false);
+    }
+
+    /** Hides the field from the create form only (set later, or computed). */
+    public function hideOnCreate(): self
+    {
+        return $this->set(fn () => $this->onCreate = false);
+    }
+
+    /** Hides the field from the edit form only (set once, when the record is created). */
+    public function hideOnEdit(): self
+    {
+        return $this->set(fn () => $this->onEdit = false);
+    }
+
+    /**
+     * Lets users change the value from the list page: a click on the cell opens a one-field form (a toggle for a
+     * boolean), saved with the edit form's validation and save hooks. Needs edit access; not for image, children,
+     * list, rich text and multiple relation fields.
+     */
+    public function editableInList(bool $editable = true): self
+    {
+        return $this->set(fn () => $this->editableInList = $editable);
     }
 
     /** Lets users sort the list by this field (or forbids it with false). Default: on, except textarea and relation. */
@@ -225,6 +250,19 @@ final class Field
     public function isOn(Page $page): bool
     {
         return $this->pages[$page->value];
+    }
+
+    /** On the create form ($creating) or the edit form: hideOnForm(), hideOnCreate() and hideOnEdit() apply. */
+    public function isOnForm(bool $creating): bool
+    {
+        return $this->pages[Page::Form->value] && ($creating ? $this->onCreate : $this->onEdit);
+    }
+
+    /** editableInList() was called, the field is on the edit form and its type can be edited in a table cell. */
+    public function isEditableInList(): bool
+    {
+        return $this->editableInList && $this->isOnForm(false) && !$this->multiple
+            && !\in_array($this->type, [FieldType::Image, FieldType::Children, FieldType::List, FieldType::RichText], true);
     }
 
     public function isSortable(): bool

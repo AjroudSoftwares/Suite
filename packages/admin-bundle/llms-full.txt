@@ -119,10 +119,12 @@ final class ArticleAdmin extends Admin
         $fields->text('title')->filterable();
         $fields->relation('category')->filterable()->autocomplete();
         $fields->image('cover');
-        $fields->choice('status', ArticleStatus::class)->filterable();
-        $fields->boolean('featured')->filterable();
+        // Changed from the list without opening the form: a select for the status, a toggle for "featured".
+        $fields->choice('status', ArticleStatus::class)->filterable()->editableInList();
+        $fields->boolean('featured')->filterable()->editableInList();
         $fields->money('price', currency: 'EUR')->hideOnIndex();
-        $fields->dateTime('publishedAt')->label('Published on')->filterable();
+        // Not on the create form: beforeSave() below sets it when the article is published.
+        $fields->dateTime('publishedAt')->label('Published on')->filterable()->hideOnCreate();
         $fields->textarea('summary')->help('Shown in lists and search results.');
         // Translatable fields (#[Gedmo\Translatable] on the entity) get language tabs without any option.
         $fields->richText('content');
@@ -131,6 +133,14 @@ final class ArticleAdmin extends Admin
     public function configure(AdminConfig $config): void
     {
         $config->defaultSort('publishedAt', 'DESC')->perPage(20);
+    }
+
+    // Runs before the create or edit form saves the article.
+    public function beforeSave(object $entity, bool $creating): void
+    {
+        if ($entity instanceof Article && $entity->getStatus() === ArticleStatus::Published && $entity->getPublishedAt() === null) {
+            $entity->setPublishedAt(new \DateTimeImmutable());
+        }
     }
 
     // A button on each row and on the detail page.
@@ -592,10 +602,12 @@ final class ArticleAdmin extends Admin
         $fields->text('title')->filterable();
         $fields->relation('category')->filterable()->autocomplete();
         $fields->image('cover');
-        $fields->choice('status', ArticleStatus::class)->filterable();
-        $fields->boolean('featured')->filterable();
+        // Changed from the list without opening the form: a select for the status, a toggle for "featured".
+        $fields->choice('status', ArticleStatus::class)->filterable()->editableInList();
+        $fields->boolean('featured')->filterable()->editableInList();
         $fields->money('price', currency: 'EUR')->hideOnIndex();
-        $fields->dateTime('publishedAt')->label('Published on')->filterable();
+        // Not on the create form: beforeSave() below sets it when the article is published.
+        $fields->dateTime('publishedAt')->label('Published on')->filterable()->hideOnCreate();
         $fields->textarea('summary')->help('Shown in lists and search results.');
         // Translatable fields (#[Gedmo\Translatable] on the entity) get language tabs without any option.
         $fields->richText('content');
@@ -604,6 +616,14 @@ final class ArticleAdmin extends Admin
     public function configure(AdminConfig $config): void
     {
         $config->defaultSort('publishedAt', 'DESC')->perPage(20);
+    }
+
+    // Runs before the create or edit form saves the article.
+    public function beforeSave(object $entity, bool $creating): void
+    {
+        if ($entity instanceof Article && $entity->getStatus() === ArticleStatus::Published && $entity->getPublishedAt() === null) {
+            $entity->setPublishedAt(new \DateTimeImmutable());
+        }
     }
 
     // A button on each row and on the detail page.
@@ -661,6 +681,7 @@ All five check the security attribute `ADMIN_ARTICLE_<PAGE>` (for example `ADMIN
 |---|---|
 | Field only in the list | `->onlyOnIndex()` (also `onlyOnDetail()`, `onlyOnForm()`, `hideOnIndex()`, `hideOnForm()`, `hideOnDetail()`) |
 | Read-only field | `->hideOnForm()` |
+| Change a value from the list | `->editableInList()`: a click on the cell opens a one-field form (a boolean toggles at once), saved with the edit form's validation, CSRF token and `beforeSave()`/`afterSave()` hooks. Needs edit access |
 | Several related records | `$fields->relation('tags')->multiple()` (guessed for many-to-many) |
 | Many possible related records | `->autocomplete()`: a search box querying the target's admin instead of a select with every record |
 | An image | `$fields->image('cover')` ([upload images](upload-images.md)) |
@@ -824,6 +845,7 @@ final class CategoryPublishingExtension extends AdminExtension
 
 - `fields(Fields $fields)` runs after the admin's `fields()`: add fields, change one with `$fields->get('name')`, or `remove()` one.
 - `configure(AdminConfig $config)` runs after the admin's `configure()`.
+- `beforeSave()` and `afterSave()` run after the admin's own (same arguments: the record, and whether it is being created).
 - Public methods with `#[AsAction]` become actions of the admin, exactly as if the admin declared them (same scopes, confirmation, roles, URL `/<admin>/action/<method-in-kebab-case>`); they run on the extension, so its constructor gets the services.
 - Several extensions of one admin run from the highest `priority` to the lowest (default 0).
 
@@ -1337,6 +1359,8 @@ Two admins cannot share a name: set `name` on one of them.
 | `configure(AdminConfig $config): void` | nothing | Page settings, below |
 | `query(QueryBuilder $query, string $alias): void` | nothing | Restrict the records: applies to the list, the detail, edit and delete pages (out-of-scope records give a 404) and relation filters |
 | `createEntity(string $class): object` | `new $class()` | The object behind the create form |
+| `beforeSave(object $entity, bool $creating): void` | nothing | The create (`$creating`) or edit form is valid, the record not yet saved: set computed values, stamp, sign. Throwing stops the save |
+| `afterSave(object $entity, bool $creating): void` | nothing | The record from the form is saved: send an email, dispatch a message |
 
 The admin is a service: inject what you need in its constructor (for example `Security` to scope by user).
 
@@ -1434,6 +1458,9 @@ Methods chained on a field in `Admin::fields()`, for example `$fields->text('tit
 | `hideOnIndex()` | Hides the field from the list page. |
 | `hideOnDetail()` | Hides the field from the detail page. |
 | `hideOnForm()` | Hides the field from the create and edit forms (read-only field). |
+| `hideOnCreate()` | Hides the field from the create form only (set later, or computed). |
+| `hideOnEdit()` | Hides the field from the edit form only (set once, when the record is created). |
+| `editableInList(bool $editable = true)` | Lets users change the value from the list page: a click on the cell opens a one-field form (a toggle for a boolean), saved with the edit form's validation and save hooks. Needs edit access; not for image, children, list, rich text and multiple relation fields. |
 | `sortable(bool $sortable = true)` | Lets users sort the list by this field (or forbids it with false). Default: on, except textarea and relation. |
 | `searchable(bool $searchable = true)` | Includes the field in the list's search box (or excludes it with false). Default: on for text-like fields. |
 | `filterable(bool $filterable = true)` | Adds a filter for this field to the list's filter panel. |
@@ -1632,6 +1659,7 @@ Paths are relative to the prefix of the `ajroud_admin` route import (for example
 | `ajroud_admin_widget` | `/widget/{name}` | GET |
 | `ajroud_admin_{name}_action` | `/{name}/action/{action}` | GET, POST |
 | `ajroud_admin_{name}_export` | `/{name}/export` | GET |
+| `ajroud_admin_{name}_field` | `/{name}/{id}/field/{field}` | GET, POST |
 | `ajroud_admin_{name}_index` | `/{name}` | GET |
 | `ajroud_admin_{name}_new` | `/{name}/new` | GET, POST |
 | `ajroud_admin_{name}_autocomplete` | `/{name}/autocomplete` | GET |
@@ -1705,6 +1733,9 @@ Domain `AjroudAdmin`. Shipped languages: `ar`, `en`, `fr`. Override a message by
 | `crud.image_types` | JPEG, PNG, WebP, GIF or AVIF, 8 MB at most. |
 | `crud.export` | Export CSV |
 | `crud.export_help` | Download the rows of this list (search and filters applied) as a CSV file |
+| `crud.inline.edit` | Click to change |
+| `crud.inline.save` | Save |
+| `crud.inline.cancel` | Cancel |
 | `crud.selected` | %count% selected |
 | `crud.select_all` | Select every row of this page |
 | `crud.select_row` | Select %item% |
@@ -1945,6 +1976,10 @@ Available in every template of the app. A test fails if a function exists withou
 
 `admin_export_path(resource, query = {}): string`. URL of the CSV export of the list, with the given search, filters and sort (`list.query`).
 
+### admin_inline_path
+
+`admin_inline_path(resource, entity, field): string`. URL of the one-field form that edits a field from the list (fields with `editableInList()`): GET answers the form as an HTML fragment, POST saves it and answers the cell's new display, or 422 with the form and its errors.
+
 ### admin_delete_token
 
 `admin_delete_token(resource, entity): string`. CSRF token value for the delete form of a record.
@@ -2037,14 +2072,23 @@ These rules settle design questions. A change that breaks one needs a new decisi
 | **M1 CRUD core** | `#[AsAdmin]` admins with one `fields()` method; list (sort, search, pagination, filters), create/edit forms, detail, delete with confirmation, toasts, access voter, `admin:debug` | ✅ in 0.1-dev |
 | **M2a Languages and rich text** | Translatable fields as language tabs (Gedmo adapter), rich text (Tiptap), list field | ✅ in 0.1-dev |
 | **M2b Fields** | Relation autocomplete, image upload (`FileStorage`), `admin:make` generator | ✅ in 0.1-dev |
-| **0.1.0** | First tagged release, public repository | next |
+| **0.1.0** | First tagged release, public repository | ✅ 0.1.0 (2026-12-05), 0.1.5 |
 | **M3a Actions and dialogs** | `#[AsAction]` row, batch and page actions with confirmation; delete selected; dialogs; CSV export | ✅ in 0.1-dev |
 | **M3b Children and money** | Children field (child records from their parent's page, in dialogs, parent preselected, back to the parent), money and percent fields, scripts started inside dialogs | ✅ in 0.1-dev |
 | **M4a Dashboard** | `DashboardInterface`: stat cards with trend, Chart.js charts, latest-record tables, links; each widget loaded on its own, optional cache and role | ✅ in 0.1-dev |
 | **M4b Pages** | Custom pages with the admin layout (documented, example tested), `topbar_items` block, multiple choices | ✅ in 0.1-dev |
 | **M5a Switch** | Pieces for replacing Sonata in a real app: dashboard fallback for users with an admin-specific role, `AdminUrls`, `AdminResponse`, confirmation blocks | ✅ in 0.1-dev |
 | **M5b Release** | Docs website (GitHub Pages from `docs/`), Sonata migration guide, public release | ✅ 0.1.0 |
-| **1.0** | Stable API (Semantic Versioning), after use in production | next |
+| **0.2.0** | From real use (Ajroud Suite modules): admin extensions, create/edit-only fields (`hideOnCreate()`, `hideOnEdit()`), save hooks (`beforeSave()`, `afterSave()`), translated enum choices; what 1.0 promises ([decision 0009](../decisions/0009-what-1-0-promises.md)) | next |
+| **1.0** | Stable API under [decision 0009](../decisions/0009-what-1-0-promises.md), after 0.2 has run in production with no API change needed | after 0.2 |
+
+## Road to 1.0
+
+1. Close the gaps found in real use, while breaking is still allowed: done in 0.2 (above).
+2. Write down what 1.0 promises: [decision 0009](../decisions/0009-what-1-0-promises.md).
+3. Release 0.2.0 (public repository, Packagist) and run it in production (ajroudsoftwares.tn and Ajroud Suite installs).
+4. One more review of the documented API (names, defaults, argument order) with what step 3 teaches; anything renamed goes into 0.3 with upgrade notes.
+5. Tag 1.0.0 when a release has run in production for a few weeks without needing an API change.
 
 
 <!-- source: docs/concepts/template-resolution.md -->
@@ -2180,3 +2224,32 @@ ajroud_admin:
 - **Context:** GitHub Pages' built-in build (Jekyll 3) runs every Markdown page through Liquid. Twig uses the same `{% %}` and `{{ }}` delimiters, so the first Twig example (`{% extends %}`) failed the build. Jekyll 3 cannot turn Liquid off; `{% raw %}` around every example would show up in the files people and agents read on GitHub and in `vendor/`.
 - **Decision:** `.github/workflows/pages.yml` builds `docs/` with Jekyll 4 (`docs/Gemfile`, just-the-docs) and `render_with_liquid: false` for every page, then publishes it with the official Pages actions. Repository setting: Pages → Source: GitHub Actions.
 - **Consequences:** the Markdown stays the single source, untouched. Pages can never use Liquid (they don't need it). One small workflow to keep; it runs only when `docs/` changes.
+
+
+<!-- source: docs/decisions/0009-what-1-0-promises.md -->
+
+# 0009: What 1.0 promises (backward compatibility)
+
+- **Status:** accepted, 2026-12-13.
+- **Context:** apps and paid modules (Ajroud Suite Enterprise) build on the bundle; they need to know what can change under them. Before 1.0, minor releases (0.2, 0.3…) may break things, with upgrade notes in `CHANGELOG.md`.
+- **Decision:** from 1.0, a minor or patch release never breaks what is listed below; only a major release (2.0) may, after a deprecation.
+
+| Covered | Where it is listed |
+|---|---|
+| Classes and their public methods documented in the PHP API reference (attributes and their parameters, `Admin` and `AdminExtension` methods, `Fields`, field options, `AdminConfig`, `ActionResult`, `MenuItem`, `AdminUrls`, `AdminResponse`, `DashboardInterface`…) | [php-api.md](../reference/php-api.md), [admin-class.md](../reference/admin-class.md), [field-options.md](../reference/field-options.md), [field-types.md](../reference/field-types.md) |
+| Configuration keys and their defaults | [configuration.md](../reference/configuration.md) |
+| Route names, URL patterns and security attributes | [routes.md](../reference/routes.md), [admin-class.md](../reference/admin-class.md#security-attributes) |
+| Twig functions, documented blocks, template names and their resolution order | [twig-functions.md](../reference/twig-functions.md), [twig-blocks.md](../reference/twig-blocks.md), [template-resolution.md](../concepts/template-resolution.md) |
+| Translation keys | [translation-keys.md](../reference/translation-keys.md) |
+| Theme variables (`--admin-*`) | [customize-theme.md](../how-to/customize-theme.md) |
+
+| Not covered | Why |
+|---|---|
+| Anything marked `@internal`, and undocumented methods | They are how the bundle works, free to change |
+| HTML markup, CSS classes (other than `--admin-*` variables), `data-*` attributes, `admin.js` | Overriding a documented block is the supported way to change a page |
+| Vendored front-end libraries (Bootstrap, Tiptap, Chart.js) | Updated in minor releases; their own changes are listed in the CHANGELOG |
+| Wording of default labels and messages | Only their keys are stable |
+
+- **Deprecations:** something to remove is deprecated in a minor release (`trigger_deprecation()`, a CHANGELOG "Deprecated" entry with the replacement) and removed in the next major.
+- **Supported versions:** PHP 8.5+, Symfony 8.1+ (8.x), Doctrine ORM 3. A minimum version is raised only in a minor release, announced in the CHANGELOG, never in a patch.
+- **Consequences:** the documentation rules (rule 3 of AGENTS.md: public or `@internal`) now carry a promise. A breaking change needs a major version, so API reviews happen before 1.0, from real use (0.2.0 added the create/edit-only fields and the save hooks found while building Ajroud Suite modules).

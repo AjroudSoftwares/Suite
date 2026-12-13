@@ -60,6 +60,7 @@ final class CategoryPublishingExtension extends AdminExtension
 
 - `fields(Fields $fields)` runs after the admin's `fields()`: add fields, change one with `$fields->get('name')`, or `remove()` one.
 - `configure(AdminConfig $config)` runs after the admin's `configure()`.
+- `beforeSave()` and `afterSave()` run after the admin's own (same arguments: the record, and whether it is being created).
 - Public methods with `#[AsAction]` become actions of the admin, exactly as if the admin declared them (same scopes, confirmation, roles, URL `/<admin>/action/<method-in-kebab-case>`); they run on the extension, so its constructor gets the services.
 - Several extensions of one admin run from the highest `priority` to the lowest (default 0).
 

@@ -10,6 +10,8 @@ resources: `src/Api/ContentResources.php`, tests: `tests/Application/ContentApiT
 **Not in the API, on purpose:** passwords and roles (admin accounts are read-only, so a leaked token cannot create or take over
 an account), file uploads (use the admin), and deleting anything (hide or unpublish instead, so every change can be undone).
 
+**AI apps (Claude connectors) connect with OAuth instead of the token** (Enterprise module `mcp`, [its README](../modules/mcp/README.md)): an admin approves each app and chooses, in Paramètres → AI agents, which resources they may read or change.
+
 **The token gives access to personal and financial data.** Treat it like the admin password: only in the App Setting and in your
 `.env.local`, changed if it may have leaked.
 

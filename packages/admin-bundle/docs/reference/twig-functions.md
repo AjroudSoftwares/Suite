@@ -149,6 +149,10 @@ Available in every template of the app. A test fails if a function exists withou
 
 `admin_export_path(resource, query = {}): string`. URL of the CSV export of the list, with the given search, filters and sort (`list.query`).
 
+### admin_inline_path
+
+`admin_inline_path(resource, entity, field): string`. URL of the one-field form that edits a field from the list (fields with `editableInList()`): GET answers the form as an HTML fragment, POST saves it and answers the cell's new display, or 422 with the form and its errors.
+
 ### admin_delete_token
 
 `admin_delete_token(resource, entity): string`. CSRF token value for the delete form of a record.

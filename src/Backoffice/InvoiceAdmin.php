@@ -31,7 +31,7 @@ final class InvoiceAdmin extends Admin
         $fields->date('startDate');
         $fields->date('endDate');
         $fields->date('dueDate')->filterable();
-        $fields->boolean('Paid')->filterable();
+        $fields->boolean('Paid')->filterable()->editableInList();
         $fields->choice('status', BillingActions::STATUSES)->hideOnForm();
         $fields->dateTime('sentAt')->hideOnForm();
     }

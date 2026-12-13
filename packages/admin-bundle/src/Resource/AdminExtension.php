@@ -23,4 +23,14 @@ abstract class AdminExtension
     public function configure(AdminConfig $config): void
     {
     }
+
+    /** Runs after the admin's beforeSave(): the create ($creating) or edit form is valid, the record not yet saved. */
+    public function beforeSave(object $entity, bool $creating): void
+    {
+    }
+
+    /** Runs after the admin's afterSave(), once the record from the create or edit form is saved. */
+    public function afterSave(object $entity, bool $creating): void
+    {
+    }
 }

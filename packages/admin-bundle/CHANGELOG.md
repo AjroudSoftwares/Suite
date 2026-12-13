@@ -4,10 +4,19 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [Sem
 
 ## Unreleased
 
+### Fixed
+- Empty checkboxes and radio buttons have a visible border in light and dark mode.
+
+## 0.2.0 - 2026-12-13
+
 ### Added
 - Admin extensions: `#[AsAdminExtension(SomeAdmin::class)]` on a class extending `AdminExtension` adds fields, settings and `#[AsAction]` buttons to an admin you don't own, for optional bundles and paid modules (docs/how-to/extend-an-admin.md).
 - `Fields::get()` returns a declared field, to change its options.
+- `editableInList()` field option: change a value from the list page (a one-field form in the cell, a toggle for booleans), with the edit form's validation, CSRF token and save hooks.
+- `hideOnCreate()` and `hideOnEdit()` field options: a field on one of the two forms only.
+- `Admin::beforeSave()` and `afterSave()` (also on admin extensions): run code when the create or edit form saves a record, without a Doctrine listener.
 - Choice fields show enums implementing Symfony's `TranslatableInterface` translated, in lists, detail pages, filters and forms (forms used to render the enum object and fail).
+- [Decision 0009](docs/decisions/0009-what-1-0-promises.md): what 1.0 will promise (backward compatibility), and the road to 1.0 in the roadmap.
 
 ### Fixed
 - The sidebar scrolls to the current page's link when the menu is taller than the screen (it stayed at the top, hiding the active entry).

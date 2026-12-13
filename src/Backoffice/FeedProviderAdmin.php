@@ -33,7 +33,7 @@ final class FeedProviderAdmin extends Admin
     {
         $fields->url('link')->filterable();
         $fields->relation('categories')->multiple()->filterable();
-        $fields->boolean('important')->filterable();
+        $fields->boolean('important')->filterable()->editableInList();
         $fields->dateTime('createdAt')->hideOnForm();
     }
 

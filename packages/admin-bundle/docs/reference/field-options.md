@@ -21,6 +21,9 @@ Methods chained on a field in `Admin::fields()`, for example `$fields->text('tit
 | `hideOnIndex()` | Hides the field from the list page. |
 | `hideOnDetail()` | Hides the field from the detail page. |
 | `hideOnForm()` | Hides the field from the create and edit forms (read-only field). |
+| `hideOnCreate()` | Hides the field from the create form only (set later, or computed). |
+| `hideOnEdit()` | Hides the field from the edit form only (set once, when the record is created). |
+| `editableInList(bool $editable = true)` | Lets users change the value from the list page: a click on the cell opens a one-field form (a toggle for a boolean), saved with the edit form's validation and save hooks. Needs edit access; not for image, children, list, rich text and multiple relation fields. |
 | `sortable(bool $sortable = true)` | Lets users sort the list by this field (or forbids it with false). Default: on, except textarea and relation. |
 | `searchable(bool $searchable = true)` | Includes the field in the list's search box (or excludes it with false). Default: on for text-like fields. |
 | `filterable(bool $filterable = true)` | Adds a filter for this field to the list's filter panel. |

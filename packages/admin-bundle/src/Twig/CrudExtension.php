@@ -71,6 +71,7 @@ final class CrudExtension extends AbstractExtension
             new TwigFunction('admin_action_path', $this->actionPath(...)),
             new TwigFunction('admin_action_token', $this->actionToken(...)),
             new TwigFunction('admin_export_path', $this->exportPath(...)),
+            new TwigFunction('admin_inline_path', $this->inlinePath(...)),
         ];
     }
 
@@ -155,6 +156,12 @@ final class CrudExtension extends AbstractExtension
     public function exportPath(AdminResource $resource, array $query = []): string
     {
         return $this->urls->generate($resource->metadata->routePrefix() . 'export', array_diff_key($query, ['page' => true]));
+    }
+
+    /** URL of the one-field form editing $field of $entity from the list (fields with editableInList()). */
+    public function inlinePath(AdminResource $resource, object $entity, Field $field): string
+    {
+        return $this->urls->generate($resource->metadata->routePrefix() . 'field', ['id' => $this->id($entity), 'field' => $field->name]);
     }
 
     /**

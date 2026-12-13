@@ -47,4 +47,17 @@ abstract class Admin
     {
         return new $class();
     }
+
+    /**
+     * Runs when the create ($creating) or edit form was submitted and is valid, before the record is saved: set
+     * computed values, stamp, sign. Throwing stops the save.
+     */
+    public function beforeSave(object $entity, bool $creating): void
+    {
+    }
+
+    /** Runs once the record from the create or edit form is saved: send an email, dispatch a message. */
+    public function afterSave(object $entity, bool $creating): void
+    {
+    }
 }

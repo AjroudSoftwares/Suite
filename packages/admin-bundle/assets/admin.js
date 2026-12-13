@@ -446,6 +446,91 @@ document.addEventListener('click', (event) => {
     openModal(link.href);
 });
 
+// Inline editing on the list (fields with ->editableInList()): a click (or Enter) on the cell loads a one-field form;
+// Enter or the save button posts it, Escape or cancel restores the cell. A boolean cell toggles at once. The server
+// answers the new display (200) or the form with its error (422). The cell sits inside the list's <form>, so the
+// fragment has no <form> of its own and the inputs are collected here.
+const inlineData = (scope) => {
+    const data = new FormData();
+    scope.querySelectorAll('[name]').forEach((input) => {
+        if (input.disabled || (['checkbox', 'radio'].includes(input.type) && !input.checked)) return;
+        if (input.tagName === 'SELECT') [...input.selectedOptions].forEach((option) => data.append(input.name, option.value));
+        else data.append(input.name, input.value);
+    });
+    return data;
+};
+async function inlineRequest(cell, init = {}) {
+    const response = await fetch(fetchable(cell.dataset.adminInline), { ...init, headers: { Accept: 'text/html' } });
+    if (!response.ok && response.status !== 422) throw new Error(String(response.status));
+    return { saved: response.ok && init.method === 'POST', html: await response.text() }; // our own fragment
+}
+function showInline(cell, html, editing) {
+    cell.innerHTML = html;
+    cell.classList.toggle('is-editing', editing);
+    if (!editing) return;
+    initAutocomplete(cell);
+    cell.querySelector('[data-admin-inline-save]')?.addEventListener('click', () => saveInline(cell));
+    cell.querySelector('[data-admin-inline-cancel]')?.addEventListener('click', () => cancelInline(cell));
+    cell.querySelector('input:not([type="hidden"]), select, textarea')?.focus();
+}
+function cancelInline(cell) {
+    showInline(cell, cell.adminDisplay ?? cell.innerHTML, false);
+    cell.focus();
+}
+async function saveInline(cell, data = inlineData(cell)) {
+    cell.setAttribute('aria-busy', 'true');
+    try {
+        const { saved, html } = await inlineRequest(cell, { method: 'POST', body: data });
+        showInline(cell, html, !saved);
+        if (saved) cell.focus();
+    } catch {
+        window.location.reload();
+    } finally {
+        cell.removeAttribute('aria-busy');
+    }
+}
+async function openInline(cell) {
+    if (cell.classList.contains('is-editing') || cell.hasAttribute('aria-busy')) return;
+    cell.adminDisplay = cell.innerHTML;
+    cell.setAttribute('aria-busy', 'true');
+    let html;
+    try {
+        ({ html } = await inlineRequest(cell));
+    } catch {
+        window.location.reload();
+        return;
+    } finally {
+        cell.removeAttribute('aria-busy');
+    }
+    if ('adminInlineToggle' in cell.dataset) {
+        const holder = document.createElement('div');
+        holder.innerHTML = html;
+        const box = holder.querySelector('input[type="checkbox"]');
+        if (box) {
+            box.checked = !box.checked;
+            saveInline(cell, inlineData(holder));
+            return;
+        }
+    }
+    showInline(cell, html, true);
+}
+document.addEventListener('click', (event) => {
+    const cell = event.target.closest('[data-admin-inline]');
+    if (!cell || cell.classList.contains('is-editing') || event.target.closest('a, button')) return;
+    openInline(cell);
+});
+document.addEventListener('keydown', (event) => {
+    const cell = event.target.closest?.('[data-admin-inline]');
+    if (!cell) return;
+    if (!cell.classList.contains('is-editing')) {
+        if (event.key === 'Enter' && event.target === cell) { event.preventDefault(); openInline(cell); }
+        return;
+    }
+    if (event.key === 'Escape') { event.preventDefault(); cancelInline(cell); }
+    // Enter would submit the list's form: save the cell instead (except in a textarea or the autocomplete box).
+    if (event.key === 'Enter' && event.target.matches('input:not(.admin-autocomplete-input), select')) { event.preventDefault(); saveInline(cell); }
+});
+
 // Dashboard: each widget placeholder loads its HTML on its own (in parallel), then draws its chart if it has one.
 document.querySelectorAll('[data-admin-widget]').forEach(async (widget) => {
     try {

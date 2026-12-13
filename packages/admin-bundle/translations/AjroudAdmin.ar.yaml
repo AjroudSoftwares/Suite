@@ -63,6 +63,10 @@ crud:
   image_types: "JPEG أو PNG أو WebP أو GIF أو AVIF، 8 ميغابايت على الأكثر."
   export: "تصدير CSV"
   export_help: "تنزيل أسطر هذه القائمة (مع البحث وعوامل التصفية) كملف CSV"
+  inline:
+    edit: "انقر للتعديل"
+    save: "حفظ"
+    cancel: "إلغاء"
   selected: "تم تحديد %count%"
   select_all: "تحديد كل أسطر هذه الصفحة"
   select_row: "تحديد %item%"

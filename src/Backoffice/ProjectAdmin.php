@@ -20,6 +20,6 @@ final class ProjectAdmin extends Admin
         $fields->text('title')->filterable();
         $fields->richText('description');
         $fields->url('link');
-        $fields->boolean('disabled')->filterable();
+        $fields->boolean('disabled')->filterable()->editableInList();
     }
 }

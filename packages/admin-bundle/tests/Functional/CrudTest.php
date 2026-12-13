@@ -85,7 +85,7 @@ final class CrudTest extends WebTestCase
         $crawler = $this->browser->request('GET', '/admin/article/new');
         $this->assertSelectorTextSame('h1', 'Add article');
         $this->assertSelectorExists('select[name="entity[category]"] option');
-        $this->assertSelectorExists('input[type="datetime-local"][name="entity[publishedAt]"]');
+        $this->assertSelectorNotExists('[name="entity[publishedAt]"]', 'hideOnCreate()');
         $this->assertSelectorTextContains('#entity_summary_help', 'Shown in lists and search results.');
 
         $this->browser->submit($crawler->selectButton('Save')->form(['entity[title]' => '']));
@@ -100,10 +100,51 @@ final class CrudTest extends WebTestCase
         $article = $this->em()->getRepository(Article::class)->findOneBy(['title' => 'Fresh article']);
         $this->assertNotNull($article);
         $this->assertTrue($article->isFeatured());
+        $this->assertNotNull($article->getPublishedAt(), 'set by the admin\'s beforeSave()');
         $this->assertResponseRedirects('/admin/article/' . $article->getId() . '/edit');
         $this->browser->followRedirect();
         $this->assertSelectorTextContains('.admin-toast', 'Fresh article was added.');
         $this->assertSelectorTextSame('h1', 'Edit Fresh article');
+        $this->assertSelectorExists('input[type="datetime-local"][name="entity[publishedAt]"]', 'still on the edit form');
+    }
+
+    public function testInlineEditFromTheList(): void
+    {
+        $article = $this->em()->getRepository(Article::class)->findOneBy(['status' => ArticleStatus::Published]);
+        $this->assertNotNull($article);
+        $id = $article->getId();
+        $featured = $article->isFeatured();
+
+        $this->browser->request('GET', '/admin/article');
+        $this->assertSelectorExists('[data-admin-inline$="/field/featured"][data-admin-inline-toggle]');
+        $this->assertSelectorExists('[data-admin-inline$="/field/status"]');
+        $this->assertSelectorNotExists('[data-admin-inline$="/field/title"]', 'not editableInList()');
+
+        $crawler = $this->browser->request('GET', "/admin/article/$id/field/status");
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorExists('select[name="entity[status]"]');
+        $this->assertSelectorNotExists('[name="entity[title]"]', 'only the edited field');
+        $token = $crawler->filter('[name="entity[_token]"]')->attr('value');
+
+        $this->browser->request('POST', "/admin/article/$id/field/status", ['entity' => ['status' => 'nope', '_token' => $token]]);
+        $this->assertResponseStatusCodeSame(422);
+        $this->assertSelectorExists('select[name="entity[status]"]', 'the form again, with its error');
+
+        $this->browser->request('POST', "/admin/article/$id/field/status", ['entity' => ['status' => 'draft', '_token' => $token]]);
+        $this->assertResponseIsSuccessful();
+        $this->assertStringContainsString('Draft', (string) $this->browser->getResponse()->getContent(), 'the new display of the cell');
+
+        $this->browser->request('POST', "/admin/article/$id/field/featured", ['entity' => ['_token' => $token] + ($featured ? [] : ['featured' => '1'])]);
+        $this->assertResponseIsSuccessful();
+        $this->em()->clear();
+        $saved = $this->em()->find(Article::class, $id);
+        $this->assertSame(ArticleStatus::Draft, $saved?->getStatus());
+        $this->assertSame(!$featured, $saved->isFeatured());
+
+        $this->browser->request('POST', "/admin/article/$id/field/status", ['entity' => ['status' => 'draft']]);
+        $this->assertResponseStatusCodeSame(422, 'no CSRF token');
+        $this->browser->request('GET', "/admin/article/$id/field/title");
+        $this->assertResponseStatusCodeSame(404);
     }
 
     public function testTranslatableFieldsAndRichText(): void

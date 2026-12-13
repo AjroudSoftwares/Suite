@@ -19,6 +19,6 @@ final class ServiceAdmin extends Admin
         $fields->text('title')->filterable();
         $fields->richText('description');
         $fields->list('images')->help('admin.service.images_help');
-        $fields->boolean('disabled')->filterable();
+        $fields->boolean('disabled')->filterable()->editableInList();
     }
 }

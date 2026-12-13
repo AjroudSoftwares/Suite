@@ -15,11 +15,10 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  * switched on (CloudStorage::isEnabled(), MEDIA_STORAGE=azure).
  *
  * - media: public images, keys relative to public/ (`assets/media/projects/x.jpg`, the value stored in the database).
- * - files: the admin file manager (plain file names). Local: storage/files.
+ * - files: the admin file manager (plain file names). Local: LOCAL_FILES_DIR (default storage/files).
  */
 final class Storages
 {
-    public const string LOCAL_FILES_DIR = 'storage/files'; // existing files live there
 
     /** @var array<string, Filesystem> */
     private array $filesystems = [];
@@ -29,6 +28,9 @@ final class Storages
         #[Autowire('%kernel.project_dir%')]
         private readonly string $projectDir,
         private readonly ?CloudStorage $cloud = null,
+        /** Folder of the file manager's files, relative to the project (LOCAL_FILES_DIR). */
+        #[Autowire(env: 'default::LOCAL_FILES_DIR')]
+        private readonly ?string $localFilesDir = null,
     ) {
     }
 
@@ -66,7 +68,7 @@ final class Storages
 
     public function localFiles(): Filesystem
     {
-        return $this->filesystems['local-files'] ??= new Filesystem(new LocalFilesystemAdapter($this->projectDir . '/' . self::LOCAL_FILES_DIR, lazyRootCreation: true));
+        return $this->filesystems['local-files'] ??= new Filesystem(new LocalFilesystemAdapter($this->projectDir . '/' . ($this->localFilesDir ?: 'storage/files'), lazyRootCreation: true));
     }
 
     private function cloud(): CloudStorage

@@ -31,8 +31,13 @@ final readonly class CrudFormFactory
     ) {
     }
 
-    /** @return FormInterface<object> */
-    public function create(AdminResource $resource, object $entity): FormInterface
+    /**
+     * The create ($creating) or edit form; with $only, the edit form of that one field (inline editing on the list:
+     * a translatable field then edits its default-locale value only).
+     *
+     * @return FormInterface<object>
+     */
+    public function create(AdminResource $resource, object $entity, bool $creating = false, ?string $only = null): FormInterface
     {
         $builder = $this->forms->createNamedBuilder('entity', FormType::class, $entity, [
             'data_class' => $resource->metadata->entity,
@@ -40,7 +45,7 @@ final readonly class CrudFormFactory
         ]);
         foreach ($resource->fieldsOn(Page::Form) as $field) {
             $type = $field->getFormType();
-            if ($type === null) {
+            if ($type === null || !$field->isOnForm($creating) || ($only !== null && $field->name !== $only)) {
                 continue;
             }
             $type = $field->type === FieldType::Choice && \is_string($field->getChoices()) ? EnumType::class : $type;
@@ -51,7 +56,7 @@ final readonly class CrudFormFactory
             }
             if ($field->type === FieldType::Image) {
                 $this->uploads->add($builder, $field, $options, $entity);
-            } elseif ($field->isTranslatable()) {
+            } elseif ($field->isTranslatable() && $only === null) {
                 // The default-locale input is the entity's own column; the other locales are extra inputs.
                 $options['attr'] = $this->translations->attributes($this->translations->defaultLocale(), $options);
                 $builder->add($field->name, $type, $options);

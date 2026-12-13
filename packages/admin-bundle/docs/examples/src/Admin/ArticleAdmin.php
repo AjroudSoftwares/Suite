@@ -24,10 +24,12 @@ final class ArticleAdmin extends Admin
         $fields->text('title')->filterable();
         $fields->relation('category')->filterable()->autocomplete();
         $fields->image('cover');
-        $fields->choice('status', ArticleStatus::class)->filterable();
-        $fields->boolean('featured')->filterable();
+        // Changed from the list without opening the form: a select for the status, a toggle for "featured".
+        $fields->choice('status', ArticleStatus::class)->filterable()->editableInList();
+        $fields->boolean('featured')->filterable()->editableInList();
         $fields->money('price', currency: 'EUR')->hideOnIndex();
-        $fields->dateTime('publishedAt')->label('Published on')->filterable();
+        // Not on the create form: beforeSave() below sets it when the article is published.
+        $fields->dateTime('publishedAt')->label('Published on')->filterable()->hideOnCreate();
         $fields->textarea('summary')->help('Shown in lists and search results.');
         // Translatable fields (#[Gedmo\Translatable] on the entity) get language tabs without any option.
         $fields->richText('content');
@@ -36,6 +38,14 @@ final class ArticleAdmin extends Admin
     public function configure(AdminConfig $config): void
     {
         $config->defaultSort('publishedAt', 'DESC')->perPage(20);
+    }
+
+    // Runs before the create or edit form saves the article.
+    public function beforeSave(object $entity, bool $creating): void
+    {
+        if ($entity instanceof Article && $entity->getStatus() === ArticleStatus::Published && $entity->getPublishedAt() === null) {
+            $entity->setPublishedAt(new \DateTimeImmutable());
+        }
     }
 
     // A button on each row and on the detail page.

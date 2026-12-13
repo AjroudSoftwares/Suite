@@ -22,7 +22,7 @@ final class StickyFlashAdmin extends Admin
         $fields->text('header')->filterable();
         $fields->choice('label', Colors::choices());
         $fields->richText('content');
-        $fields->boolean('disabled')->filterable();
+        $fields->boolean('disabled')->filterable()->editableInList();
         $fields->children('buttons');
     }
 }

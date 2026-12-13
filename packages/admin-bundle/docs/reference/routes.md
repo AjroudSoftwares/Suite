@@ -17,6 +17,7 @@ Paths are relative to the prefix of the `ajroud_admin` route import (for example
 | `ajroud_admin_widget` | `/widget/{name}` | GET |
 | `ajroud_admin_{name}_action` | `/{name}/action/{action}` | GET, POST |
 | `ajroud_admin_{name}_export` | `/{name}/export` | GET |
+| `ajroud_admin_{name}_field` | `/{name}/{id}/field/{field}` | GET, POST |
 | `ajroud_admin_{name}_index` | `/{name}` | GET |
 | `ajroud_admin_{name}_new` | `/{name}/new` | GET, POST |
 | `ajroud_admin_{name}_autocomplete` | `/{name}/autocomplete` | GET |

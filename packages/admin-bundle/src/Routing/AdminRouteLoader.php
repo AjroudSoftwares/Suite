@@ -8,6 +8,7 @@ use AjroudSoftwares\AdminBundle\Config\Action;
 use AjroudSoftwares\AdminBundle\Controller\ActionController;
 use AjroudSoftwares\AdminBundle\Controller\CrudController;
 use AjroudSoftwares\AdminBundle\Controller\DashboardController;
+use AjroudSoftwares\AdminBundle\Controller\InlineEditController;
 use AjroudSoftwares\AdminBundle\Resource\ResourceMetadata;
 use AjroudSoftwares\AdminBundle\Resource\ResourceRegistry;
 use Symfony\Component\Config\Loader\Loader;
@@ -77,6 +78,13 @@ final class AdminRouteLoader extends Loader
             $base . '/export',
             ['_controller' => ActionController::class . '::export', '_admin' => $metadata->name],
             methods: ['GET'],
+        ));
+        // Inline editing of one field from the list (Field::editableInList()).
+        $routes->add($metadata->routePrefix() . 'field', new Route(
+            $base . '/{id}/field/{field}',
+            ['_controller' => InlineEditController::class, '_admin' => $metadata->name],
+            requirements: ['id' => '[^/]+', 'field' => '[A-Za-z0-9_]+'],
+            methods: ['GET', 'POST'],
         ));
         foreach ($definitions as [$action, $path, $methods]) {
             $routes->add($metadata->routeName($action), new Route(

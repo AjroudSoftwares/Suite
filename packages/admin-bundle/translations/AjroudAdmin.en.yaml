@@ -63,6 +63,10 @@ crud:
   image_types: "JPEG, PNG, WebP, GIF or AVIF, 8 MB at most."
   export: "Export CSV"
   export_help: "Download the rows of this list (search and filters applied) as a CSV file"
+  inline:
+    edit: "Click to change"
+    save: "Save"
+    cancel: "Cancel"
   selected: "%count% selected"
   select_all: "Select every row of this page"
   select_row: "Select %item%"
