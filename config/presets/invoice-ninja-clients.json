@@ -1,0 +1,47 @@
+{
+  "admin": "client",
+  "kind": "import",
+  "name": "Invoice Ninja: clients",
+  "description": "Invoice Ninja Settings → Import | Export → Clients (CSV)",
+  "settings": {
+    "fields": {
+      "username": {
+        "column": [
+          "client.name",
+          "Client Name",
+          "Name",
+          "Client"
+        ]
+      },
+      "email": {
+        "column": [
+          "contact.email",
+          "client.email",
+          "Contact Email",
+          "Email"
+        ],
+        "rules": "trim | lower"
+      },
+      "address": {
+        "column": [
+          "client.address1",
+          "Address 1",
+          "Street",
+          "Address"
+        ],
+        "rules": "append:client.city=>\\n | append:City=>\\n | append:client.postal_code=>\\s | append:Postal Code=>\\s"
+      },
+      "description": {
+        "column": [
+          "client.public_notes",
+          "Public Notes",
+          "Notes"
+        ]
+      }
+    },
+    "mode": "upsert",
+    "keys": [
+      "email"
+    ]
+  }
+}

@@ -21,6 +21,7 @@
                 {% endif %}
 
                 <h1 class="h3 mb-3 font-weight-normal">{{ 'login.please_sign_in'|trans|e }}</h1>
+                {% if suite_demo %}<div class="alert alert-info">{{ 'demo.login'|trans({'%login%': 'demo', '%password%': 'demo'}) }}</div>{% endif %}
                 <label for="username">{{ 'login.username'|trans|e }}</label>
                 <input type="text" value="{{ last_username }}" name="_username" id="username" class="form-control mb-3"
                        autocomplete="username" required autofocus>

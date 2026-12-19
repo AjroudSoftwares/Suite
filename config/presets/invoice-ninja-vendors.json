@@ -1,0 +1,58 @@
+{
+  "admin": "supplier",
+  "kind": "import",
+  "name": "Invoice Ninja: vendors → suppliers",
+  "description": "Invoice Ninja export of vendors (CSV)",
+  "settings": {
+    "fields": {
+      "name": {
+        "column": [
+          "vendor.name",
+          "Vendor Name",
+          "Name",
+          "Vendor"
+        ]
+      },
+      "email": {
+        "column": [
+          "vendor_contact.email",
+          "contact.email",
+          "Contact Email",
+          "Email"
+        ],
+        "rules": "trim | lower"
+      },
+      "phone": {
+        "column": [
+          "vendor.phone",
+          "Phone"
+        ]
+      },
+      "taxId": {
+        "column": [
+          "vendor.vat_number",
+          "VAT Number"
+        ]
+      },
+      "website": {
+        "column": [
+          "vendor.website",
+          "Website"
+        ]
+      },
+      "address": {
+        "column": [
+          "vendor.address1",
+          "Address 1",
+          "Street",
+          "Address"
+        ],
+        "rules": "append:vendor.city=>\\n | append:City=>\\n | append:vendor.postal_code=>\\s | append:Postal Code=>\\s"
+      }
+    },
+    "mode": "upsert",
+    "keys": [
+      "name"
+    ]
+  }
+}

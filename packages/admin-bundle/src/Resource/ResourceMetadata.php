@@ -30,6 +30,8 @@ final readonly class ResourceMetadata
         public array $actions = [],
         /** @var list<string> service ids of its extensions (#[AsAdminExtension]), in the order they run */
         public array $extensions = [],
+        /** Whether it has a menu entry (#[AsAdmin(menu: false)]: reached from another admin only) */
+        public bool $menu = true,
     ) {
     }
 
@@ -62,7 +64,7 @@ final readonly class ResourceMetadata
     }
 
     /**
-     * @param array{name: string, entity: class-string, label: string, singular: string, icon: ?string, group: ?string, role: ?string, order: int, serviceId: string, extensions?: list<string>, actions: list<array{name: string, method: string, scope: string, label: string, icon: ?string, confirm: bool, role: ?string, style: string, extension?: ?string}>} $data
+     * @param array{name: string, entity: class-string, label: string, singular: string, icon: ?string, group: ?string, role: ?string, order: int, menu?: bool, serviceId: string, extensions?: list<string>, actions: list<array{name: string, method: string, scope: string, label: string, icon: ?string, confirm: bool, role: ?string, style: string, extension?: ?string}>} $data
      */
     public static function fromArray(array $data): self
     {
@@ -78,6 +80,7 @@ final readonly class ResourceMetadata
             $data['serviceId'],
             array_map(ActionMetadata::fromArray(...), $data['actions']),
             $data['extensions'] ?? [],
+            $data['menu'] ?? true,
         );
     }
 }

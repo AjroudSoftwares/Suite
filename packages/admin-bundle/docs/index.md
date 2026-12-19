@@ -23,7 +23,9 @@ Admin generator for Symfony 8: Bootstrap 5.3, dark mode, right-to-left, multilin
 - [Build the dashboard](how-to/build-the-dashboard.md): Fill the admin home page with stat cards (with trend), Chart.js charts, latest-record tables and links, each loading on its own.
 - [Create an admin](how-to/create-an-admin.md): Give an entity list, create, edit, detail and delete pages with one class, from zero configuration to custom fields, sorting and scope.
 - [Customize the theme](how-to/customize-theme.md): Set the brand color in config, then adjust spacing, fonts and dark-mode colors with --admin-* CSS variables, without a build.
+- [Export with profiles](how-to/export-profiles.md): Let users choose export columns (related fields too), format, encoding and period, save them as profiles, and run them from the list or a command.
 - [Extend an admin](how-to/extend-an-admin.md): Add fields, settings and action buttons to an admin you don't own (another bundle's, or the app's from an optional bundle) with
+- [Import CSV files](how-to/import-csv.md): Let users create or update records from a CSV or Excel file with importable(), per-field rules, saved profiles and ready-made presets, a dry run, rejected lines to download and undo.
 - [Migrate from Sonata Admin](how-to/migrate-from-sonata.md): Replace SonataAdminBundle screen by screen - concept map, admin class translation, pages, dashboard blocks, routes, removal steps and deploy pitfalls.
 - [Override templates](how-to/override-templates.md): Change any part of the admin (layout, one page of one admin, how one field is displayed) by overriding one Twig block or one small template.
 - [Translate fields](how-to/translate-fields.md): Edit translatable fields (Gedmo Translatable) as language tabs, choose the content languages, and use the rich-text editor.

@@ -50,13 +50,18 @@ final readonly class ListQuery
     /**
      * Every record of the list as the request filters and sorts it, without paging (CSV export).
      *
-     * @param int<1, max> $limit
+     * @param int<1, max>                                      $limit
+     * @param ?\Closure(\Doctrine\ORM\QueryBuilder, string): void $refine adds conditions (the root alias is passed)
      *
      * @return list<object>
      */
-    public function all(AdminResource $resource, Request $request, int $limit): array
+    public function all(AdminResource $resource, Request $request, int $limit, ?\Closure $refine = null): array
     {
-        $records = $this->filtered($resource, $request)[0]->setMaxResults($limit)->getQuery()->getResult();
+        $query = $this->filtered($resource, $request)[0];
+        if ($refine !== null) {
+            $refine($query, self::ALIAS);
+        }
+        $records = $query->setMaxResults($limit)->getQuery()->getResult();
 
         return \is_array($records) ? array_values(array_filter($records, \is_object(...))) : [];
     }

@@ -1,0 +1,48 @@
+---
+title: Modules and licence
+nav_order: 7
+description: Ajroud Suite editions, Enterprise modules, how the licence works and how to install a module with Composer or Docker.
+---
+
+# Modules and licence
+
+The Community edition is the whole app, free and MIT: website, back office, CRM, billing, purchases, stock, export, CSV import, data API (read). Enterprise features are separate modules, sold with a yearly licence.
+
+| Module | What it adds |
+|---|---|
+| `mcp` | Data API writes, the MCP server and the Claude connector (OAuth, permissions per resource), review of AI changes, AI prompts, anomaly checks |
+| `portal` | Client space: clients log in and see their quotes and invoices; *Invite* on the client admin |
+| `billing-pro` | Online quote acceptance from the emailed link or the client space |
+| `cloud` | Uploads in Azure Blob storage, off-site database backups |
+
+The licence includes 24/7 support and a few days of custom development each year. Prices are on the [product page](https://ajroudsoftwares.tn/en/suite).
+
+## Install a module
+
+The modules are Composer packages in our repository. **Your licence is the login**:
+
+- user name: the licence id, shown in Paramètres → Licence;
+- password: the licence key.
+
+The repository lists only the modules your licence covers.
+
+```bash
+composer config repositories.ajroud-suite composer https://ajroudsoftwares.tn/composer
+composer config http-basic.ajroudsoftwares.tn <licence id> "$SUITE_LICENCE"
+composer require ajroud-suite/mcp          # or portal, billing-pro, cloud
+php bin/console app:migrate                # or Paramètres → Migrations
+```
+
+`auth.json` (where Composer keeps the login) is ignored by git: never commit it. A module requires a core at least as recent as itself. If Composer refuses, upgrade the suite first.
+
+With Docker, build your own image with the same login:
+
+```bash
+COMPOSER_AUTH='{"http-basic":{"ajroudsoftwares.tn":{"username":"<licence id>","password":"<licence key>"}}}' docker compose build
+```
+
+## The licence
+
+- Set it with `SUITE_LICENCE`, or paste it in Paramètres → Licence. It is checked offline (signed key).
+- Once a day, the admin asks our server for the latest release and whether the licence is still valid. It sends the version, the licence key, the site address and the installed modules. `SUITE_LICENCE_CHECK=0` turns this off.
+- A missing, expired or revoked licence **never blocks a feature**. The admin shows a warning, and the Composer repository stops serving updates.

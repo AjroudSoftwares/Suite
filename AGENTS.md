@@ -1,13 +1,14 @@
 # AGENTS.md — Ajroud Suite
 
 Instructions for AI agents (Claude Code, Codex, Cursor…) installing, running, configuring or extending an Ajroud Suite install.
-Ajroud Suite is a company website + back office in one Symfony app: public site in French, English and Arabic (services, articles, projects, contact form), admin at `/admin` (requests, meetings, prospects, clients, quotes, invoices, news feeds, files, settings), a data API for agents.
+Ajroud Suite is a company website + back office in one Symfony app: public site in French, English and Arabic (services, articles, projects, contact form), admin at `/admin` (requests, meetings, prospects, clients, deals, tasks, time, quotes, invoices, credit notes, payments, suppliers, expenses, products and stock, news feeds, files, settings), a data API for agents, export of everything and CSV import.
+Documentation for people: https://docs.ajroudsoftwares.tn (source in `docs/site/`).
 Map of the docs for machines: [llms.txt](llms.txt). Ready-made Claude Code skills (install, content, upgrade, health): [docs/agents/skills/](docs/agents/skills/README.md). Project-specific rules of this repository's own site: [CLAUDE.md](CLAUDE.md).
 
 ## Editions
 
 - **Community** (MIT, this repository): everything in `src/`, `templates/`, `packages/admin-bundle`.
-- **Enterprise** (licence key; modules installed with Composer from our repository, the licence is the login: [modules/README.md](modules/README.md#install-an-enterprise-module)): client space (`portal`), online quote acceptance (`billing-pro`), Azure Blob storage and off-site backups (`cloud`), MCP server for AI agents (`mcp`).
+- **Enterprise** (licence key; modules installed with Composer from our repository, the licence is the login: [modules/README.md](modules/README.md#install-an-enterprise-module)): client space (`portal`), online quote acceptance (`billing-pro`), Azure Blob storage and off-site backups (`cloud`), MCP server, Claude connector with review of AI changes, AI prompts and anomaly checks (`mcp`).
 - A module without a valid licence keeps working; the admin shows a warning (Paramètres → Licence). Never try to bypass or remove the check: ask the user for a key.
 
 ## Install

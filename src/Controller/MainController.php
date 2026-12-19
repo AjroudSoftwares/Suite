@@ -84,7 +84,9 @@ class MainController extends AbstractController
     ): Response
     {
         $service = $this->services->findOneBy(['id' => $request->query->getInt('service'), 'disabled' => false]);
-        $form = $this->createForm(ContactType::class, $service ? (new Contact())->setSubject(ServicePages::plainText($service->getTitle())) : null);
+        // ?service=<id> or ?subject=<text> (links from other pages, e.g. a module's offers) fill in the subject.
+        $subject = $service ? ServicePages::plainText($service->getTitle()) : mb_substr(trim(strip_tags($request->query->getString('subject'))), 0, 120);
+        $form = $this->createForm(ContactType::class, $subject !== '' ? (new Contact())->setSubject($subject) : null);
         $notice = $this->handleForm($form, $request, $handler, $turnstile);
         if ($notice && $notice[0] === 'success') {
             $form = $this->createForm(ContactType::class); // empty form

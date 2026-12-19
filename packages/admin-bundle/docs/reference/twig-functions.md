@@ -149,6 +149,14 @@ Available in every template of the app. A test fails if a function exists withou
 
 `admin_export_path(resource, query = {}): string`. URL of the CSV export of the list, with the given search, filters and sort (`list.query`).
 
+### admin_export_profiles
+
+`admin_export_profiles(resource): list<string>`. Names of the saved export profiles of an admin (the list's Export menu).
+
+### admin_custom_export_path
+
+`admin_custom_export_path(resource, query = {}, profile = null, download = false, format = null): string`. URL of the export page (columns, format, period, profiles) carrying the list's search, filters and sort; with a profile, the page opens with it, with a format (`csv`, `xlsx`, `json`) the page starts in that format, and with `download` the file is downloaded at once (`format: 'xlsx', download: true` gives the list's columns as an Excel file).
+
 ### admin_inline_path
 
 `admin_inline_path(resource, entity, field): string`. URL of the one-field form that edits a field from the list (fields with `editableInList()`): GET answers the form as an HTML fragment, POST saves it and answers the cell's new display, or 422 with the form and its errors.

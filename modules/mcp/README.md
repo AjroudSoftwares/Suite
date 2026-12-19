@@ -15,10 +15,54 @@ Authentication: `Authorization: Bearer <CONTENT_API_TOKEN>`. Set the env vars `C
 | `list_items` {resource, limit, offset} | `GET /api/content/{resource}` | no |
 | `get_item` {resource, id} | `GET /api/content/{resource}/{id}` | no |
 | `create_item` {resource, data} | `POST /api/content/{resource}` | yes |
+| `create_items` {resource, items} | `POST /api/content/{resource}` per item (up to 50; each validated and saved on its own, results per item) | yes |
 | `update_item` {resource, id, data} | `PATCH /api/content/{resource}/{id}` | yes |
+| `find_anomalies` {checks} | `GET /api/content/_anomalies?checks=…` (module route, same firewall) | no |
+| `describe_import` {admin} | `GET /api/content/_import/{admin}` (module route): importable fields with labels, types and key fields, lines, modes, rules, profiles and presets | no |
+| `check_import` {admin, header, rows, settings or profile} | `POST /api/content/_import/{admin}/check`: dry run of the admin import (rolled back), counts and problems per line; settings guessed from the header when none | no |
+| `build_import_profile` {admin, name, settings} | `PUT /api/content/_import/{admin}/profiles/{name}`: saves an import profile a person runs on the import page | profile only |
+| `run_import` {admin, header, rows, settings or profile, file} | `POST /api/content/_import/{admin}/run`: up to 2,000 rows through the admin's forms, recorded in the import history (undo) | yes |
 | `site_health` | `GET /health` | no |
 
+The import tools (`Controller/ImportApiController.php`) reach an admin only if the agent may read (describe, check) or change (profile, run) the data API resource of the same entity. An agent's `run_import` creates new records only (mode create or skip): each one is sent to the review queue (`ContentWrittenEvent`), so rejecting it deletes it; changes to existing records stay with `update_item`, reviewed field by field.
+
 Nothing can be deleted (hide with `disabled`, unpublish with `publishedAt: null`). The server's instructions tell the agent to show a change before writing it.
+
+`find_anomalies` runs deterministic checks (`Anomalies::CHECKS`), so the agent explains findings but never invents them: duplicate invoices (same client and amount within 31 days), duplicate expenses (same supplier and reference, or amount within 7 days), amounts over 3 times a client's or supplier's median, overdue invoices and expenses, gaps in invoice numbers, quotes or invoices without amount or client, VAT rates other than 0/7/13/19 %, inconsistent dates, expenses without receipt, payments above an invoice's total, products below their stock alert, open deals past their closing date, overdue tasks, AI changes awaiting review for over 7 days. An agent gets only the checks over resources it may read (the others are listed as `skipped`). Each finding has a severity and the record's admin URL.
+
+## Operations tools (off by default)
+
+To automate an install (deploy follow-ups, maintenance), `SUITE_MCP_OPS=1` adds four tools. They are listed only for `CONTENT_API_TOKEN`: AI apps connected with OAuth never see them, and a public demo (`SUITE_DEMO=1`) never has them.
+
+| Tool | Does |
+|---|---|
+| `ops_migrations` | pending migrations, and the ones always skipped (`MigrateCommand::SKIP`) |
+| `ops_migrate` {dryRun} | `app:migrate`: backup, then the pending migrations one at a time, as the web server's user |
+| `ops_commands` | the console commands it may run, with their description |
+| `ops_run` {command, arguments} | one allowed `bin/console` command in its own PHP process: no shell, 200 s at most, exit code and the last 20,000 characters of output |
+
+`SUITE_MCP_OPS_COMMANDS` sets the allow-list (comma-separated patterns, `*` as a wildcard; empty = `McpOps::DEFAULT_COMMANDS`: `app:*`, `suite:*`, cache, messenger stats and failed messages, `about`, `debug:router`, `lint:*`). Some commands are refused whatever the list says (`McpOps::DENIED`): they bypass `app:migrate`, change the schema, run raw SQL, read secrets or reset data. Arbitrary PHP code or shell commands are not supported. Each call is logged (`MCP ops: …`, with the token's admin). Examples: `app:migrate --dry-run`, `app:exchange:export invoice Accountant --output=-` (a saved export profile, printed), `app:export var/suite-export.zip`, `cache:pool:clear cache.app`.
+
+## Prompts
+
+Ready-made jobs (`McpPrompts`, MCP `prompts/list` / `prompts/get`): Claude shows them in the connector's menu. Each one is a brief that works through the tools, so its writes await review like any other.
+
+| Prompt | Arguments | What Claude does |
+|---|---|---|
+| `scan_expense` | – | reads attached receipts or supplier invoices (photo, screenshot, PDF), finds or creates the supplier, checks duplicates, creates expenses |
+| `record_payments` | – | reads a bank statement (screenshot, PDF, CSV), matches incoming transfers to open invoices, records payments |
+| `pipeline_review` | – | open deals by stage, weighted forecast, stuck deals, next steps as tasks |
+| `plan_follow_ups` | context | turns a meeting note, an email or the overdue items into tasks |
+| `scan_to_document` | kind | turns a purchase order, brief, email or photo of notes into a quote or invoice with lines |
+| `draft_quote` | brief, client | prices a quote from our services and similar past quotes |
+| `edit_document` | document, change | applies a change to a quote or invoice and its lines (before → after in the review) |
+| `find_anomalies` | focus | runs the checks, verifies each record, proposes fixes |
+| `month_review` | month | invoiced, paid, unpaid, expenses by category, margin, quotes won, actions (read-only) |
+| `follow_up_unpaid` | – | reminder emails per overdue invoice, in the client's language (drafts only) |
+| `import_data` | resource | maps a CSV or Excel sheet with `describe_import`, dry-runs it with `check_import`, imports with `run_import` after your OK, offers to save the mapping as a profile |
+| `qualify_leads` | – | ranks new contact and meeting requests, proposes prospects, drafts replies |
+| `vat_summary` | period | VAT collected minus VAT paid, by rate, for the accountant (read-only) |
+| `translate_content` | resource | fills missing fr/en/ar texts of services, articles, projects |
 
 ## Connect an AI app with OAuth (Claude connectors)
 
@@ -40,6 +84,18 @@ How it works, for reviewers:
 | Revocation | `POST /oauth/revoke` (RFC 7009), or *Revoke* in the admin | |
 
 The core only knows the interface `App\Api\AgentAccess` (`AgentTokens` implements it): `ContentApiAuthenticator` accepts the agents' tokens besides `CONTENT_API_TOKEN` and `ContentApiController` checks the permissions, so the REST API and the MCP tools apply the same limits. `CONTENT_API_TOKEN` itself is not limited by the permissions (scripts, the owner's Claude Code). Tables `mcp_client`, `mcp_grant`, `mcp_permission`: migration `Version20261213120000` (Paramètres → Migrations); before it runs, agents simply cannot connect.
+
+## AI changes are reviewed
+
+What an agent connected with OAuth creates or changes is saved at once but awaits an admin (`AgentReviews`, table `mcp_review`):
+
+- The API answer carries a `note` telling the agent so. Successive edits of a record by agents make one review (first value before, last value after).
+- Lists and detail pages of quotes, invoices, lines, prospects, clients, services, articles and projects show an *AI · to review* badge (`ReviewExtension`); the detail page shows the changed fields (before → after) with *Approve* and *Reject*. A quote or invoice also shows the changes of its lines.
+- Paramètres → AI agents lists every pending change (the queue), with the same buttons.
+- A quote or invoice with pending changes (its own or its lines') cannot be sent (`DocumentSendingEvent`).
+- *Reject* undoes the change: an edit gets its previous values back (through the data API, so validation and the write log apply), a creation is deleted.
+
+The core only dispatches `App\Event\ContentWrittenEvent` after each data API write. Writes with `CONTENT_API_TOKEN` (your own scripts) are not reviewed. Migration `Version20261218140000` creates the table; until it runs, agents can only read.
 
 ## Connect a client with the token
 

@@ -1,6 +1,6 @@
 {#-
     List page of an admin. Receives `resource` and `list` (items, total, page, sort, search, filters).
-    @block list_toolbar: Search box, filter panel and export button above the table.
+    @block list_toolbar: Search box, filter panel, import and export buttons above the table.
     @block list_batch: The "selected rows" bar (batch actions), shown when rows are selected.
     @block list_table: The table, or the empty state when there are no rows.
     @block list_row_actions: Buttons at the end of each row (custom actions, view, edit, delete). Receives `entity`.
@@ -38,8 +38,22 @@
                     {% if resource.filterFields is not empty %}
                         {{ include(admin_template('crud/_filters.html.twig', resource.name)) }}
                     {% endif %}
+                    {% if resource.config.isImportable() and admin_can(resource, 'new') %}
+                        <a class="btn btn-outline-secondary" href="{{ path(resource.metadata.routePrefix ~ 'import') }}" title="{{ 'crud.import.button_help'|trans }}">{{ admin_icon('bi:upload') }}<span>{{ 'crud.import.button'|trans }}</span></a>
+                    {% endif %}
                     {% if list.total > 0 %}
-                        <a class="btn btn-outline-secondary" href="{{ admin_export_path(resource, list.query) }}" title="{{ 'crud.export_help'|trans }}">{{ admin_icon('bi:download') }}<span>{{ 'crud.export'|trans }}</span></a>
+                        <details class="dropdown admin-dropdown" data-admin-dropdown>
+                            <summary class="btn btn-outline-secondary" title="{{ 'crud.export_help'|trans }}">{{ admin_icon('bi:download') }}<span>{{ 'crud.export'|trans }}</span></summary>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li><a class="dropdown-item" href="{{ admin_export_path(resource, list.query) }}">{{ 'crud.export_page.quick'|trans }}</a></li>
+                                <li><a class="dropdown-item" href="{{ admin_custom_export_path(resource, list.query, null, true, 'xlsx') }}">{{ 'crud.export_page.quick_xlsx'|trans }}</a></li>
+                                {% for profile in admin_export_profiles(resource) %}
+                                    <li><a class="dropdown-item" href="{{ admin_custom_export_path(resource, list.query, profile, true) }}">{{ profile }}</a></li>
+                                {% endfor %}
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item" href="{{ admin_custom_export_path(resource, list.query) }}">{{ 'crud.export_page.customize'|trans }}</a></li>
+                            </ul>
+                        </details>
                     {% endif %}
                 </div>
             </div>

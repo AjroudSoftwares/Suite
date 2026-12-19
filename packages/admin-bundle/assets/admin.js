@@ -589,3 +589,13 @@ function initCharts(scope) {
         });
     });
 }
+
+// A page following a running job (data-admin-reload="seconds") reloads itself, unless a file is being chosen.
+const reload = document.querySelector('[data-admin-reload]');
+if (reload) {
+    setTimeout(() => {
+        if (![...document.querySelectorAll('input[type=file]')].some((input) => input.files?.length)) {
+            window.location.reload();
+        }
+    }, 1000 * (Number(reload.dataset.adminReload) || 5));
+}

@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Controller;
 
+use App\Event\SitemapEvent;
 use App\Repository\ArticleRepository;
 use App\Repository\ServiceRepository;
 use App\Service\ArticlePages;
 use App\Service\ServicePages;
+use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -24,7 +26,7 @@ class BotController extends AbstractController
     private const DEFAULT_LOCALE = 'fr';
 
     #[Route('/sitemap.xml', name: 'sitemap_xml', defaults: ['_format' => 'xml'])]
-    public function index(ServicePages $pages, ServiceRepository $services, ArticlePages $articlePages, ArticleRepository $articles): Response
+    public function index(ServicePages $pages, ServiceRepository $services, ArticlePages $articlePages, ArticleRepository $articles, EventDispatcherInterface $dispatcher): Response
     {
         $urls = [];
         foreach (self::PAGES as $route) {
@@ -49,6 +51,13 @@ class BotController extends AbstractController
 
         foreach ($articles->findPublished() as $article) {
             $alternates = $articlePages->alternates($article);
+            foreach ($alternates as $loc) {
+                $urls[] = ['loc' => $loc, 'alternates' => $alternates];
+            }
+        }
+
+        // Modules' public pages (SitemapEvent).
+        foreach ($dispatcher->dispatch(new SitemapEvent())->pages() as $alternates) {
             foreach ($alternates as $loc) {
                 $urls[] = ['loc' => $loc, 'alternates' => $alternates];
             }

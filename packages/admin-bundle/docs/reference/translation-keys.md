@@ -31,6 +31,128 @@ Domain `AjroudAdmin`. Shipped languages: `ar`, `en`, `fr`. Override a message by
 | `dashboard.vs_previous` | vs previous period |
 | `dashboard.no_data` | No data yet. |
 | `dashboard.error` | This widget could not be loaded. |
+| `crud.import.button` | Import |
+| `crud.import.button_help` | Create or update records from a CSV or Excel file |
+| `crud.import.title` | Import %resource% |
+| `crud.import.help` | A CSV or Excel (.xlsx, first sheet) file, one record per line, column names on the first line. Up to %max% lines. You choose where each field comes from, how values are transformed, and whether lines create or update records; every line is checked before anything is saved. |
+| `crud.import.file` | CSV or Excel file |
+| `crud.import.upload` | Read the file |
+| `crud.import.template` | Empty CSV template |
+| `crud.import.template_xlsx` | Empty Excel template |
+| `crud.import.unreadable` | The file could not be read: it must be a CSV or Excel file with column names on the first line and at least one record, under 2 MB. |
+| `crud.import.expired` | The file is no longer available: upload it again. |
+| `crud.import.mapping` | Where each field comes from (%rows% lines) |
+| `crud.import.column` | Column |
+| `crud.import.field` | Field |
+| `crud.import.sample` | Examples |
+| `crud.import.ignore` | — ignore — |
+| `crud.import.check` | Check every line |
+| `crud.import.run` | Import %valid% valid lines |
+| `crud.import.checked` | %valid% lines can be imported, %invalid% have problems (they will be skipped). |
+| `crud.import.done` | %created% records created, %updated% updated, %skipped% lines skipped. |
+| `crud.import.too_many` | Only the first %max% lines are read. |
+| `crud.import.errors` | Lines with problems |
+| `crud.import.line` | Line |
+| `crud.import.problem` | Problem |
+| `crud.import.rules` | Value or rules |
+| `crud.import.fixed` | — fixed value — |
+| `crud.import.rules_help` | Transformation rules |
+| `crud.import.rules_intro` | Steps applied in order, separated by \|, for example trim \| map:Oui=>1;Non=>0. With a fixed value, type the value itself. Available: |
+| `crud.import.unused` | Columns not used: |
+| `crud.import.mode` | Lines |
+| `crud.import.modes.create` | create new records |
+| `crud.import.modes.upsert` | update existing records, create the others |
+| `crud.import.modes.update` | update existing records only |
+| `crud.import.modes.skip` | create new records, skip existing ones |
+| `crud.import.keys` | Existing records are found by |
+| `crud.import.create_missing` | Create missing related records (a supplier, a client…) |
+| `crud.import.checked_detail` | To create: %created%, to update: %updated%, skipped: %skipped%. |
+| `crud.import.rejected` | Download these lines |
+| `crud.import.not_found` | No existing record matches this line. |
+| `crud.import.missing_key` | %field%: empty, so the existing record cannot be found |
+| `crud.import.keys_required` | Choose the fields that find existing records, or create new records only. |
+| `crud.import.stopped` | The database refused this line, the import stopped here: %error% |
+| `crud.import.lines` | Each document has lines |
+| `crud.import.lines_none` | — no: one record per line of the file — |
+| `crud.import.lines_of` | Yes: %field%, one per line of the file |
+| `crud.import.lines_group` | Lines of the same document share |
+| `crud.import.lines_group_none` | — nothing: one document per line — |
+| `crud.import.lines_help` | Lines with the same value in this column, or an empty one after the first line of a document, belong to that document. Its fields come from its first line. Lines are added to new documents; an existing document keeps its lines. |
+| `crud.import.lines_mapping` | Where each field of %field% comes from |
+| `crud.import.lines_count` | %lines% lines. |
+| `crud.import.document_rejected` | Its document (line %line%) was rejected. |
+| `crud.import.profile` | Profile |
+| `crud.import.profile_apply` | Apply a saved profile |
+| `crud.import.profile_guess` | — guess from the column names — |
+| `crud.import.profile_load` | Load |
+| `crud.import.profile_delete` | Delete this profile |
+| `crud.import.profile_name` | Save these settings as |
+| `crud.import.profile_save` | Save |
+| `crud.import.profile_json` | Download as JSON |
+| `crud.import.profile_file` | Profile file (JSON) |
+| `crud.import.profile_upload` | Use this profile file |
+| `crud.import.profile_saved` | Profile "%name%" saved. |
+| `crud.import.profile_deleted` | Profile "%name%" deleted. |
+| `crud.import.profile_restored` | Preset "%name%" restored. |
+| `crud.import.presets` | Ready-made |
+| `crud.import.profile_name_required` | Give the profile a name. |
+| `crud.import.profile_unreadable` | This file is not an import profile (JSON with "settings"). |
+| `crud.import.missing_columns` | Columns this profile expects but the file lacks: %columns%. These fields are ignored. |
+| `crud.import.update_denied` | You may not edit these records, so lines can only create new ones. |
+| `crud.import.history` | Recent imports |
+| `crud.import.when` | When |
+| `crud.import.result` | Result |
+| `crud.import.undo` | Undo |
+| `crud.import.undone_at` | Undone on %date% |
+| `crud.import.background` | The import of %total% lines runs in the background: follow it below, you can leave this page. |
+| `crud.import.background_title` | Background imports |
+| `crud.import.background_running` | Running |
+| `crud.import.background_done` | Finished |
+| `crud.import.background_failed` | Stopped |
+| `crud.import.background_progress` | %done% of %total% lines |
+| `crud.import.check_partial` | The check covers the first %max% lines; the import runs in the background on all of them. |
+| `crud.import.undone` | Import undone: %undone% changes reversed, %kept% kept (changed since, or still used by other records). |
+| `crud.export_page.title` | Export %resource% |
+| `crud.export_page.columns` | Columns, in order |
+| `crud.export_page.position` | # |
+| `crud.export_page.column_title` | Title in the file |
+| `crud.export_page.remove` | — remove — |
+| `crud.export_page.add` | — add a column — |
+| `crud.export_page.format` | Format |
+| `crud.export_page.delimiter` | Separator |
+| `crud.export_page.delimiters.semicolon` | semicolon (;) |
+| `crud.export_page.delimiters.comma` | comma (,) |
+| `crud.export_page.delimiters.tab` | tab |
+| `crud.export_page.encoding` | Encoding |
+| `crud.export_page.decimal` | Decimals |
+| `crud.export_page.date_format` | Dates |
+| `crud.export_page.header` | Column titles on the first line |
+| `crud.export_page.period` | Period on |
+| `crud.export_page.range` | Period |
+| `crud.export_page.ranges.all` | all |
+| `crud.export_page.ranges.today` | today |
+| `crud.export_page.ranges.this_week` | this week |
+| `crud.export_page.ranges.last_7_days` | last 7 days |
+| `crud.export_page.ranges.this_month` | this month |
+| `crud.export_page.ranges.last_month` | last month |
+| `crud.export_page.ranges.last_30_days` | last 30 days |
+| `crud.export_page.ranges.this_quarter` | this quarter |
+| `crud.export_page.ranges.last_quarter` | last quarter |
+| `crud.export_page.ranges.this_year` | this year |
+| `crud.export_page.ranges.last_year` | last year |
+| `crud.export_page.ranges.custom` | from … to … |
+| `crud.export_page.use_list` | Only the records of the list (its search and filters) |
+| `crud.export_page.preview` | Preview |
+| `crud.export_page.download` | Download |
+| `crud.export_page.preview_title` | First lines |
+| `crud.export_page.empty` | No record matches. |
+| `crud.export_page.quick` | The list as CSV |
+| `crud.export_page.quick_xlsx` | The list as Excel |
+| `crud.export_page.format_csv` | CSV |
+| `crud.export_page.format_xlsx` | Excel (.xlsx) |
+| `crud.export_page.format_json` | JSON |
+| `crud.export_page.customize` | Choose columns and format… |
+| `crud.export_page.no_columns` | Choose at least one column. |
 | `crud.add` | Add %resource% |
 | `crud.search` | Search |
 | `crud.filters` | Filters |
@@ -68,8 +190,8 @@ Domain `AjroudAdmin`. Shipped languages: `ar`, `en`, `fr`. Override a message by
 | `crud.remove_image` | Remove the image |
 | `crud.image_replace` | Choose a file to replace the image (JPEG, PNG, WebP, GIF or AVIF, 8 MB at most). |
 | `crud.image_types` | JPEG, PNG, WebP, GIF or AVIF, 8 MB at most. |
-| `crud.export` | Export CSV |
-| `crud.export_help` | Download the rows of this list (search and filters applied) as a CSV file |
+| `crud.export` | Export |
+| `crud.export_help` | Download the rows of this list (search and filters applied) as a file (CSV, Excel, JSON) |
 | `crud.inline.edit` | Click to change |
 | `crud.inline.save` | Save |
 | `crud.inline.cancel` | Cancel |

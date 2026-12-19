@@ -37,11 +37,12 @@ final readonly class CrudFormFactory
      *
      * @return FormInterface<object>
      */
-    public function create(AdminResource $resource, object $entity, bool $creating = false, ?string $only = null): FormInterface
+    public function create(AdminResource $resource, object $entity, bool $creating = false, ?string $only = null, bool $csrf = true): FormInterface
     {
         $builder = $this->forms->createNamedBuilder('entity', FormType::class, $entity, [
             'data_class' => $resource->metadata->entity,
             'translation_domain' => false, // labels arrive translated
+            'csrf_protection' => $csrf,
         ]);
         foreach ($resource->fieldsOn(Page::Form) as $field) {
             $type = $field->getFormType();

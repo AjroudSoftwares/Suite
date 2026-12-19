@@ -3,6 +3,7 @@
 namespace App\Tests\Application;
 
 use PHPUnit\Framework\Attributes\DataProvider;
+use App\Module\Modules;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Contracts\Translation\TranslatorInterface;
@@ -22,12 +23,13 @@ class SeoTest extends WebTestCase
         $xml->registerXPathNamespace('xhtml', 'http://www.w3.org/1999/xhtml');
 
         $locs = array_map('strval', $xml->xpath('//s:url/s:loc'));
-        $this->assertCount(15, $locs, '5 pages x 3 locales');
+        $pages = 5 + (static::getContainer()->get(Modules::class)->has('products') ? 1 : 0); // our Suite page
+        $this->assertCount($pages * 3, $locs, 'pages x 3 locales');
         foreach ($locs as $loc) {
             $this->assertMatchesRegularExpression('#^https?://[^/]+/#', $loc, 'sitemap URLs must be absolute');
         }
         $this->assertContains('http://localhost/ar/services', $locs);
-        $this->assertCount(15 * 4, $xml->xpath('//xhtml:link'), 'fr/en/ar + x-default alternates per URL');
+        $this->assertCount($pages * 3 * 4, $xml->xpath('//xhtml:link'), 'fr/en/ar + x-default alternates per URL');
     }
 
     public function testCatchAllSitemapRoutesAreGone(): void

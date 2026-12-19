@@ -10,17 +10,27 @@ use App\Entity\Article;
 use App\Entity\Button;
 use App\Entity\Client;
 use App\Entity\Contact;
+use App\Entity\CreditNote;
+use App\Entity\Deal;
+use App\Entity\DocumentLine;
+use App\Entity\Expense;
 use App\Entity\FeedCategory;
 use App\Entity\FeedProvider;
 use App\Entity\Invoice;
 use App\Entity\Meeting;
 use App\Entity\Notification;
+use App\Entity\Payment;
+use App\Entity\Product;
 use App\Entity\Project;
 use App\Entity\Prospect;
 use App\Entity\Quote;
 use App\Entity\Service;
 use App\Entity\Signed;
 use App\Entity\StickyFlash;
+use App\Entity\StockMovement;
+use App\Entity\Supplier;
+use App\Entity\Task;
+use App\Entity\TimeEntry;
 use App\Entity\User;
 use App\Enum\ButtonType;
 use Doctrine\ORM\EntityManagerInterface;
@@ -50,6 +60,19 @@ final class ContentResources
     /** Never exposed, not even read: credentials and permissions. */
     private const HIDDEN = [User::class => ['password', 'roles'], Client::class => ['password']];
 
+    /** Values set by the application (listeners, setters, uploads): returned, never written. */
+    private const DERIVED = [Product::class => ['stock'], Deal::class => ['closedAt'], Task::class => ['doneAt'], Expense::class => ['receipt']];
+
+    /** Allowed values of mapped fields. */
+    private const CHOICES = [
+        Expense::class => ['category' => Expense::CATEGORIES],
+        Product::class => ['type' => Product::TYPES],
+        StockMovement::class => ['reason' => StockMovement::REASONS],
+        Payment::class => ['method' => Payment::METHODS],
+        Deal::class => ['stage' => Deal::STAGES],
+        Task::class => ['type' => Task::TYPES],
+    ];
+
     /** Business resources, described from their mapping: name => [class, label, required fields, read-only resource]. */
     private const MAPPED = [
         'contact' => [Contact::class, 'Visitor requests from the contact form (admin: Contacts). Personal data', ['email'], false],
@@ -58,6 +81,16 @@ final class ContentResources
         'client' => [Client::class, 'Clients (admin: Clients). Personal data', ['username'], false],
         'quote' => [Quote::class, 'Quotes (admin: Quotes). Ids are ULIDs', [], false],
         'invoice' => [Invoice::class, 'Invoices (admin: Invoices). Ids are ULIDs. Seller details are printed from translations, not stored here', [], false],
+        'document_line' => [DocumentLine::class, 'Lines of quotes and invoices: document (the quote or invoice id), description, quantity, unit, unitPrice before tax, position. Once a document has lines, its amount is their sum (set automatically)', ['document', 'description'], false],
+        'expense' => [Expense::class, 'Expenses: supplier invoices and receipts (admin: Expenses). supplier is a supplier id (find or create it first), amount before tax, tva as a rate (0.19), date and dueDate as YYYY-MM-DD, paidAt null while unpaid, category one of software, hardware, hosting, services, rent, travel, office, taxes, other. The receipt photo is attached in the admin', ['supplier', 'date', 'amount'], false],
+        'credit_note' => [CreditNote::class, 'Credit notes (admin: Credit notes): cancel all or part of an invoice. Ids are ULIDs; invoice = the invoice id; lines through document_line. Their total settles the invoice', [], false],
+        'payment' => [Payment::class, 'Payments received for invoices (admin: Payments): invoice (id), date, amount with tax, method. The invoice is marked paid once payments and credit notes cover it', ['invoice', 'date', 'amount'], false],
+        'supplier' => [Supplier::class, 'Suppliers (admin: Suppliers): who the company buys from; expenses point to them', ['name'], false],
+        'product' => [Product::class, 'Products and services sold, the price list (admin: Products): unitPrice before tax, tva as a rate. stock is computed from stock movements', ['name'], false],
+        'stock_movement' => [StockMovement::class, 'Stock movements (admin: Stock movements): product (id), date, quantity positive in / negative out, reason', ['product', 'date', 'quantity'], false],
+        'deal' => [Deal::class, 'Deals, the sales pipeline (admin: Deals): prospect, stage, amount before tax, probability in percent, expectedClose', ['title'], false],
+        'task' => [Task::class, 'Tasks and follow-ups (admin: Tasks): call, email, meeting, to-do for a prospect or deal, dueAt, done', ['title'], false],
+        'time_entry' => [TimeEntry::class, 'Time spent (admin: Time entries): date, hours, description, prospect, billable, hourly rate, invoice once billed', ['date', 'hours', 'description'], false],
         'signature' => [Signed::class, 'Signed invoice links (admin: invoice signature). Ids are ULIDs', [], true],
         'notification' => [Notification::class, 'Admin notifications (bell icon in the admin)', ['title'], false],
         'feed_category' => [FeedCategory::class, 'News categories of "Mon espace"', ['title'], false],
@@ -95,7 +128,7 @@ final class ContentResources
 
         return match ($class) {
             AbstractProspect::class => 'prospect|client',
-            AbstractQuote::class => 'quote|invoice',
+            AbstractQuote::class => 'quote|invoice|credit_note',
             default => null,
         };
     }
@@ -136,8 +169,11 @@ final class ContentResources
                 $spec['translatable'] = true;
             }
             // Generated values: timestamps, ULID codes
-            if (in_array($field, ['createdAt', 'updatedAt'], true) || in_array($mapping->type, ['ulid', 'uuid'], true)) {
+            if (in_array($field, ['createdAt', 'updatedAt'], true) || in_array($mapping->type, ['ulid', 'uuid'], true) || in_array($field, self::DERIVED[$class] ?? [], true)) {
                 $spec['readonly'] = true;
+            }
+            if (isset(self::CHOICES[$class][$field])) {
+                $spec['choices'] = self::CHOICES[$class][$field];
             }
             $fields[$field] = $spec;
         }

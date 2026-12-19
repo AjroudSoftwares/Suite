@@ -15,6 +15,7 @@ final class AdminConfig
     private int $perPage = 25;
     /** @var array<string, true> */
     private array $disabled = [];
+    private bool $importable = false;
     private bool $locked = false;
 
     /** Sort applied when the user has not chosen one. Default: identifier, newest first. */
@@ -47,6 +48,20 @@ final class AdminConfig
         }
 
         return $this;
+    }
+
+    /** Adds "Import" to the list: rows of a CSV file become records through the create form (mapping, check, import). */
+    public function importable(bool $importable = true): self
+    {
+        $this->assertUnlocked();
+        $this->importable = $importable;
+
+        return $this;
+    }
+
+    public function isImportable(): bool
+    {
+        return $this->importable && $this->isEnabled(Action::New);
     }
 
     public function sortField(): ?string

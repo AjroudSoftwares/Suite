@@ -1,0 +1,38 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Backoffice;
+
+use AjroudSoftwares\AdminBundle\Attribute\AsAdmin;
+use AjroudSoftwares\AdminBundle\Config\AdminConfig;
+use AjroudSoftwares\AdminBundle\Field\Fields;
+use AjroudSoftwares\AdminBundle\Resource\Admin;
+use App\Entity\Deal;
+
+/** Deals: the sales pipeline, from lead to won or lost, with amounts and expected closing dates. */
+#[AsAdmin(Deal::class, label: 'admin.resource.deal', singular: 'admin.resource.deal_one', icon: 'bi:funnel', group: 'admin.group.sales', order: 34)]
+final class DealAdmin extends Admin
+{
+    public function fields(Fields $fields): void
+    {
+        $fields->text('title')->filterable();
+        $fields->relation('prospect')->filterable();
+        $fields->choice('stage', array_combine(Deal::STAGES, array_map(static fn (string $v): string => 'admin.deal.stage_' . $v, Deal::STAGES)))->filterable()->editableInList();
+        $fields->money('amount', currencyField: 'currency');
+        $fields->text('currency')->hideOnIndex();
+        $fields->integer('probability')->hideOnIndex();
+        $fields->number('weightedAmount')->hideOnForm()->hideOnIndex();
+        $fields->date('expectedClose')->filterable();
+        $fields->relation('quote')->hideOnIndex();
+        $fields->relation('owner')->filterable();
+        $fields->dateTime('closedAt')->hideOnForm()->hideOnIndex();
+        $fields->textarea('notes')->hideOnIndex();
+    }
+
+    public function configure(AdminConfig $config): void
+    {
+        $config->importable();
+        $config->defaultSort('expectedClose', 'ASC');
+    }
+}

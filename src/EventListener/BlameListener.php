@@ -35,6 +35,10 @@ final readonly class BlameListener
         if (!$user instanceof User) {
             return;
         }
+        // The data API clears the entity manager after each write, which detaches the logged-in user: point to it again.
+        if (!$em->contains($user) && $user->getId() !== null) {
+            $user = $em->getReference($user::class, $user->getId());
+        }
         foreach ([...array_values($created), ...array_values($updated)] as $entity) {
             // UserTraitEntity's methods (isBlameable() checked the trait; PHP has no type for "uses a trait").
             \assert(method_exists($entity, 'getCreatedBy') && method_exists($entity, 'setCreatedBy') && method_exists($entity, 'setModifiedBy'));

@@ -38,6 +38,10 @@ final readonly class BillingActions
         if ((string) $document->getProspect()?->getEmail() === '') {
             return ActionResult::error('admin.action.no_email');
         }
+        $refusal = $this->sender->refusal($document);
+        if ($refusal !== null) {
+            return ActionResult::error($refusal[0], $refusal[1]);
+        }
 
         return $this->sender->send($document, $this->locale->chosen())
             ? ActionResult::success('admin.action.sent', ['%reference%' => $document->getReference(), '%email%' => (string) $document->getProspect()?->getEmail()])

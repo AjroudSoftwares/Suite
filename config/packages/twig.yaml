@@ -1,6 +1,9 @@
 twig:
     form_themes:
         - 'bootstrap_5_layout.html.twig'
+    globals:
+        # SUITE_DEMO=1 on the public demo: banner, demo login on the login page (suite:demo:load).
+        suite_demo: '%env(bool:default::SUITE_DEMO)%'
 when@test:
     twig:
         strict_variables: true

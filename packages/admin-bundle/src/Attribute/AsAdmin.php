@@ -20,6 +20,7 @@ final readonly class AsAdmin
      * @param string|null  $group    menu section the entry goes into, plain text or a translation key (default: no section)
      * @param string|null  $role     role or security attribute required for every page of this admin (default: ajroud_admin.role)
      * @param int          $order    position in the menu, lower first, then by label
+     * @param bool         $menu     false: no menu entry (an admin reached from its parent, e.g. through a children field)
      */
     public function __construct(
         public string $entity,
@@ -30,6 +31,7 @@ final readonly class AsAdmin
         public ?string $group = null,
         public ?string $role = null,
         public int $order = 0,
+        public bool $menu = true,
     ) {
     }
 }

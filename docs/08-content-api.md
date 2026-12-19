@@ -120,6 +120,9 @@ Visitor requests from the contact form (admin: Contacts). Personal data. Require
 | `email` | `email` | string (255) |  |
 | `subject` | `subject` | string (255) |  |
 | `message` | `message` | text |  |
+| `budget` | `budget` | string (20) |  |
+| `timeline` | `timeline` | string (20) |  |
+| `attribution` | `attribution` | json |  |
 | `createdAt` | `created_at` | datetime | read-only |
 | `updatedAt` | `updated_at` | datetime | read-only |
 
@@ -132,6 +135,9 @@ Meeting requests from a service page (admin: Meetings). Personal data. Required 
 | `email` | `email` | string (255) |  |
 | `subject` | `subject` | string (255) |  |
 | `message` | `message` | text |  |
+| `budget` | `budget` | string (20) |  |
+| `timeline` | `timeline` | string (20) |  |
+| `attribution` | `attribution` | json |  |
 | `createdAt` | `created_at` | datetime | read-only |
 | `updatedAt` | `updated_at` | datetime | read-only |
 | `dates` | `dates` | json |  |
@@ -153,7 +159,7 @@ Prospects (admin: Prospects). Personal data. Required to create: `username`.
 | `updatedAt` | `updated_at` | datetime | read-only |
 | `meetings` | (on the other table) | refs | id(s) of `meeting`, read-only |
 | `services` | `table prospect_service` | refs | id(s) of `service` |
-| `quotes` | (on the other table) | refs | id(s) of `quote` or `invoice`, read-only |
+| `quotes` | (on the other table) | refs | id(s) of `quote` or `invoice` or `credit_note`, read-only |
 | `createdBy` | `created_by_id` | ref | id(s) of `user`, read-only |
 | `modifiedBy` | `modified_by_id` | ref | id(s) of `user`, read-only |
 
@@ -171,7 +177,7 @@ Clients (admin: Clients). Personal data. Required to create: `username`.
 | `code` | `code` | string | read-only |
 | `meetings` | (on the other table) | refs | id(s) of `meeting`, read-only |
 | `services` | `table prospect_service` | refs | id(s) of `service` |
-| `quotes` | (on the other table) | refs | id(s) of `quote` or `invoice`, read-only |
+| `quotes` | (on the other table) | refs | id(s) of `quote` or `invoice` or `credit_note`, read-only |
 | `createdBy` | `created_by_id` | ref | id(s) of `user`, read-only |
 | `modifiedBy` | `modified_by_id` | ref | id(s) of `user`, read-only |
 
@@ -190,6 +196,7 @@ Quotes (admin: Quotes). Ids are ULIDs.
 | `acceptedAt` | `accepted_at` | datetime |  |
 | `prospect` | `prospect_id` | ref | id(s) of `prospect` or `client` |
 | `services` | `table quote_service` | refs | id(s) of `service` |
+| `lines` | (on the other table) | refs | id(s) of `document_line`, read-only |
 | `createdBy` | `created_by_id` | ref | id(s) of `user`, read-only |
 | `modifiedBy` | `modified_by_id` | ref | id(s) of `user`, read-only |
 
@@ -211,9 +218,197 @@ Invoices (admin: Invoices). Ids are ULIDs. Seller details are printed from trans
 | `Paid` | `paid` | bool |  |
 | `prospect` | `prospect_id` | ref | id(s) of `prospect` or `client` |
 | `services` | `table quote_service` | refs | id(s) of `service` |
+| `lines` | (on the other table) | refs | id(s) of `document_line`, read-only |
 | `createdBy` | `created_by_id` | ref | id(s) of `user`, read-only |
 | `modifiedBy` | `modified_by_id` | ref | id(s) of `user`, read-only |
 | `signature` | (on the other table) | refs | id(s) of `signature`, read-only |
+| `payments` | (on the other table) | refs | id(s) of `payment`, read-only |
+| `creditNotes` | (on the other table) | refs | id(s) of `credit_note`, read-only |
+
+### `document_line`: table `document_line`
+Lines of quotes and invoices: document (the quote or invoice id), description, quantity, unit, unitPrice before tax, position. Once a document has lines, its amount is their sum (set automatically). Required to create: `document`, `description`.
+
+| Field | Column | Type | Notes |
+|---|---|---|---|
+| `position` | `position` | int |  |
+| `description` | `description` | text |  |
+| `quantity` | `quantity` | number |  |
+| `unit` | `unit` | string (20) |  |
+| `unitPrice` | `unit_price` | number |  |
+| `document` | `document_id` | ref | id(s) of `quote` or `invoice` or `credit_note` |
+| `product` | `product_id` | ref | id(s) of `product` |
+
+### `expense`: table `expense`
+Expenses: supplier invoices and receipts (admin: Expenses). supplier is a supplier id (find or create it first), amount before tax, tva as a rate (0.19), date and dueDate as YYYY-MM-DD, paidAt null while unpaid, category one of software, hardware, hosting, services, rent, travel, office, taxes, other. The receipt photo is attached in the admin. Required to create: `supplier`, `date`, `amount`.
+
+| Field | Column | Type | Notes |
+|---|---|---|---|
+| `reference` | `reference` | string (80) |  |
+| `category` | `category` | string (30) |  |
+| `date` | `date` | date |  |
+| `dueDate` | `due_date` | date |  |
+| `amount` | `amount` | number |  |
+| `tva` | `tva` | number |  |
+| `currency` | `currency` | string (3) |  |
+| `paidAt` | `paid_at` | date |  |
+| `receipt` | `receipt` | string (255) | read-only |
+| `notes` | `notes` | text |  |
+| `createdAt` | `created_at` | datetime | read-only |
+| `updatedAt` | `updated_at` | datetime | read-only |
+| `supplier` | `supplier_id` | ref | id(s) of `supplier` |
+| `createdBy` | `created_by_id` | ref | id(s) of `user`, read-only |
+| `modifiedBy` | `modified_by_id` | ref | id(s) of `user`, read-only |
+
+### `credit_note`: table `quote`
+Credit notes (admin: Credit notes): cancel all or part of an invoice. Ids are ULIDs; invoice = the invoice id; lines through document_line. Their total settles the invoice.
+
+| Field | Column | Type | Notes |
+|---|---|---|---|
+| `number` | `number` | int |  |
+| `sentAt` | `sent_at` | datetime |  |
+| `tva` | `tva` | number |  |
+| `amount` | `amount` | number |  |
+| `devise` | `devise` | string (255) |  |
+| `createdAt` | `created_at` | datetime | read-only |
+| `updatedAt` | `updated_at` | datetime | read-only |
+| `reason` | `reason` | text |  |
+| `prospect` | `prospect_id` | ref | id(s) of `prospect` or `client` |
+| `services` | `table quote_service` | refs | id(s) of `service` |
+| `lines` | (on the other table) | refs | id(s) of `document_line`, read-only |
+| `createdBy` | `created_by_id` | ref | id(s) of `user`, read-only |
+| `modifiedBy` | `modified_by_id` | ref | id(s) of `user`, read-only |
+| `invoice` | `credited_invoice_id` | ref | id(s) of `invoice` |
+
+### `payment`: table `payment`
+Payments received for invoices (admin: Payments): invoice (id), date, amount with tax, method. The invoice is marked paid once payments and credit notes cover it. Required to create: `invoice`, `date`, `amount`.
+
+| Field | Column | Type | Notes |
+|---|---|---|---|
+| `date` | `date` | date |  |
+| `amount` | `amount` | number |  |
+| `method` | `method` | string (20) |  |
+| `reference` | `reference` | string (80) |  |
+| `notes` | `notes` | text |  |
+| `createdAt` | `created_at` | datetime | read-only |
+| `updatedAt` | `updated_at` | datetime | read-only |
+| `invoice` | `invoice_id` | ref | id(s) of `invoice` |
+| `createdBy` | `created_by_id` | ref | id(s) of `user`, read-only |
+| `modifiedBy` | `modified_by_id` | ref | id(s) of `user`, read-only |
+
+### `supplier`: table `supplier`
+Suppliers (admin: Suppliers): who the company buys from; expenses point to them. Required to create: `name`.
+
+| Field | Column | Type | Notes |
+|---|---|---|---|
+| `name` | `name` | string (180) |  |
+| `email` | `email` | string (180) |  |
+| `phone` | `phone` | string (40) |  |
+| `taxId` | `tax_id` | string (40) |  |
+| `website` | `website` | string (255) |  |
+| `address` | `address` | text |  |
+| `notes` | `notes` | text |  |
+| `createdAt` | `created_at` | datetime | read-only |
+| `updatedAt` | `updated_at` | datetime | read-only |
+| `expenses` | (on the other table) | refs | id(s) of `expense`, read-only |
+| `createdBy` | `created_by_id` | ref | id(s) of `user`, read-only |
+| `modifiedBy` | `modified_by_id` | ref | id(s) of `user`, read-only |
+
+### `product`: table `product`
+Products and services sold, the price list (admin: Products): unitPrice before tax, tva as a rate. stock is computed from stock movements. Required to create: `name`.
+
+| Field | Column | Type | Notes |
+|---|---|---|---|
+| `name` | `name` | string (180) |  |
+| `sku` | `sku` | string (60) |  |
+| `type` | `type` | string (20) |  |
+| `description` | `description` | text |  |
+| `unit` | `unit` | string (20) |  |
+| `unitPrice` | `unit_price` | number |  |
+| `purchasePrice` | `purchase_price` | number |  |
+| `tva` | `tva` | number |  |
+| `stockTracked` | `stock_tracked` | bool |  |
+| `stock` | `stock` | number | read-only |
+| `stockAlert` | `stock_alert` | number |  |
+| `active` | `active` | bool |  |
+| `createdAt` | `created_at` | datetime | read-only |
+| `updatedAt` | `updated_at` | datetime | read-only |
+| `createdBy` | `created_by_id` | ref | id(s) of `user`, read-only |
+| `modifiedBy` | `modified_by_id` | ref | id(s) of `user`, read-only |
+
+### `stock_movement`: table `stock_movement`
+Stock movements (admin: Stock movements): product (id), date, quantity positive in / negative out, reason. Required to create: `product`, `date`, `quantity`.
+
+| Field | Column | Type | Notes |
+|---|---|---|---|
+| `date` | `date` | date |  |
+| `quantity` | `quantity` | number |  |
+| `reason` | `reason` | string (20) |  |
+| `reference` | `reference` | string (80) |  |
+| `notes` | `notes` | text |  |
+| `createdAt` | `created_at` | datetime | read-only |
+| `updatedAt` | `updated_at` | datetime | read-only |
+| `product` | `product_id` | ref | id(s) of `product` |
+| `createdBy` | `created_by_id` | ref | id(s) of `user`, read-only |
+| `modifiedBy` | `modified_by_id` | ref | id(s) of `user`, read-only |
+
+### `deal`: table `deal`
+Deals, the sales pipeline (admin: Deals): prospect, stage, amount before tax, probability in percent, expectedClose. Required to create: `title`.
+
+| Field | Column | Type | Notes |
+|---|---|---|---|
+| `title` | `title` | string (180) |  |
+| `stage` | `stage` | string (20) |  |
+| `amount` | `amount` | number |  |
+| `currency` | `currency` | string (3) |  |
+| `probability` | `probability` | int |  |
+| `expectedClose` | `expected_close` | date |  |
+| `closedAt` | `closed_at` | datetime | read-only |
+| `notes` | `notes` | text |  |
+| `createdAt` | `created_at` | datetime | read-only |
+| `updatedAt` | `updated_at` | datetime | read-only |
+| `prospect` | `prospect_id` | ref | id(s) of `prospect` or `client` |
+| `quote` | `quote_id` | ref | id(s) of `quote` |
+| `owner` | `owner_id` | ref | id(s) of `user` |
+| `createdBy` | `created_by_id` | ref | id(s) of `user`, read-only |
+| `modifiedBy` | `modified_by_id` | ref | id(s) of `user`, read-only |
+
+### `task`: table `task`
+Tasks and follow-ups (admin: Tasks): call, email, meeting, to-do for a prospect or deal, dueAt, done. Required to create: `title`.
+
+| Field | Column | Type | Notes |
+|---|---|---|---|
+| `title` | `title` | string (180) |  |
+| `type` | `type` | string (20) |  |
+| `dueAt` | `due_at` | datetime |  |
+| `done` | `done` | bool |  |
+| `doneAt` | `done_at` | datetime | read-only |
+| `notes` | `notes` | text |  |
+| `createdAt` | `created_at` | datetime | read-only |
+| `updatedAt` | `updated_at` | datetime | read-only |
+| `prospect` | `prospect_id` | ref | id(s) of `prospect` or `client` |
+| `deal` | `deal_id` | ref | id(s) of `deal` |
+| `assignee` | `assignee_id` | ref | id(s) of `user` |
+| `createdBy` | `created_by_id` | ref | id(s) of `user`, read-only |
+| `modifiedBy` | `modified_by_id` | ref | id(s) of `user`, read-only |
+
+### `time_entry`: table `time_entry`
+Time spent (admin: Time entries): date, hours, description, prospect, billable, hourly rate, invoice once billed. Required to create: `date`, `hours`, `description`.
+
+| Field | Column | Type | Notes |
+|---|---|---|---|
+| `date` | `date` | date |  |
+| `hours` | `hours` | number |  |
+| `description` | `description` | text |  |
+| `billable` | `billable` | bool |  |
+| `rate` | `rate` | number |  |
+| `createdAt` | `created_at` | datetime | read-only |
+| `updatedAt` | `updated_at` | datetime | read-only |
+| `prospect` | `prospect_id` | ref | id(s) of `prospect` or `client` |
+| `deal` | `deal_id` | ref | id(s) of `deal` |
+| `user` | `user_id` | ref | id(s) of `user` |
+| `invoice` | `invoice_id` | ref | id(s) of `invoice` |
+| `createdBy` | `created_by_id` | ref | id(s) of `user`, read-only |
+| `modifiedBy` | `modified_by_id` | ref | id(s) of `user`, read-only |
 
 ### `signature`: table `signed` (read-only)
 Signed invoice links (admin: invoice signature). Ids are ULIDs.

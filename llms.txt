@@ -1,8 +1,8 @@
 # Ajroud Suite
 
-> Company website + back office in one Symfony 8 / PHP 8.5 app, SQLite by default: multilingual public site (fr, en, ar, right-to-left ready), admin for requests, CRM, quotes and invoices, a token data API and an MCP server for AI agents. Open core: Community (MIT) and Enterprise modules (licence key). Installs with one `docker compose up`.
+> Company website + back office in one Symfony 8 / PHP 8.5 app, SQLite by default: multilingual public site (fr, en, ar, right-to-left ready), admin for requests, CRM (prospects, clients, deals, tasks, time), quotes, invoices, credit notes and payments, purchases (suppliers, expenses) and stock, a token data API and an MCP server for AI agents. Open core: Community (MIT) and Enterprise modules (licence key). Installs with one `docker compose up`.
 
-Start with AGENTS.md: install, configure, change content, operate, extend, check.
+Start with AGENTS.md: install, configure, change content, operate, extend, check. Documentation site for people: https://docs.ajroudsoftwares.tn (source in docs/site).
 
 ## Use
 

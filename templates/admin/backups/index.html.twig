@@ -1,4 +1,4 @@
-{#- Database backups (BackupController): local copies, off-site copies in Blob storage, "Back up now". -#}
+{#- Database backups (BackupController): local copies, off-site copies in Blob storage, "Back up now", full export. -#}
 {% extends admin_layout() %}
 
 {% block page_title %}{{ 'admin.backups.title'|trans }}{% endblock %}
@@ -36,6 +36,17 @@
             {% else %}
                 <p class="text-body-secondary mb-0">{{ 'admin.backups.no_database'|trans }}</p>
             {% endif %}
+        </div>
+    </div>
+
+    <div class="card admin-card mb-3">
+        <div class="card-header">{{ admin_icon('bi:file-earmark-zip') }} {{ 'admin.backups.export'|trans }}</div>
+        <div class="card-body">
+            <p>{{ 'admin.backups.export_help'|trans }}</p>
+            <form method="post" action="{{ path('admin_backups_export') }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('admin_backups') }}">
+                <button type="submit" class="btn btn-outline-primary">{{ admin_icon('bi:download') }}<span>{{ 'admin.backups.export_run'|trans }}</span></button>
+            </form>
         </div>
     </div>
 

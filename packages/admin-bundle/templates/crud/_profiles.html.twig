@@ -1,0 +1,39 @@
+{#-
+    The profile bar of the import and export pages, inside their form: pick a saved profile (load, delete), save the
+    page's settings under a name, download them as JSON, or upload a JSON profile. Receives `profiles` (names), `presets` (the app's
+    ready-made profiles among them: name => description, listed apart) and `profile_name` (the profile in use, or ""). Buttons post `_step` = profile_load, profile_delete, profile_save,
+    profile_json or profile_upload.
+-#}
+{% trans_default_domain 'AjroudAdmin' %}
+<div class="card-body border-bottom">
+    <div class="row g-2 align-items-end">
+        {% if profiles %}
+            <div class="col-md-4">
+                <label class="form-label" for="import-profile">{{ 'crud.import.profile'|trans }}</label>
+                <div class="input-group">
+                    <select class="form-select" id="import-profile" name="profile">
+                        {% for name in profiles|filter(name => presets[name] is not defined) %}<option value="{{ name }}" {{ name == profile_name ? 'selected' }}>{{ name }}</option>{% endfor %}
+                        {% if presets %}<optgroup label="{{ 'crud.import.presets'|trans }}">{% for name, description in presets %}<option value="{{ name }}" title="{{ description }}" {{ name == profile_name ? 'selected' }}>{{ name }}</option>{% endfor %}</optgroup>{% endif %}
+                    </select>
+                    <button type="submit" name="_step" value="profile_load" class="btn btn-outline-secondary">{{ 'crud.import.profile_load'|trans }}</button>
+                    <button type="submit" name="_step" value="profile_delete" class="btn btn-outline-danger" title="{{ 'crud.import.profile_delete'|trans }}">{{ admin_icon('bi:trash', {'aria-label': 'crud.import.profile_delete'|trans}) }}</button>
+                </div>
+            </div>
+        {% endif %}
+        <div class="col-md-4">
+            <label class="form-label" for="import-profile-name">{{ 'crud.import.profile_name'|trans }}</label>
+            <div class="input-group">
+                <input class="form-control" id="import-profile-name" name="profile_name" value="{{ profile_name }}">
+                <button type="submit" name="_step" value="profile_save" class="btn btn-outline-primary">{{ admin_icon('bi:check2') }}<span>{{ 'crud.import.profile_save'|trans }}</span></button>
+                <button type="submit" name="_step" value="profile_json" class="btn btn-outline-secondary" title="{{ 'crud.import.profile_json'|trans }}">{{ admin_icon('bi:download', {'aria-label': 'crud.import.profile_json'|trans}) }}</button>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label" for="import-profile-file">{{ 'crud.import.profile_file'|trans }}</label>
+            <div class="input-group">
+                <input class="form-control" type="file" id="import-profile-file" name="profile_file" accept=".json,application/json">
+                <button type="submit" name="_step" value="profile_upload" class="btn btn-outline-secondary" title="{{ 'crud.import.profile_upload'|trans }}">{{ admin_icon('bi:upload', {'aria-label': 'crud.import.profile_upload'|trans}) }}</button>
+            </div>
+        </div>
+    </div>
+</div>

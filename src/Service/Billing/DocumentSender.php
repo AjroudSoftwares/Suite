@@ -6,9 +6,11 @@ namespace App\Service\Billing;
 
 use App\Entity\AbstractQuote;
 use App\Entity\Invoice;
+use App\Event\DocumentSendingEvent;
 use DateInterval;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\HttpFoundation\UriSigner;
@@ -33,6 +35,7 @@ final readonly class DocumentSender
         private TranslatorInterface $translator,
         private EntityManagerInterface $entityManager,
         private LoggerInterface $logger,
+        private EventDispatcherInterface $dispatcher,
     ) {
     }
 
@@ -44,8 +47,21 @@ final readonly class DocumentSender
         );
     }
 
+    /**
+     * Why the document may not be sent now (a module refused it, e.g. an AI draft awaiting review), or null.
+     *
+     * @return array{string, array<string, string>}|null translation key and parameters
+     */
+    public function refusal(AbstractQuote $document): ?array
+    {
+        return $this->dispatcher->dispatch(new DocumentSendingEvent($document))->refusal();
+    }
+
     public function send(AbstractQuote $document, string $locale): bool
     {
+        if ($this->refusal($document) !== null) {
+            return false;
+        }
         $email = $document->getProspect()?->getEmail();
         if ($email === null || $email === '') {
             return false;

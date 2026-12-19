@@ -1,0 +1,37 @@
+{
+  "admin": "payment",
+  "kind": "export",
+  "name": "Accountant: payments received",
+  "description": "Payments of last month with their invoice",
+  "settings": {
+    "columns": [
+      {
+        "path": "date",
+        "title": ""
+      },
+      {
+        "path": "invoice.number",
+        "title": ""
+      },
+      {
+        "path": "amount",
+        "title": ""
+      },
+      {
+        "path": "method",
+        "title": ""
+      },
+      {
+        "path": "reference",
+        "title": ""
+      }
+    ],
+    "format": "xlsx",
+    "dateFormat": "d/m/Y",
+    "header": true,
+    "period": {
+      "field": "date",
+      "range": "last_month"
+    }
+  }
+}

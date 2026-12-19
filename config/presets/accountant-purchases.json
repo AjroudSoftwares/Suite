@@ -1,0 +1,61 @@
+{
+  "admin": "expense",
+  "kind": "export",
+  "name": "Accountant: purchases journal",
+  "description": "Expenses of last month with the supplier's tax ID",
+  "settings": {
+    "columns": [
+      {
+        "path": "date",
+        "title": ""
+      },
+      {
+        "path": "supplier.name",
+        "title": ""
+      },
+      {
+        "path": "supplier.taxId",
+        "title": ""
+      },
+      {
+        "path": "reference",
+        "title": ""
+      },
+      {
+        "path": "category",
+        "title": ""
+      },
+      {
+        "path": "amount",
+        "title": ""
+      },
+      {
+        "path": "tva",
+        "title": ""
+      },
+      {
+        "path": "total",
+        "title": ""
+      },
+      {
+        "path": "currency",
+        "title": ""
+      },
+      {
+        "path": "dueDate",
+        "title": ""
+      },
+      {
+        "path": "paidAt",
+        "title": ""
+      }
+    ],
+    "format": "xlsx",
+    "dateFormat": "d/m/Y",
+    "header": true,
+    "period": {
+      "field": "date",
+      "range": "last_month"
+    }
+  }
+}

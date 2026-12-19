@@ -7,6 +7,7 @@ namespace App\Backoffice;
 use AjroudSoftwares\AdminBundle\Action\ActionResult;
 use AjroudSoftwares\AdminBundle\Attribute\AsAction;
 use AjroudSoftwares\AdminBundle\Attribute\AsAdmin;
+use AjroudSoftwares\AdminBundle\Config\AdminConfig;
 use AjroudSoftwares\AdminBundle\Field\Fields;
 use AjroudSoftwares\AdminBundle\Resource\Admin;
 use App\Entity\Prospect;
@@ -31,6 +32,11 @@ final class ProspectAdmin extends Admin
         $fields->textarea('address');
         $fields->children('quotes');
         $fields->children('meetings');
+    }
+
+    public function configure(AdminConfig $config): void
+    {
+        $config->importable();
     }
 
     #[AsAction(label: 'admin.action.to_client', icon: 'bi:person-check', confirm: true, style: 'primary')]

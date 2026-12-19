@@ -54,7 +54,7 @@ final class ArticleAdmin extends Admin
 
     public function configure(AdminConfig $config): void
     {
-        $config->defaultSort('publishedAt', 'DESC')->perPage(20);
+        $config->defaultSort('publishedAt', 'DESC')->perPage(20)->importable();
     }
 
     // Runs before the create or edit form saves the article.

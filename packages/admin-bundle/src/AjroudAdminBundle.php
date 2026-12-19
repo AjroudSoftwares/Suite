@@ -8,6 +8,7 @@ use AjroudSoftwares\AdminBundle\Attribute\AsAdmin;
 use AjroudSoftwares\AdminBundle\Attribute\AsAdminExtension;
 use AjroudSoftwares\AdminBundle\Config\AdminSettings;
 use AjroudSoftwares\AdminBundle\Dashboard\DashboardInterface;
+use AjroudSoftwares\AdminBundle\Import\ProfilePresetProvider;
 use AjroudSoftwares\AdminBundle\DependencyInjection\AdminPass;
 use AjroudSoftwares\AdminBundle\Upload\PublicDirectoryStorage;
 use Symfony\Component\Config\Definition\Configurator\DefinitionConfigurator;
@@ -39,6 +40,7 @@ final class AjroudAdminBundle extends AbstractBundle
             $definition->addTag(AdminPass::EXTENSION_TAG);
         });
         $container->registerForAutoconfiguration(DashboardInterface::class)->addTag('ajroud_admin.dashboard');
+        $container->registerForAutoconfiguration(ProfilePresetProvider::class)->addTag('ajroud_admin.profile_preset');
         $container->addCompilerPass(new AdminPass());
     }
 

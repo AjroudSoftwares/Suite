@@ -4,6 +4,21 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [Sem
 
 ## Unreleased
 
+## 0.3.0 - 2026-12-19
+
+### Added
+- `#[AsAdmin(menu: false)]`: an admin without a menu entry, reached from another admin (a `children` field's records).
+- CSV import: `AdminConfig::importable()` adds an Import button to the list; upload, guessed column mapping, a check of every line, then import of the valid ones through the create form (docs/how-to/import-csv.md).
+- CSV import: per-field source (a column or a fixed value) and transformation rules (`trim`, `map:`, `multiply:`, `date:`, `find:`…), create / update / upsert / skip modes with key fields, creation of missing related records, an exact dry run in a rolled-back transaction, and the rejected lines to download.
+- Import profiles (save, apply, load, delete, JSON download and upload) and history with undo, stored through the `ProfileStore` and `ImportHistory` interfaces (session by default, `SessionExchangeStore`).
+- Export page (`/admin/<name>/export/custom`): columns in any order with fields of related records, CSV options (separator, encoding, decimals, dates) or JSON, a period on a date field, the list's filters, a preview, and export profiles listed in the list's Export menu; `ProfileExporter::export()` runs them from code (docs/how-to/export-profiles.md). `ListQuery::all()` takes a refining closure.
+- Documents with lines: the import groups rows by a document key into a parent and records of its `children` field (each through its own admin's form, all or nothing per document); the export gives one row per child when a column of a `children` field is chosen. Relations to an abstract parent class (a client or a prospect) are found through the parent class.
+- Excel files: the import reads `.xlsx` (first visible sheet, dates and numbers typed) and offers an Excel template; the export page and the list's Export menu write `.xlsx` (typed cells, bold frozen header with filters). `XlsxReader` and `XlsxWriter`, without dependency (needs `ext-zip`, now suggested).
+- `ProfileExporter::export()` takes a `refine` closure adding query conditions (incremental exports).
+- Presets: ready-made import and export profiles from `ProfilePresetProvider` services or a `PresetDirectory` of profile files, listed apart, adjustable (saving under a preset's name) and restorable (deleting it); import columns can list alternatives, matched ignoring case, accents and punctuation.
+- Background imports: with a `BackgroundImports` service, the import page takes larger files and hands imports above 300 lines to it, listing their progress (block `import_background`); `ImportRunner` runs settings on rows or on parts of a table (`chunks()`, documents kept whole), describes what an import can fill (`describe()`, for APIs and AI agents) and guesses settings from a header (`guess()`), `ImportSettings::fromForm()`. Import forms no longer carry a CSRF token, so imports run without a session.
+- `showOnIndex()` field option: a textarea or rich text field in the list (and in `children` tables), where they are left out by default.
+
 ### Fixed
 - Empty checkboxes and radio buttons have a visible border in light and dark mode.
 

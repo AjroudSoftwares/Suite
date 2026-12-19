@@ -41,4 +41,14 @@ backup="php bin/console app:sqlite --backup --keep=14"
 $backup >/dev/null || echo "entrypoint: backup failed" >&2
 ( while sleep 86400; do $backup >/dev/null || echo "backup failed" >&2; done ) &
 
+# Hourly clock (app:tick): scheduled work of the modules, e.g. scheduled exports.
+( while sleep 3600; do php bin/console app:tick --no-interaction >/dev/null || echo "tick failed" >&2; done ) &
+
+# Public demo (SUITE_DEMO=1): fresh demo data at each start, then every 24 hours (suite:demo:load --reset).
+if [ "$SUITE_DEMO" = 1 ]; then
+    demo="php bin/console suite:demo:load --reset --no-interaction"
+    $demo >/dev/null || echo "entrypoint: demo load failed" >&2
+    ( while sleep 86400; do $demo >/dev/null || echo "demo reset failed" >&2; done ) &
+fi
+
 exec "$@"

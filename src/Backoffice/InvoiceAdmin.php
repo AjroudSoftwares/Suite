@@ -25,20 +25,24 @@ final class InvoiceAdmin extends Admin
         $fields->integer('number')->hideOnForm();
         $fields->relation('prospect')->filterable();
         $fields->relation('services');
-        $fields->money('amount', currencyField: 'devise');
+        $fields->money('amount', currencyField: 'devise')->help('admin.invoice.amount_help');
         $fields->percent('tva');
         $fields->text('devise');
+        $fields->children('lines');
         $fields->date('startDate');
         $fields->date('endDate');
         $fields->date('dueDate')->filterable();
-        $fields->boolean('Paid')->filterable()->editableInList();
+        $fields->boolean('Paid')->filterable()->editableInList()->help('admin.invoice.paid_help');
+        $fields->money('balance', currencyField: 'devise')->hideOnForm()->hideOnIndex();
+        $fields->children('payments');
+        $fields->children('creditNotes');
         $fields->choice('status', BillingActions::STATUSES)->hideOnForm();
         $fields->dateTime('sentAt')->hideOnForm();
     }
 
     public function configure(AdminConfig $config): void
     {
-        $config->defaultSort('number', 'DESC');
+        $config->defaultSort('number', 'DESC')->importable();
     }
 
     #[AsAction(label: 'admin.action.print', icon: 'bi:printer')]

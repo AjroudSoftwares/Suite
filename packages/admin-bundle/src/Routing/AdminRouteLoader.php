@@ -8,6 +8,8 @@ use AjroudSoftwares\AdminBundle\Config\Action;
 use AjroudSoftwares\AdminBundle\Controller\ActionController;
 use AjroudSoftwares\AdminBundle\Controller\CrudController;
 use AjroudSoftwares\AdminBundle\Controller\DashboardController;
+use AjroudSoftwares\AdminBundle\Controller\ExportController;
+use AjroudSoftwares\AdminBundle\Controller\ImportController;
 use AjroudSoftwares\AdminBundle\Controller\InlineEditController;
 use AjroudSoftwares\AdminBundle\Resource\ResourceMetadata;
 use AjroudSoftwares\AdminBundle\Resource\ResourceRegistry;
@@ -67,7 +69,7 @@ final class AdminRouteLoader extends Loader
             [Action::Edit, '/{id}/edit', ['GET', 'POST']],
             [Action::Delete, '/{id}/delete', ['GET', 'POST']],
         ];
-        // Custom actions (#[AsAction], and the built-in "delete-selected") and the CSV export, before /{id}.
+        // Custom actions (#[AsAction], and the built-in "delete-selected"), the CSV export and import, before /{id}.
         $routes->add($metadata->routePrefix() . 'action', new Route(
             $base . '/action/{action}',
             ['_controller' => ActionController::class . '::run', '_admin' => $metadata->name],
@@ -78,6 +80,16 @@ final class AdminRouteLoader extends Loader
             $base . '/export',
             ['_controller' => ActionController::class . '::export', '_admin' => $metadata->name],
             methods: ['GET'],
+        ));
+        $routes->add($metadata->routePrefix() . 'export_custom', new Route(
+            $base . '/export/custom',
+            ['_controller' => ExportController::class, '_admin' => $metadata->name],
+            methods: ['GET', 'POST'],
+        ));
+        $routes->add($metadata->routePrefix() . 'import', new Route(
+            $base . '/import',
+            ['_controller' => ImportController::class, '_admin' => $metadata->name],
+            methods: ['GET', 'POST'],
         ));
         // Inline editing of one field from the list (Field::editableInList()).
         $routes->add($metadata->routePrefix() . 'field', new Route(

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Backoffice;
 
 use AjroudSoftwares\AdminBundle\Attribute\AsAdmin;
+use AjroudSoftwares\AdminBundle\Config\AdminConfig;
 use AjroudSoftwares\AdminBundle\Field\Fields;
 use AjroudSoftwares\AdminBundle\Resource\Admin;
 use App\Entity\Client;
@@ -24,5 +25,10 @@ final class ClientAdmin extends Admin
         $fields->textarea('description');
         $fields->textarea('address');
         $fields->children('quotes');
+    }
+
+    public function configure(AdminConfig $config): void
+    {
+        $config->importable();
     }
 }

@@ -18,6 +18,7 @@ Methods chained on a field in `Admin::fields()`, for example `$fields->text('tit
 | `onlyOnIndex()` | Shows the field on the list page only. |
 | `onlyOnDetail()` | Shows the field on the detail page only. |
 | `onlyOnForm()` | Shows the field in the create and edit forms only. |
+| `showOnIndex()` | Shows the field on the list page too (textarea and rich text fields are left out of lists by default). |
 | `hideOnIndex()` | Hides the field from the list page. |
 | `hideOnDetail()` | Hides the field from the detail page. |
 | `hideOnForm()` | Hides the field from the create and edit forms (read-only field). |

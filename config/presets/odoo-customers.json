@@ -1,0 +1,42 @@
+{
+  "admin": "client",
+  "kind": "import",
+  "name": "Odoo: contacts → clients",
+  "description": "Odoo Contacts → Export, “import-compatible” technical names or the usual labels",
+  "settings": {
+    "fields": {
+      "username": {
+        "column": [
+          "name",
+          "Name",
+          "Display Name",
+          "display_name"
+        ]
+      },
+      "email": {
+        "column": [
+          "email",
+          "Email"
+        ],
+        "rules": "trim | lower"
+      },
+      "address": {
+        "column": [
+          "street",
+          "Street"
+        ],
+        "rules": "append:zip=>\\n | append:Zip=>\\n | append:city=>\\s | append:City=>\\s"
+      },
+      "description": {
+        "column": [
+          "comment",
+          "Notes"
+        ]
+      }
+    },
+    "mode": "upsert",
+    "keys": [
+      "email"
+    ]
+  }
+}

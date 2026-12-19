@@ -61,6 +61,9 @@ final class MenuBuilder implements ResetInterface
         $items = [];
         $groups = [];
         foreach ($this->registry->all() as $metadata) {
+            if (!$metadata->menu) {
+                continue;
+            }
             $item = MenuItem::route($metadata->label, $metadata->routeName(Action::Index), icon: $metadata->icon)
                 ->withRole($metadata->attribute(Action::Index))
                 ->withActiveRoutes($metadata->routePrefix());

@@ -86,6 +86,7 @@
         "sort-packages": true
     },
     "suggest": {
+        "ext-zip": "Excel (.xlsx) import and export",
         "gedmo/doctrine-extensions": "Translatable fields as language tabs (Gedmo Translatable)"
     }
 }

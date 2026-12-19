@@ -1,0 +1,48 @@
+{
+  "admin": "product",
+  "kind": "import",
+  "name": "Invoice Ninja: products",
+  "description": "Invoice Ninja export of products (CSV)",
+  "settings": {
+    "fields": {
+      "name": {
+        "column": [
+          "product.product_key",
+          "Product Key",
+          "Product",
+          "Item"
+        ]
+      },
+      "description": {
+        "column": [
+          "product.notes",
+          "Notes",
+          "Description"
+        ]
+      },
+      "unitPrice": {
+        "column": [
+          "product.price",
+          "Price"
+        ]
+      },
+      "purchasePrice": {
+        "column": [
+          "product.cost",
+          "Cost"
+        ]
+      },
+      "tva": {
+        "column": [
+          "product.tax_rate1",
+          "Tax Rate 1",
+          "Tax Rate"
+        ]
+      }
+    },
+    "mode": "upsert",
+    "keys": [
+      "name"
+    ]
+  }
+}

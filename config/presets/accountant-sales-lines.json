@@ -1,0 +1,57 @@
+{
+  "admin": "invoice",
+  "kind": "export",
+  "name": "Accountant: sales journal, line by line",
+  "description": "Invoices sent last month, one row per line",
+  "settings": {
+    "columns": [
+      {
+        "path": "number",
+        "title": ""
+      },
+      {
+        "path": "sentAt",
+        "title": ""
+      },
+      {
+        "path": "prospect.username",
+        "title": ""
+      },
+      {
+        "path": "lines.description",
+        "title": ""
+      },
+      {
+        "path": "lines.quantity",
+        "title": ""
+      },
+      {
+        "path": "lines.unit",
+        "title": ""
+      },
+      {
+        "path": "lines.unitPrice",
+        "title": ""
+      },
+      {
+        "path": "lines.total",
+        "title": ""
+      },
+      {
+        "path": "tva",
+        "title": ""
+      },
+      {
+        "path": "devise",
+        "title": ""
+      }
+    ],
+    "format": "xlsx",
+    "dateFormat": "d/m/Y",
+    "header": true,
+    "period": {
+      "field": "sentAt",
+      "range": "last_month"
+    }
+  }
+}

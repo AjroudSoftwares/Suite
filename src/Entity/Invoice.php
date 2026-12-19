@@ -27,6 +27,13 @@ class Invoice extends AbstractQuote
      */
     #[ORM\OneToMany(mappedBy: 'invoice', targetEntity: Signed::class)]
     private Collection $signature;
+    /** @var Collection<int, Payment> */
+    #[ORM\OneToMany(targetEntity: Payment::class, mappedBy: 'invoice')]
+    #[ORM\OrderBy(['date' => 'ASC'])]
+    private Collection $payments;
+    /** @var Collection<int, CreditNote> */
+    #[ORM\OneToMany(targetEntity: CreditNote::class, mappedBy: 'invoice')]
+    private Collection $creditNotes;
     public function getPrefix(): string
     {
         return 'FAC';
@@ -46,6 +53,33 @@ class Invoice extends AbstractQuote
     {
         parent::__construct();
         $this->signature = new ArrayCollection();
+        $this->payments = new ArrayCollection();
+        $this->creditNotes = new ArrayCollection();
+    }
+
+    /** @return Collection<int, Payment> */
+    public function getPayments(): Collection
+    {
+        return $this->payments;
+    }
+
+    /** @return Collection<int, CreditNote> */
+    public function getCreditNotes(): Collection
+    {
+        return $this->creditNotes;
+    }
+
+    /** Received so far (payments) plus credited (credit notes), with tax. */
+    public function getSettled(): float
+    {
+        return round(array_sum($this->payments->map(static fn (Payment $p): float => $p->getAmount())->toArray())
+            + array_sum($this->creditNotes->map(static fn (CreditNote $c): float => $c->getTotal())->toArray()), 2);
+    }
+
+    /** What the client still owes, with tax. */
+    public function getBalance(): float
+    {
+        return round($this->getTotal() - $this->getSettled(), 2);
     }
 
     public function getDueDate(): ?DateTimeInterface

@@ -1,0 +1,67 @@
+{
+  "admin": "expense",
+  "kind": "import",
+  "name": "Dolibarr: supplier invoices → expenses",
+  "description": "Dolibarr export of supplier invoices; missing suppliers are created",
+  "settings": {
+    "fields": {
+      "supplier": {
+        "column": [
+          "Nom tiers",
+          "Raison sociale",
+          "Tiers",
+          "Fournisseur",
+          "Third-party name",
+          "Supplier",
+          "s.nom"
+        ]
+      },
+      "reference": {
+        "column": [
+          "Réf. fournisseur",
+          "Réf. facture fournisseur",
+          "Supplier ref.",
+          "Supplier invoice ref.",
+          "Réf.",
+          "Ref.",
+          "f.ref_supplier",
+          "f.ref"
+        ]
+      },
+      "date": {
+        "column": [
+          "Date facturation",
+          "Date facture",
+          "Date",
+          "Invoice date",
+          "f.datef"
+        ]
+      },
+      "dueDate": {
+        "column": [
+          "Date limite règlement",
+          "Date d'échéance",
+          "Due date",
+          "f.date_lim_reglement"
+        ]
+      },
+      "amount": {
+        "column": [
+          "Montant HT",
+          "Total HT",
+          "Amount (excl. tax)",
+          "Amount excl. tax",
+          "f.total_ht"
+        ]
+      },
+      "category": {
+        "value": "other"
+      }
+    },
+    "mode": "upsert",
+    "keys": [
+      "reference"
+    ],
+    "createMissing": true
+  }
+}

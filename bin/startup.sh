@@ -18,4 +18,33 @@ cp "$root/user-group.conf" /usr/local/etc/php-fpm.d/zz-docker.conf || echo "star
 # No longer used in production (see App\Kernel::getCacheDir)
 rm -rf "$root/var/cache"
 
+# Public demo: an App Service whose name contains "demo" (config/demo_env.php gives it its settings). Its data lives
+# in /home/data, owned by the PHP-FPM user; the first start installs it and loads the demo company, in the
+# background so the site comes up (about a minute of errors meanwhile); later starts run pending migrations. The first admin's password is in
+# /home/data/.admin-password (root only); visitors log in as demo / demo. SUITE_DEMO=0 turns all this off.
+site_name=$(printf '%s' "${WEBSITE_SITE_NAME:-}" | tr '[:upper:]' '[:lower:]')
+case "$site_name" in *demo*) demo=${SUITE_DEMO:-1} ;; *) demo=0 ;; esac
+if [ "$demo" = 1 ]; then
+    data=/home/data
+    mkdir -p "$data" && chown nobody:nogroup "$data"
+    if [ ! -L "$root/var/data" ]; then
+        rm -rf "$root/var/data" && mkdir -p "$root/var" && ln -s "$data" "$root/var/data" || echo "startup: var/data not linked to $data" >&2
+    fi
+    if [ ! -s "$data/.secret" ]; then
+        su -s /bin/sh nobody -c "php -r 'echo bin2hex(random_bytes(32));' > $data/.secret" || echo "startup: demo secret not written" >&2
+    fi
+    if [ ! -s "$data/db.sqlite" ]; then
+        password=$(php -r 'echo bin2hex(random_bytes(12));')
+        ( umask 077 && printf '%s\n' "$password" > "$data/.admin-password" )
+        website=https://${WEBSITE_HOSTNAME:-localhost}
+        (
+            cd "$root" && su -s /bin/sh nobody -c "php bin/console suite:install --no-interaction --admin=admin --admin-password=$password --company='Ajroud Suite (démo)' --website=$website \
+                && php bin/console suite:demo:load --reset --no-interaction"
+        ) > "$data/install.log" 2>&1 &
+    else
+        # Each deploy: pending migrations at once (app:migrate backs up first), so the demo never waits for a click.
+        ( cd "$root" && su -s /bin/sh nobody -c "php bin/console app:migrate --no-interaction" ) > "$data/migrate.log" 2>&1 &
+    fi
+fi
+
 exit 0

@@ -1,0 +1,57 @@
+{
+  "admin": "expense",
+  "kind": "import",
+  "name": "Invoice Ninja: expenses",
+  "description": "Invoice Ninja export of expenses (CSV); missing vendors are created as suppliers",
+  "settings": {
+    "fields": {
+      "supplier": {
+        "column": [
+          "vendor.name",
+          "Vendor Name",
+          "Vendor"
+        ]
+      },
+      "date": {
+        "column": [
+          "expense.date",
+          "Date"
+        ]
+      },
+      "reference": {
+        "column": [
+          "expense.number",
+          "expense.transaction_reference",
+          "Number",
+          "Transaction Reference"
+        ]
+      },
+      "amount": {
+        "column": [
+          "expense.amount",
+          "Amount"
+        ]
+      },
+      "tva": {
+        "column": [
+          "expense.tax_rate1",
+          "Tax Rate 1",
+          "Tax Rate"
+        ]
+      },
+      "notes": {
+        "column": [
+          "expense.public_notes",
+          "Public Notes",
+          "Notes"
+        ]
+      },
+      "category": {
+        "value": "other"
+      }
+    },
+    "mode": "create",
+    "keys": [],
+    "createMissing": true
+  }
+}

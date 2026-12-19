@@ -13,6 +13,7 @@ use Symfony\Component\HttpKernel\KernelEvents;
  * Marks public pages as cacheable by shared caches (Symfony's HTTP cache, later Cloudflare). Browsers always
  * revalidate, so a visitor sees an update as soon as the shared cache has it.
  * If a page starts using the session, Symfony makes its response private again (and PublicCacheTest fails).
+ * A module's public page opts in with the route default `_public_cache: true` (modules/README.md).
  */
 final class PublicCacheSubscriber implements EventSubscriberInterface
 {
@@ -37,7 +38,7 @@ final class PublicCacheSubscriber implements EventSubscriberInterface
             !$event->isMainRequest()
             || !$request->isMethodCacheable()
             || $response->getStatusCode() !== Response::HTTP_OK
-            || !in_array($request->attributes->get('_route'), self::ROUTES, true)
+            || (!in_array($request->attributes->get('_route'), self::ROUTES, true) && $request->attributes->get('_public_cache') !== true)
             // Arbitrary query strings would let anyone fill the cache with copies of the same page.
             || $request->getQueryString() !== null
         ) {

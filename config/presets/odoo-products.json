@@ -1,0 +1,46 @@
+{
+  "admin": "product",
+  "kind": "import",
+  "name": "Odoo: products",
+  "description": "Odoo Sales → Products → Export",
+  "settings": {
+    "fields": {
+      "sku": {
+        "column": [
+          "default_code",
+          "Internal Reference"
+        ]
+      },
+      "name": {
+        "column": [
+          "name",
+          "Name"
+        ]
+      },
+      "description": {
+        "column": [
+          "description_sale",
+          "Sales Description",
+          "description",
+          "Description"
+        ]
+      },
+      "unitPrice": {
+        "column": [
+          "list_price",
+          "Sales Price"
+        ]
+      },
+      "purchasePrice": {
+        "column": [
+          "standard_price",
+          "Cost"
+        ]
+      }
+    },
+    "mode": "upsert",
+    "keys": [
+      "sku"
+    ]
+  }
+}

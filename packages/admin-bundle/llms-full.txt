@@ -132,7 +132,7 @@ final class ArticleAdmin extends Admin
 
     public function configure(AdminConfig $config): void
     {
-        $config->defaultSort('publishedAt', 'DESC')->perPage(20);
+        $config->defaultSort('publishedAt', 'DESC')->perPage(20)->importable();
     }
 
     // Runs before the create or edit form saves the article.
@@ -615,7 +615,7 @@ final class ArticleAdmin extends Admin
 
     public function configure(AdminConfig $config): void
     {
-        $config->defaultSort('publishedAt', 'DESC')->perPage(20);
+        $config->defaultSort('publishedAt', 'DESC')->perPage(20)->importable();
     }
 
     // Runs before the create or edit form saves the article.
@@ -788,6 +788,49 @@ Bootstrap's own variables (`--bs-*`) and utility classes work as usual.
 - Write new rules with logical properties (`margin-inline-start`, not `margin-left`) so they also work right-to-left.
 
 
+<!-- source: docs/how-to/export-profiles.md -->
+
+# Export with profiles
+
+**Result:** the list's **Export** button becomes a menu: *The list as CSV* and *The list as Excel* (quick exports of the list's columns), one entry per saved export profile, and *Choose columns and format…*, which opens the export page (`/admin/<name>/export/custom`). Every admin has it; it needs the list permission.
+
+## 1. The export page
+
+- **Columns, in order:** any field of the admin, and the fields of a related record (`client.email`, `category.name`), each with the title it gets in the file. Number the rows to reorder them; *— remove —* drops one; the empty rows add columns.
+- **One row per child:** a column of a `children` field (`lines.description`, *Lines › Description*) exports one row per child record, the parent's columns repeated (an invoice line by line); a parent without children gives one row with those columns empty.
+- **Format:** CSV, Excel (`.xlsx`) or JSON. Excel keeps numbers, booleans and dates typed (in the chosen date format), bolds and freezes the title row with filter buttons, and never reads a text as a formula. For CSV: separator (`;`, `,`, tab), encoding (UTF-8 with a BOM, or Windows-1252 for old Excel), decimal separator, date format (`2026-12-31`, `31/12/2026`, `12/31/2026`, `31.12.2026`), column titles on the first line or not. JSON keeps numbers and booleans typed.
+- **Period:** on a date field, *this month*, *last month*, *this quarter*, *last year*, *from … to …*… The period is computed when the export runs, so a saved "last month" profile always exports the previous month.
+- **List filters:** opened from the list, the page keeps its search and filters; untick *Only the records of the list* to export everything.
+- **Preview** shows the first ten lines; **Download** gives the file (up to 10,000 records).
+
+## 2. Profiles
+
+The same profile bar as the import ([Import CSV files](import-csv.md)): save the page's settings under a name, load or delete one, download it as JSON and upload it back. A saved profile appears in the list's Export menu and downloads at once, with the list's current search and filters.
+
+Profiles go through `ProfileStore` (kind `ProfileStore::EXPORT`), in the session by default; alias it to your storage to share them.
+
+Your app can ship ready-made export profiles (an accountant's journal, a partner's format): see [presets](import-csv.md#presets).
+
+## 3. From your code
+
+`ProfileExporter::export()` runs a profile anywhere (a console command, a scheduled job, an API):
+
+```php
+$file = $exporter->export('invoice', $profiles->load('invoice', ProfileStore::EXPORT, 'Accountant') ?? [], ['q' => 'paid']);
+file_put_contents($file->filename, $file->content);
+```
+
+A fourth argument adds conditions to the query, for example to export only what changed since the last run:
+
+```php
+$file = $exporter->export('invoice', $settings, refine: static function (QueryBuilder $qb, string $alias) use ($since): void {
+    $qb->andWhere($alias . '.updatedAt >= :since')->setParameter('since', $since);
+});
+```
+
+The page template is `crud/export.html.twig` (blocks `export_columns`, `export_options`, `export_preview`); the list's menu is in `crud/index.html.twig` (`admin_export_profiles()`, `admin_custom_export_path()`).
+
+
 <!-- source: docs/how-to/extend-an-admin.md -->
 
 # Extend an admin
@@ -858,6 +901,186 @@ Errors are reported when the container is compiled, not at runtime:
 - an extension action has the same name as another action of the admin.
 
 `bin/console admin:debug <admin>` shows the extensions of an admin, in the order they run.
+
+
+<!-- source: docs/how-to/import-csv.md -->
+
+# Import CSV files
+
+**Result:** an **Import** button next to Export on the list. The user uploads a CSV or Excel (`.xlsx`) file and, for each field, picks the column (or a fixed value) and optional transformation rules. They choose whether lines create or update records, save these settings as a profile for the next file, check every line in a dry run, and import. They can download the rejected lines with their problem to fix and re-import, and undo a recent import.
+
+## 1. Turn it on
+
+```php
+public function configure(AdminConfig $config): void
+{
+    $config->importable();
+}
+```
+
+The button and the page (`/admin/<name>/import`) need the create page: they follow its security attribute (`ADMIN_<NAME>_NEW`) and disappear when `Action::New` is disabled. The full example is [ArticleAdmin](../examples/src/Admin/ArticleAdmin.php).
+
+## 2. What the file can contain
+
+- One record per line, column names on the first line. Up to 2,000 lines and 2 MB.
+- **CSV:** comma, semicolon or tab separated (detected), UTF-8 with or without BOM; Windows-1252 files (old Excel) are converted.
+- **Excel (`.xlsx`):** the first visible sheet, recognised by its content whatever the file name. Dates come in as dates (`2026-12-31`, `2026-12-31 14:30`), numbers as typed (`1746.5`, never `1.7465E+3`), formulas as their last computed value; empty rows are skipped. Old `.xls` files must be saved as `.xlsx` or CSV first. `XlsxReader::read($path)` gives you the same header and rows in your own code.
+- A column fills a field of the create form, except images, `children` and multiple relations. Columns are matched to fields by field name or label, ignoring case and accents; **Empty CSV template** and **Empty Excel template** give a file with the expected columns. Unused columns are listed under the mapping.
+- Values are read leniently:
+
+| Field type | Accepted |
+|---|---|
+| `date`, `datetime` | `2026-12-31`, `31/12/2026`, `31.12.2026`, an Excel serial number (`46022`), with `14:30` for date-times |
+| `number`, `money`, `percent`, `integer` | `1234.5`, `1 234,50`, `1,234.50`, `19%` |
+| `boolean` | `1`/`0`, `yes`/`no`, `true`/`false`, `oui`/`non`, `نعم`/`لا` (empty = unticked) |
+| `choice` | the stored value or its label, any case |
+| `relation` | the related record's id, or the text of its admin's first text field (a category's name…), any case |
+
+## 3. Where each field comes from
+
+Each field row has a source and a **Value or rules** box:
+
+- **A column**: the box holds rules, applied in order and separated by `|`, for example `trim | map:Oui=>1;Non=>0`.
+- **— fixed value —**: the box holds the value itself, the same for every line (a status, a currency, a category).
+- **— ignore —**: the field keeps the form's default.
+
+| Rule | Example | Does |
+|---|---|---|
+| `trim`, `upper`, `lower`, `capitalize` | `upper` | spaces and case |
+| `digits` | `digits` | keeps only digits (phone numbers, tax ids) |
+| `replace` | `replace:-=>/` | replaces a text |
+| `regex` | `regex:^INV-=>` | replaces a regular expression |
+| `map` | `map:Oui=>1;Non=>0;*=>0` | translates values, `*` for any other |
+| `default` | `default:TND` | value when the cell is empty |
+| `prefix`, `suffix` | `prefix:FR-` | adds text around a non-empty value |
+| `append` | `append:City=>,\s` | adds another column of the line, with a separator (`\n` a new line, `\s` a space: spaces at the end of a rule are trimmed) |
+| `part` | `part: =>1` | the Nth piece split on a separator (`-1` = last) |
+| `multiply`, `divide` | `divide:100` | numbers (cents → units, 19 → 0.19) |
+| `date` | `date:m/d/Y` | reads a date in that PHP format |
+| `find` | `find:email` | finds the related record by that field instead of its id or name |
+
+An unknown rule or a bad argument is reported before anything runs.
+
+## 4. Create, update or both
+
+**Lines** sets what a line does:
+
+| Mode | A line matching an existing record | Another line |
+|---|---|---|
+| create new records | — (all lines create) | created |
+| update existing records, create the others | updated | created |
+| update existing records only | updated | rejected |
+| create new records, skip existing ones | skipped | created |
+
+Except for *create*, tick the fields that find existing records (**Existing records are found by**: a reference, an email, a tax id…; text, number, choice and relation fields). A line with an empty key is rejected. An update changes only the fields that have a source, and needs the edit permission (`ADMIN_<NAME>_EDIT`).
+
+**Create missing related records** creates a related record that is not found (a supplier, a client…) through its admin's create form, with the one known field; without it the line is rejected.
+
+## 5. Documents with lines
+
+An admin with a `children` field whose records have their own admin (an invoice and its lines) can import both from one file, one row per line:
+
+- **Each document has lines** picks the `children` field; its fields get their own sources and rules, like the document's.
+- **Lines of the same document share** picks the column that groups rows (the invoice number). A row with the same value, or an empty one after a document's first row, belongs to that document; without a column, each row is a document with one line.
+- The document's fields come from the first row of its group. Each line goes through the child admin's create form, with its parent set (the field the `children` field is mapped by) and, when the child has a `position` field without a source, numbered in file order.
+- A document is saved with all its lines or not at all: one bad line rejects its whole group, and every line of the group goes to the rejected-lines file.
+- Lines are added to the documents the import creates. In the update modes, an existing document gets its fields updated and keeps its lines.
+- Undo deletes the lines, then the document.
+
+The block is `import_lines`.
+
+## 6. Profiles
+
+The settings of the mapping step (sources, rules, mode, keys) can be saved under a name: **Save** in the profile bar. On the next upload, **Apply a saved profile** fills them in at once; columns the profile expects but the file lacks are listed. A profile can also be loaded, deleted, downloaded as JSON and uploaded back (to prepare a client's profiles in advance, or keep them in version control):
+
+```json
+{"admin": "article", "name": "Supplier X", "settings": {"fields": {"title": {"column": "Name", "value": null, "rules": "trim"}, "price": {"column": "Cost", "value": null, "rules": "multiply:2"}}, "mode": "upsert", "keys": ["title"], "createMissing": true}}
+```
+
+To copy or rename a profile, load it and save it under another name.
+
+### Presets
+
+Ready-made profiles that ship with your app (*WordPress posts*, *Dolibarr third parties*, *Accountant: sales journal*) are listed apart in every profile select, import and export, and an export preset is in the list's Export menu. Users apply one as is, or adjust it: saving under the preset's name keeps their version, deleting that profile restores the preset.
+
+Give them with a service implementing `ProfilePresetProvider` (autoconfigured). In import settings a column can list alternatives: the first one found in the file is used, ignoring case, accents and punctuation, so one preset fits the English and French exports of the same tool:
+
+<!-- example: src/Import/ArticlePresets.php -->
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace App\Import;
+
+use AjroudSoftwares\AdminBundle\Import\ProfilePreset;
+use AjroudSoftwares\AdminBundle\Import\ProfilePresetProvider;
+use AjroudSoftwares\AdminBundle\Import\ProfileStore;
+
+/** Ready-made profiles for articles: posts exported from WordPress in, a short list for a newsletter out. */
+final class ArticlePresets implements ProfilePresetProvider
+{
+    public function presets(): iterable
+    {
+        yield new ProfilePreset('article', ProfileStore::IMPORT, 'WordPress posts', [
+            'fields' => [
+                // Alternatives: the first column found in the file is used (case and accents aside).
+                'title' => ['column' => ['post_title', 'Title']],
+                'status' => ['column' => ['post_status', 'Status'], 'rules' => 'lower | map:publish=>published;*=>draft'],
+                'category' => ['column' => ['category', 'Categories']],
+            ],
+            'mode' => 'upsert',
+            'keys' => ['title'],
+        ], 'CSV from WP All Export or the WordPress exporter');
+
+        yield new ProfilePreset('article', ProfileStore::EXPORT, 'Newsletter', [
+            'columns' => [['path' => 'title', 'title' => 'Title'], ['path' => 'category.name', 'title' => 'Section']],
+            'format' => 'xlsx',
+        ], 'Titles and sections, for the newsletter');
+    }
+}
+```
+
+Or keep them as files: register a `PresetDirectory` with a folder of profile files, in the format the profile bar downloads (add `"kind": "export"` and an optional `"description"`):
+
+```php
+$services->set('app.presets', PresetDirectory::class)->arg('$directory', '%kernel.project_dir%/config/presets');
+```
+
+## 7. History and undo
+
+Each import that changed something is recorded (who, when, file, profile, counts, and what it changed). The upload page lists the recent ones; **Undo** deletes the records the import created (related records created on the fly included) and puts back the previous values of the records it updated. A record changed since the import, or still used by another record, is kept, and the message says how many. Undoing updates needs the edit permission.
+
+Profiles and history live in the user's session by default. To keep and share them, alias the two interfaces to your storage (it can fall back to `SessionExchangeStore` until its tables exist):
+
+```yaml
+# config/services.yaml
+AjroudSoftwares\AdminBundle\Import\ProfileStore: '@App\Exchange\DoctrineExchangeStore'
+AjroudSoftwares\AdminBundle\Import\ImportHistory: '@App\Exchange\DoctrineExchangeStore'
+```
+
+## 8. How lines are saved
+
+Each line goes through the admin's form (create or edit): the same validation, the same defaults from `createEntity()`, and the `beforeSave()` / `afterSave()` hooks of the admin and its extensions (on import only). **Check every line** is an exact dry run: it runs everything, related records created on the fly included, in a database transaction that is rolled back, and tells how many lines would create, update or be skipped. **Import** saves the valid lines one by one, so an error on line 40 does not undo lines 1 to 39; a database error stops the import at that line. The file waits in the session between the steps.
+
+**Download these lines** returns the rejected lines in the uploaded file's format (an `.xlsx` for an Excel file, otherwise a CSV with semicolons, UTF-8 with BOM) with a last *Problem* column: fix them in a spreadsheet and import that file.
+
+## 9. Large files in the background
+
+In the request, an import covers up to 2,000 lines (and 2 MB). Register a service implementing `BackgroundImports` and the page accepts files up to its `maxRows()` (and 10 MB): the check still covers the first 2,000 lines, and an import of more than `BackgroundImports::BACKGROUND_FROM` (300) lines goes to `start()` with an `ImportJob` (admin, table, settings, file, profile, user). The page lists `progress()` (a list of `ImportProgress`: lines done, counts, first rejected lines, failure) and reloads itself while one runs.
+
+Your service decides where the import runs (after the response, a Messenger worker, a cron job). `ImportRunner` does the work:
+
+```php
+foreach ($this->runner->chunks($resource, $job->header, $job->rows, $job->settings, 100) as $part) {
+    $result = $this->runner->run($resource, $job->header, $part, $job->settings, save: true); // lines numbered as in the file
+    // save the progress and $result['changes'], then record an ImportRun in the ImportHistory at the end
+}
+```
+
+`chunks()` keeps the lines of one document together. Import forms carry no CSRF token (the page checks its own), so `run()` works without a session.
+
+The page template is `crud/import.html.twig` (blocks `import_upload`, `import_history`, `import_background`, `import_profiles`, `import_mapping`, `import_lines`, `import_options`, `import_result`); override it like any other ([Override templates](override-templates.md)).
 
 
 <!-- source: docs/how-to/migrate-from-sonata.md -->
@@ -1346,6 +1569,7 @@ AjroudSoftwares\AdminBundle\Upload\FileStorage: '@App\Admin\MediaStorage'
 | `group` | none | Menu section; admins with the same group share it |
 | `role` | `ajroud_admin.role` | Role or security attribute required for every page of this admin |
 | `order` | `0` | Menu position, lower first, then by label |
+| `menu` | `true` | `false`: no menu entry, for an admin reached from another one (the records of a `children` field, e.g. invoice lines) |
 
 Two admins cannot share a name: set `name` on one of them.
 
@@ -1372,6 +1596,7 @@ The admin is a service: inject what you need in its constructor (for example `Se
 |---|---|---|
 | `defaultSort(string $field, string $direction = 'ASC')` | identifier, descending | Sort when the user has not clicked a header |
 | `perPage(int $perPage)` | 25 | Rows per page, 1 to 500 |
+| `importable(bool $importable = true)` | off | Adds **Import** to the list: rows of a CSV file become records through the create form ([Import CSV files](../how-to/import-csv.md)). Needs the create page |
 | `disable(Action ...$actions)` | all enabled | Removes pages (`Action::New`, `Edit`, `Detail`, `Delete`): their routes answer 403 and their buttons disappear. The list cannot be disabled |
 
 ## Security attributes
@@ -1455,6 +1680,7 @@ Methods chained on a field in `Admin::fields()`, for example `$fields->text('tit
 | `onlyOnIndex()` | Shows the field on the list page only. |
 | `onlyOnDetail()` | Shows the field on the detail page only. |
 | `onlyOnForm()` | Shows the field in the create and edit forms only. |
+| `showOnIndex()` | Shows the field on the list page too (textarea and rich text fields are left out of lists by default). |
 | `hideOnIndex()` | Hides the field from the list page. |
 | `hideOnDetail()` | Hides the field from the detail page. |
 | `hideOnForm()` | Hides the field from the create and edit forms (read-only field). |
@@ -1556,6 +1782,27 @@ Classes listed here follow semantic versioning. Classes marked `@internal` in th
 | `AjroudSoftwares\AdminBundle\Form\ListType` | A list of strings edited one per line; usable in your own forms |
 | `AjroudSoftwares\AdminBundle\Upload\FileStorage` | Interface of the file storage used by image fields: `store()`, `delete()`, `url()`. Alias it to your service ([upload images](../how-to/upload-images.md)) |
 | `AjroudSoftwares\AdminBundle\Translation\TranslatableAdapter` | Interface reading and writing translations: `translatableFields()`, `defaultLocale()`, `useDefaultLocale()`, `load()`, `save()`, `searchCondition()` (a DQL condition for the list search, or `null`). Alias it to your implementation for a translation system other than Gedmo ([translate fields](../how-to/translate-fields.md)) |
+
+## Import and export
+
+| Class | Role |
+|---|---|
+| `AjroudSoftwares\AdminBundle\Import\ProfileStore` | Interface of saved import and export profiles, per admin, kind (`ProfileStore::IMPORT`, `ProfileStore::EXPORT`) and name: `names()`, `load()`, `save()`, `delete()`. Alias it to keep profiles in your database ([import CSV files](../how-to/import-csv.md)) |
+| `AjroudSoftwares\AdminBundle\Export\ProfileExporter` | `export(admin, settings, listQuery = [], refine = null)`: the file of an export profile (columns, related fields, format, period), for your commands and jobs; `refine` adds query conditions (`fn (QueryBuilder $qb, string $alias)`, e.g. records changed since the last run) ([export profiles](../how-to/export-profiles.md)) |
+| `AjroudSoftwares\AdminBundle\Export\ExportFile` | What `export()` returns: `content`, `filename`, `mimeType`, `rows`; `response()` for a download |
+| `AjroudSoftwares\AdminBundle\Import\ImportHistory` | Interface of the import history used by undo: `record()`, `latest()`, `get()`. Alias it like the profile store |
+| `AjroudSoftwares\AdminBundle\Import\ImportRun` | One recorded import: `id`, `admin`, `file`, `profile`, `user`, `at`, `counts`, `changes`, `undoneAt`; `undone()`, `canUndo()`, `toArray()`, `fromArray()`; templates receive a list as `runs` |
+| `AjroudSoftwares\AdminBundle\Export\XlsxWriter` | `write(rows, header = false, dateFormat = 'yyyy-mm-dd', sheet = 'Sheet1')`: an Excel workbook (`.xlsx`, one sheet) as bytes; cells keep their type (numbers, booleans, `\DateTimeInterface` as dates), text is never a formula; `MIME_TYPE`. No dependency (ZipArchive) |
+| `AjroudSoftwares\AdminBundle\Import\XlsxReader` | `read(path)`: the first visible sheet of an `.xlsx` as `[header, rows]` of text (dates `2026-12-31`, plain numbers); `sniff(bytes)` tells a workbook from a CSV |
+| `AjroudSoftwares\AdminBundle\Import\ProfilePresetProvider` | Interface (autoconfigured) of ready-made profiles: `presets()` yields `ProfilePreset`s, listed apart in the profile selects and loaded when no saved profile has their name ([presets](../how-to/import-csv.md#presets)) |
+| `AjroudSoftwares\AdminBundle\Import\ProfilePreset` | One preset: `admin`, `kind`, `name`, `settings`, `description`; `fromArray()` reads a profile file. An import column may list alternatives |
+| `AjroudSoftwares\AdminBundle\Import\PresetDirectory` | A provider reading a folder of profile files (`*.json`, as the profile bar downloads them) |
+| `AjroudSoftwares\AdminBundle\Import\ImportRunner` | `describe(resource)`: what an import can fill, as plain data (fields with label, type and key, lines, modes, rules), for an API or an AI agent; `guess(resource, header)`: settings from column titles; `run(resource, header, rows, settings, save)`: checks or imports rows (flat, or documents with lines), lines numbered by row key; `chunks(resource, header, rows, settings, size)` cuts a table into parts keeping documents whole ([background imports](../how-to/import-csv.md#9-large-files-in-the-background)) |
+| `AjroudSoftwares\AdminBundle\Import\BackgroundImports` | Interface of a service running large imports away from the request: `maxRows()`, `start(ImportJob)`, `progress(admin)`; `BACKGROUND_FROM` lines and above go there |
+| `AjroudSoftwares\AdminBundle\Import\ImportJob` | An import handed to `start()`: `admin`, `header`, `rows`, `settings`, `file`, `profile`, `user` |
+| `AjroudSoftwares\AdminBundle\Import\ImportProgress` | A background import as the page lists it: `id`, `file`, `user`, `at`, `status` (`RUNNING`, `DONE`, `FAILED`), `total`, `done`, `counts`, `errors`, `error`; `percent()`, `isRunning()` |
+| `AjroudSoftwares\AdminBundle\Import\ImportSettings` | Settings of an import (fields with column, value and rules; mode; keys; lines): `fromArray(data, header)`, `fromForm(form)`, `toArray()` |
+| `AjroudSoftwares\AdminBundle\Import\SessionExchangeStore` | The default for both interfaces (the user's session); your own store can fall back to it before its tables exist |
 
 ## Dashboard
 
@@ -1659,6 +1906,8 @@ Paths are relative to the prefix of the `ajroud_admin` route import (for example
 | `ajroud_admin_widget` | `/widget/{name}` | GET |
 | `ajroud_admin_{name}_action` | `/{name}/action/{action}` | GET, POST |
 | `ajroud_admin_{name}_export` | `/{name}/export` | GET |
+| `ajroud_admin_{name}_export_custom` | `/{name}/export/custom` | GET, POST |
+| `ajroud_admin_{name}_import` | `/{name}/import` | GET, POST |
 | `ajroud_admin_{name}_field` | `/{name}/{id}/field/{field}` | GET, POST |
 | `ajroud_admin_{name}_index` | `/{name}` | GET |
 | `ajroud_admin_{name}_new` | `/{name}/new` | GET, POST |
@@ -1694,6 +1943,128 @@ Domain `AjroudAdmin`. Shipped languages: `ar`, `en`, `fr`. Override a message by
 | `dashboard.vs_previous` | vs previous period |
 | `dashboard.no_data` | No data yet. |
 | `dashboard.error` | This widget could not be loaded. |
+| `crud.import.button` | Import |
+| `crud.import.button_help` | Create or update records from a CSV or Excel file |
+| `crud.import.title` | Import %resource% |
+| `crud.import.help` | A CSV or Excel (.xlsx, first sheet) file, one record per line, column names on the first line. Up to %max% lines. You choose where each field comes from, how values are transformed, and whether lines create or update records; every line is checked before anything is saved. |
+| `crud.import.file` | CSV or Excel file |
+| `crud.import.upload` | Read the file |
+| `crud.import.template` | Empty CSV template |
+| `crud.import.template_xlsx` | Empty Excel template |
+| `crud.import.unreadable` | The file could not be read: it must be a CSV or Excel file with column names on the first line and at least one record, under 2 MB. |
+| `crud.import.expired` | The file is no longer available: upload it again. |
+| `crud.import.mapping` | Where each field comes from (%rows% lines) |
+| `crud.import.column` | Column |
+| `crud.import.field` | Field |
+| `crud.import.sample` | Examples |
+| `crud.import.ignore` | — ignore — |
+| `crud.import.check` | Check every line |
+| `crud.import.run` | Import %valid% valid lines |
+| `crud.import.checked` | %valid% lines can be imported, %invalid% have problems (they will be skipped). |
+| `crud.import.done` | %created% records created, %updated% updated, %skipped% lines skipped. |
+| `crud.import.too_many` | Only the first %max% lines are read. |
+| `crud.import.errors` | Lines with problems |
+| `crud.import.line` | Line |
+| `crud.import.problem` | Problem |
+| `crud.import.rules` | Value or rules |
+| `crud.import.fixed` | — fixed value — |
+| `crud.import.rules_help` | Transformation rules |
+| `crud.import.rules_intro` | Steps applied in order, separated by \|, for example trim \| map:Oui=>1;Non=>0. With a fixed value, type the value itself. Available: |
+| `crud.import.unused` | Columns not used: |
+| `crud.import.mode` | Lines |
+| `crud.import.modes.create` | create new records |
+| `crud.import.modes.upsert` | update existing records, create the others |
+| `crud.import.modes.update` | update existing records only |
+| `crud.import.modes.skip` | create new records, skip existing ones |
+| `crud.import.keys` | Existing records are found by |
+| `crud.import.create_missing` | Create missing related records (a supplier, a client…) |
+| `crud.import.checked_detail` | To create: %created%, to update: %updated%, skipped: %skipped%. |
+| `crud.import.rejected` | Download these lines |
+| `crud.import.not_found` | No existing record matches this line. |
+| `crud.import.missing_key` | %field%: empty, so the existing record cannot be found |
+| `crud.import.keys_required` | Choose the fields that find existing records, or create new records only. |
+| `crud.import.stopped` | The database refused this line, the import stopped here: %error% |
+| `crud.import.lines` | Each document has lines |
+| `crud.import.lines_none` | — no: one record per line of the file — |
+| `crud.import.lines_of` | Yes: %field%, one per line of the file |
+| `crud.import.lines_group` | Lines of the same document share |
+| `crud.import.lines_group_none` | — nothing: one document per line — |
+| `crud.import.lines_help` | Lines with the same value in this column, or an empty one after the first line of a document, belong to that document. Its fields come from its first line. Lines are added to new documents; an existing document keeps its lines. |
+| `crud.import.lines_mapping` | Where each field of %field% comes from |
+| `crud.import.lines_count` | %lines% lines. |
+| `crud.import.document_rejected` | Its document (line %line%) was rejected. |
+| `crud.import.profile` | Profile |
+| `crud.import.profile_apply` | Apply a saved profile |
+| `crud.import.profile_guess` | — guess from the column names — |
+| `crud.import.profile_load` | Load |
+| `crud.import.profile_delete` | Delete this profile |
+| `crud.import.profile_name` | Save these settings as |
+| `crud.import.profile_save` | Save |
+| `crud.import.profile_json` | Download as JSON |
+| `crud.import.profile_file` | Profile file (JSON) |
+| `crud.import.profile_upload` | Use this profile file |
+| `crud.import.profile_saved` | Profile "%name%" saved. |
+| `crud.import.profile_deleted` | Profile "%name%" deleted. |
+| `crud.import.profile_restored` | Preset "%name%" restored. |
+| `crud.import.presets` | Ready-made |
+| `crud.import.profile_name_required` | Give the profile a name. |
+| `crud.import.profile_unreadable` | This file is not an import profile (JSON with "settings"). |
+| `crud.import.missing_columns` | Columns this profile expects but the file lacks: %columns%. These fields are ignored. |
+| `crud.import.update_denied` | You may not edit these records, so lines can only create new ones. |
+| `crud.import.history` | Recent imports |
+| `crud.import.when` | When |
+| `crud.import.result` | Result |
+| `crud.import.undo` | Undo |
+| `crud.import.undone_at` | Undone on %date% |
+| `crud.import.background` | The import of %total% lines runs in the background: follow it below, you can leave this page. |
+| `crud.import.background_title` | Background imports |
+| `crud.import.background_running` | Running |
+| `crud.import.background_done` | Finished |
+| `crud.import.background_failed` | Stopped |
+| `crud.import.background_progress` | %done% of %total% lines |
+| `crud.import.check_partial` | The check covers the first %max% lines; the import runs in the background on all of them. |
+| `crud.import.undone` | Import undone: %undone% changes reversed, %kept% kept (changed since, or still used by other records). |
+| `crud.export_page.title` | Export %resource% |
+| `crud.export_page.columns` | Columns, in order |
+| `crud.export_page.position` | # |
+| `crud.export_page.column_title` | Title in the file |
+| `crud.export_page.remove` | — remove — |
+| `crud.export_page.add` | — add a column — |
+| `crud.export_page.format` | Format |
+| `crud.export_page.delimiter` | Separator |
+| `crud.export_page.delimiters.semicolon` | semicolon (;) |
+| `crud.export_page.delimiters.comma` | comma (,) |
+| `crud.export_page.delimiters.tab` | tab |
+| `crud.export_page.encoding` | Encoding |
+| `crud.export_page.decimal` | Decimals |
+| `crud.export_page.date_format` | Dates |
+| `crud.export_page.header` | Column titles on the first line |
+| `crud.export_page.period` | Period on |
+| `crud.export_page.range` | Period |
+| `crud.export_page.ranges.all` | all |
+| `crud.export_page.ranges.today` | today |
+| `crud.export_page.ranges.this_week` | this week |
+| `crud.export_page.ranges.last_7_days` | last 7 days |
+| `crud.export_page.ranges.this_month` | this month |
+| `crud.export_page.ranges.last_month` | last month |
+| `crud.export_page.ranges.last_30_days` | last 30 days |
+| `crud.export_page.ranges.this_quarter` | this quarter |
+| `crud.export_page.ranges.last_quarter` | last quarter |
+| `crud.export_page.ranges.this_year` | this year |
+| `crud.export_page.ranges.last_year` | last year |
+| `crud.export_page.ranges.custom` | from … to … |
+| `crud.export_page.use_list` | Only the records of the list (its search and filters) |
+| `crud.export_page.preview` | Preview |
+| `crud.export_page.download` | Download |
+| `crud.export_page.preview_title` | First lines |
+| `crud.export_page.empty` | No record matches. |
+| `crud.export_page.quick` | The list as CSV |
+| `crud.export_page.quick_xlsx` | The list as Excel |
+| `crud.export_page.format_csv` | CSV |
+| `crud.export_page.format_xlsx` | Excel (.xlsx) |
+| `crud.export_page.format_json` | JSON |
+| `crud.export_page.customize` | Choose columns and format… |
+| `crud.export_page.no_columns` | Choose at least one column. |
 | `crud.add` | Add %resource% |
 | `crud.search` | Search |
 | `crud.filters` | Filters |
@@ -1731,8 +2102,8 @@ Domain `AjroudAdmin`. Shipped languages: `ar`, `en`, `fr`. Override a message by
 | `crud.remove_image` | Remove the image |
 | `crud.image_replace` | Choose a file to replace the image (JPEG, PNG, WebP, GIF or AVIF, 8 MB at most). |
 | `crud.image_types` | JPEG, PNG, WebP, GIF or AVIF, 8 MB at most. |
-| `crud.export` | Export CSV |
-| `crud.export_help` | Download the rows of this list (search and filters applied) as a CSV file |
+| `crud.export` | Export |
+| `crud.export_help` | Download the rows of this list (search and filters applied) as a file (CSV, Excel, JSON) |
 | `crud.inline.edit` | Click to change |
 | `crud.inline.save` | Save |
 | `crud.inline.cancel` | Cancel |
@@ -1809,7 +2180,7 @@ Blocks you can override from a template that extends a bundle page. Generated fr
 
 | Block | Purpose |
 |---|---|
-| `list_toolbar` | Search box, filter panel and export button above the table. |
+| `list_toolbar` | Search box, filter panel, import and export buttons above the table. |
 | `list_batch` | The "selected rows" bar (batch actions), shown when rows are selected. |
 | `list_table` | The table, or the empty state when there are no rows. |
 | `list_row_actions` | Buttons at the end of each row (custom actions, view, edit, delete). Receives `entity`. |
@@ -1976,6 +2347,14 @@ Available in every template of the app. A test fails if a function exists withou
 
 `admin_export_path(resource, query = {}): string`. URL of the CSV export of the list, with the given search, filters and sort (`list.query`).
 
+### admin_export_profiles
+
+`admin_export_profiles(resource): list<string>`. Names of the saved export profiles of an admin (the list's Export menu).
+
+### admin_custom_export_path
+
+`admin_custom_export_path(resource, query = {}, profile = null, download = false, format = null): string`. URL of the export page (columns, format, period, profiles) carrying the list's search, filters and sort; with a profile, the page opens with it, with a format (`csv`, `xlsx`, `json`) the page starts in that format, and with `download` the file is downloaded at once (`format: 'xlsx', download: true` gives the list's columns as an Excel file).
+
 ### admin_inline_path
 
 `admin_inline_path(resource, entity, field): string`. URL of the one-field form that edits a field from the list (fields with `editableInList()`): GET answers the form as an HTML fragment, POST saves it and answers the cell's new display, or 422 with the form and its errors.
@@ -2079,15 +2458,16 @@ These rules settle design questions. A change that breaks one needs a new decisi
 | **M4b Pages** | Custom pages with the admin layout (documented, example tested), `topbar_items` block, multiple choices | ✅ in 0.1-dev |
 | **M5a Switch** | Pieces for replacing Sonata in a real app: dashboard fallback for users with an admin-specific role, `AdminUrls`, `AdminResponse`, confirmation blocks | ✅ in 0.1-dev |
 | **M5b Release** | Docs website (GitHub Pages from `docs/`), Sonata migration guide, public release | ✅ 0.1.0 |
-| **0.2.0** | From real use (Ajroud Suite modules): admin extensions, create/edit-only fields (`hideOnCreate()`, `hideOnEdit()`), save hooks (`beforeSave()`, `afterSave()`), translated enum choices; what 1.0 promises ([decision 0009](../decisions/0009-what-1-0-promises.md)) | next |
-| **1.0** | Stable API under [decision 0009](../decisions/0009-what-1-0-promises.md), after 0.2 has run in production with no API change needed | after 0.2 |
+| **0.2.0** | From real use (Ajroud Suite modules): admin extensions, create/edit-only fields (`hideOnCreate()`, `hideOnEdit()`), save hooks (`beforeSave()`, `afterSave()`), translated enum choices; what 1.0 promises ([decision 0009](../decisions/0009-what-1-0-promises.md)) | ✅ 0.2.0 (2026-12-13) |
+| **0.3.0** | Import and export: CSV and Excel import through the admin's forms (rules, modes, key fields, documents with lines, exact dry run, profiles, presets, history and undo, background imports through `BackgroundImports`), export profiles (related fields, periods, CSV, Excel, JSON), `ImportRunner` and `ProfileExporter` for code, APIs and AI agents | ✅ 0.3.0 (2026-12-19) |
+| **1.0** | Stable API under [decision 0009](../decisions/0009-what-1-0-promises.md), after 0.2 has run in production with no API change needed | after 0.3 |
 
 ## Road to 1.0
 
 1. Close the gaps found in real use, while breaking is still allowed: done in 0.2 (above).
 2. Write down what 1.0 promises: [decision 0009](../decisions/0009-what-1-0-promises.md).
 3. Release 0.2.0 (public repository, Packagist) and run it in production (ajroudsoftwares.tn and Ajroud Suite installs).
-4. One more review of the documented API (names, defaults, argument order) with what step 3 teaches; anything renamed goes into 0.3 with upgrade notes.
+4. One more review of the documented API (names, defaults, argument order) with what step 3 teaches; anything renamed goes into 0.4 with upgrade notes.
 5. Tag 1.0.0 when a release has run in production for a few weeks without needing an API change.
 
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace AjroudSoftwares\AdminBundle\Twig;
 
+use AjroudSoftwares\AdminBundle\Import\ProfileStore;
 use AjroudSoftwares\AdminBundle\Config\Action;
 use AjroudSoftwares\AdminBundle\Config\ActionScope;
 use AjroudSoftwares\AdminBundle\Controller\ActionController;
@@ -41,6 +42,7 @@ final class CrudExtension extends AbstractExtension
         private readonly CsrfTokenManagerInterface $csrf,
         private readonly TranslationFields $translations,
         private readonly UploadFields $uploads,
+        private readonly ProfileStore $profiles,
     ) {
     }
 
@@ -71,6 +73,8 @@ final class CrudExtension extends AbstractExtension
             new TwigFunction('admin_action_path', $this->actionPath(...)),
             new TwigFunction('admin_action_token', $this->actionToken(...)),
             new TwigFunction('admin_export_path', $this->exportPath(...)),
+            new TwigFunction('admin_export_profiles', $this->exportProfiles(...)),
+            new TwigFunction('admin_custom_export_path', $this->customExportPath(...)),
             new TwigFunction('admin_inline_path', $this->inlinePath(...)),
         ];
     }
@@ -156,6 +160,30 @@ final class CrudExtension extends AbstractExtension
     public function exportPath(AdminResource $resource, array $query = []): string
     {
         return $this->urls->generate($resource->metadata->routePrefix() . 'export', array_diff_key($query, ['page' => true]));
+    }
+
+    /** @return list<string> names of the saved export profiles of an admin */
+    public function exportProfiles(AdminResource $resource): array
+    {
+        return $this->profiles->names($resource->name(), ProfileStore::EXPORT);
+    }
+
+    /**
+     * URL of the export page with the list's search, filters and sort; with a profile and $download, of the file.
+     *
+     * @param array<string, mixed> $query
+     */
+    public function customExportPath(AdminResource $resource, array $query = [], ?string $profile = null, bool $download = false, ?string $format = null): string
+    {
+        $parameters = ['list' => http_build_query(array_diff_key($query, ['page' => true]))];
+        if ($profile !== null) {
+            $parameters += ['profile' => $profile] + ($download ? ['download' => 1] : []);
+        }
+        if ($format !== null) {
+            $parameters += ['format' => $format] + ($download ? ['download' => 1] : []);
+        }
+
+        return $this->urls->generate($resource->metadata->routePrefix() . 'export_custom', array_filter($parameters, static fn (mixed $value): bool => $value !== ''));
     }
 
     /** URL of the one-field form editing $field of $entity from the list (fields with editableInList()). */

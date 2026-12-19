@@ -29,9 +29,10 @@ final class QuoteAdmin extends Admin
         $fields->integer('number')->hideOnForm();
         $fields->relation('prospect')->filterable();
         $fields->relation('services');
-        $fields->money('amount', currencyField: 'devise');
+        $fields->money('amount', currencyField: 'devise')->help('admin.quote.amount_help');
         $fields->percent('tva');
         $fields->text('devise');
+        $fields->children('lines');
         $fields->choice('status', BillingActions::STATUSES)->hideOnForm();
         $fields->dateTime('sentAt')->hideOnForm();
         $fields->dateTime('acceptedAt')->hideOnForm();
@@ -40,7 +41,7 @@ final class QuoteAdmin extends Admin
 
     public function configure(AdminConfig $config): void
     {
-        $config->defaultSort('number', 'DESC');
+        $config->defaultSort('number', 'DESC')->importable();
     }
 
     #[AsAction(label: 'admin.action.print', icon: 'bi:printer')]

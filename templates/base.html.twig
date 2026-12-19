@@ -105,9 +105,11 @@
         <link rel="stylesheet" href="{{ asset('styles/app.scss') }}">
     {% endblock %}
     {% block importmap %}{{ importmap('app') }}{% endblock %}
+    {{ suite_slot('head') }}
 </head>
 <body>
 <a class="skip-link" href="#content">{{ 'site.skip'|trans }}</a>
+{% if suite_demo %}<div class="text-bg-warning text-center small py-1" role="note">{{ 'demo.banner'|trans }} <a class="link-dark" href="{{ path('main_login') }}">{{ 'demo.try_admin'|trans }}</a></div>{% endif %}
 {% set menu = {
     'main_index': 'layout.home',
     'main_services': 'layout.services',
@@ -123,6 +125,7 @@
             {% for route, label in menu|filter((label, route) => route != 'main_insights' or has_articles()) %}
                 <a href="{{ path(route) }}"{{ app.current_route == route ? ' aria-current="page"' }}>{{ label|trans }}</a>
             {% endfor %}
+            {{ suite_slot('nav.links') }}
             <details class="lang-switch">
                 <summary>{{ ux_icon('bi:translate') }} {{ app.locale|language_name|capitalize }}</summary>
                 <ul>
@@ -170,6 +173,7 @@
                     <li><a href="{{ path('main_contact') }}">{{ 'layout.contact_us'|trans }}</a></li>
                     <li><a href="{{ path('main_feed_index') }}">{{ 'layout.my_space'|trans }}</a></li>
                     <li><a href="{{ path('main_login') }}" rel="nofollow">{{ 'login.sign_in'|trans }}</a></li>
+                    {{ suite_slot('footer.company') }}
                 </ul>
             </nav>
             <nav aria-label="{{ 'layout.services'|trans }}">
@@ -186,6 +190,7 @@
                 <ul>
                     <li><a href="{{ path('main_terms') }}">{{ 'layout.privacy_policy'|trans }}</a></li>
                     <li><button type="button" class="link-button" data-consent-open>{{ 'consent.settings'|trans }}</button></li>
+                    {{ suite_slot('footer.legal') }}
                 </ul>
             </nav>
         </div>

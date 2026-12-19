@@ -1,0 +1,23 @@
+# Ajroud Suite documentation, built by GitHub Pages (Jekyll, .github/workflows/pages.yml) from docs/site in the
+# public repository. Source: docs/community/site in the private one (tools/export-community.php copies it).
+title: Ajroud Suite
+description: Company website and back office, run with Claude. Open core, PHP 8.5, Symfony 8, SQLite.
+url: https://docs.ajroudsoftwares.tn
+remote_theme: just-the-docs/just-the-docs@v0.10.1
+plugins:
+  - jekyll-remote-theme
+  - jekyll-seo-tag
+color_scheme: light
+search_enabled: true
+heading_anchors: true
+aux_links:
+  GitHub: https://github.com/AjroudSoftwares/Suite
+  Demo: https://demo.ajroudsoftwares.tn
+footer_content: 'Ajroud Suite, MIT (Community). Enterprise modules by <a href="https://ajroudsoftwares.tn">AjroudSoftwares</a>.'
+gh_edit_link: true
+gh_edit_repository: https://github.com/AjroudSoftwares/Suite
+gh_edit_branch: main
+gh_edit_source: docs/site
+gh_edit_view_mode: tree
+exclude:
+  - README.md

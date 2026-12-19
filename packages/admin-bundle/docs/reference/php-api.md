@@ -36,6 +36,27 @@ Classes listed here follow semantic versioning. Classes marked `@internal` in th
 | `AjroudSoftwares\AdminBundle\Upload\FileStorage` | Interface of the file storage used by image fields: `store()`, `delete()`, `url()`. Alias it to your service ([upload images](../how-to/upload-images.md)) |
 | `AjroudSoftwares\AdminBundle\Translation\TranslatableAdapter` | Interface reading and writing translations: `translatableFields()`, `defaultLocale()`, `useDefaultLocale()`, `load()`, `save()`, `searchCondition()` (a DQL condition for the list search, or `null`). Alias it to your implementation for a translation system other than Gedmo ([translate fields](../how-to/translate-fields.md)) |
 
+## Import and export
+
+| Class | Role |
+|---|---|
+| `AjroudSoftwares\AdminBundle\Import\ProfileStore` | Interface of saved import and export profiles, per admin, kind (`ProfileStore::IMPORT`, `ProfileStore::EXPORT`) and name: `names()`, `load()`, `save()`, `delete()`. Alias it to keep profiles in your database ([import CSV files](../how-to/import-csv.md)) |
+| `AjroudSoftwares\AdminBundle\Export\ProfileExporter` | `export(admin, settings, listQuery = [], refine = null)`: the file of an export profile (columns, related fields, format, period), for your commands and jobs; `refine` adds query conditions (`fn (QueryBuilder $qb, string $alias)`, e.g. records changed since the last run) ([export profiles](../how-to/export-profiles.md)) |
+| `AjroudSoftwares\AdminBundle\Export\ExportFile` | What `export()` returns: `content`, `filename`, `mimeType`, `rows`; `response()` for a download |
+| `AjroudSoftwares\AdminBundle\Import\ImportHistory` | Interface of the import history used by undo: `record()`, `latest()`, `get()`. Alias it like the profile store |
+| `AjroudSoftwares\AdminBundle\Import\ImportRun` | One recorded import: `id`, `admin`, `file`, `profile`, `user`, `at`, `counts`, `changes`, `undoneAt`; `undone()`, `canUndo()`, `toArray()`, `fromArray()`; templates receive a list as `runs` |
+| `AjroudSoftwares\AdminBundle\Export\XlsxWriter` | `write(rows, header = false, dateFormat = 'yyyy-mm-dd', sheet = 'Sheet1')`: an Excel workbook (`.xlsx`, one sheet) as bytes; cells keep their type (numbers, booleans, `\DateTimeInterface` as dates), text is never a formula; `MIME_TYPE`. No dependency (ZipArchive) |
+| `AjroudSoftwares\AdminBundle\Import\XlsxReader` | `read(path)`: the first visible sheet of an `.xlsx` as `[header, rows]` of text (dates `2026-12-31`, plain numbers); `sniff(bytes)` tells a workbook from a CSV |
+| `AjroudSoftwares\AdminBundle\Import\ProfilePresetProvider` | Interface (autoconfigured) of ready-made profiles: `presets()` yields `ProfilePreset`s, listed apart in the profile selects and loaded when no saved profile has their name ([presets](../how-to/import-csv.md#presets)) |
+| `AjroudSoftwares\AdminBundle\Import\ProfilePreset` | One preset: `admin`, `kind`, `name`, `settings`, `description`; `fromArray()` reads a profile file. An import column may list alternatives |
+| `AjroudSoftwares\AdminBundle\Import\PresetDirectory` | A provider reading a folder of profile files (`*.json`, as the profile bar downloads them) |
+| `AjroudSoftwares\AdminBundle\Import\ImportRunner` | `describe(resource)`: what an import can fill, as plain data (fields with label, type and key, lines, modes, rules), for an API or an AI agent; `guess(resource, header)`: settings from column titles; `run(resource, header, rows, settings, save)`: checks or imports rows (flat, or documents with lines), lines numbered by row key; `chunks(resource, header, rows, settings, size)` cuts a table into parts keeping documents whole ([background imports](../how-to/import-csv.md#9-large-files-in-the-background)) |
+| `AjroudSoftwares\AdminBundle\Import\BackgroundImports` | Interface of a service running large imports away from the request: `maxRows()`, `start(ImportJob)`, `progress(admin)`; `BACKGROUND_FROM` lines and above go there |
+| `AjroudSoftwares\AdminBundle\Import\ImportJob` | An import handed to `start()`: `admin`, `header`, `rows`, `settings`, `file`, `profile`, `user` |
+| `AjroudSoftwares\AdminBundle\Import\ImportProgress` | A background import as the page lists it: `id`, `file`, `user`, `at`, `status` (`RUNNING`, `DONE`, `FAILED`), `total`, `done`, `counts`, `errors`, `error`; `percent()`, `isRunning()` |
+| `AjroudSoftwares\AdminBundle\Import\ImportSettings` | Settings of an import (fields with column, value and rules; mode; keys; lines): `fromArray(data, header)`, `fromForm(form)`, `toArray()` |
+| `AjroudSoftwares\AdminBundle\Import\SessionExchangeStore` | The default for both interfaces (the user's session); your own store can fall back to it before its tables exist |
+
 ## Dashboard
 
 | Class | Role |

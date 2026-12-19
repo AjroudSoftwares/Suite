@@ -6,6 +6,7 @@ Each module is a Symfony bundle the core never references (docs/10-editions-plan
 |---|---|---|
 | [billing-pro](billing-pro/README.md) | Enterprise | Online quote acceptance (emailed link, client space); later reminders, recurring invoices, payments |
 | [cloud](cloud/README.md) | Enterprise | Azure Blob: uploads in Blob (`MEDIA_STORAGE=azure`), off-site database backups, `app:storage:copy` |
+| [exchange](exchange/README.md) | Enterprise | Scheduled exports: export profiles emailed or saved in Files (Azure Blob with cloud) daily, weekly or monthly, run history, incremental exports; accounting journals (sales, purchases, payments) with your account codes; large imports (up to 20,000 lines) in the background with progress |
 | [mcp](mcp/README.md) | Enterprise | Data API writes (read-only in Community) and the MCP server: AI agents (Claude Desktop, Claude Code, any MCP client) read and change data through the data API |
 | [portal](portal/README.md) | Enterprise | Client space: clients log in, see their quotes and invoices; "Invite" on the client admin |
 
@@ -16,7 +17,7 @@ With a licence: the modules are Composer packages (`ajroud-suite/<name>`) in our
 ```bash
 composer config repositories.ajroud-suite composer https://ajroudsoftwares.tn/composer
 composer config http-basic.ajroudsoftwares.tn <licence id> "$SUITE_LICENCE"
-composer require ajroud-suite/portal        # or billing-pro, cloud, mcp
+composer require ajroud-suite/portal        # or billing-pro, cloud, exchange, mcp
 php bin/console app:migrate                 # if the module has migrations (or Paramètres → Migrations)
 ```
 
@@ -41,6 +42,29 @@ modules/<name>/
 ```
 
 Every class of `src/` is a service (autowired, autoconfigured) except `Entity/` and the bundle class.
+
+## Extension points
+
+A module never edits core files: it listens or implements. Event listeners are classes with `#[AsEventListener]`.
+
+| To | Use |
+|---|---|
+| Add an admin page | an `#[AsAdmin]` class, or a controller with `#[IsGranted('ROLE_ADMIN')]` and a template extending `admin_layout()` |
+| Add buttons or fields to a core admin | `#[AsAdminExtension(CoreAdmin::class)]` (admin bundle) |
+| Add a settings page (Paramètres) or a menu entry | listen to the bundle's `BuildMenuEvent`: `$event->addToSection('admin.group.settings', MenuItem::route(…)->withRole('ROLE_ADMIN'))` (example: `modules/mcp/src/AgentMenuListener.php`) |
+| Add a dashboard widget | the bundle's `Widget` interface |
+| Add markup to the public site | `App\Event\SlotEvent`: check `$event->name`, then `addTemplate()` or `addHtml()`. Slots: `head`, `nav.links` (`<a>`), `footer.company` and `footer.legal` (`<li>`), `home.after_services`, `service.after_content` (context `service`), `contact.after_form`. Pages are cached for everyone: nothing that depends on the visitor |
+| Make a public page of the module cacheable | route default `_public_cache: true` (`#[Route(…, defaults: ['_public_cache' => true])]`); the page must not touch the session or `app.user` |
+| List public pages in `/sitemap.xml` | `App\Event\SitemapEvent::addPage(['fr' => url, 'en' => url, 'ar' => url])` (absolute URLs) |
+| Run scheduled work (every hour) | listen to `App\Event\TickEvent` (`app:tick`, WebJob `tick` / Docker loop): `$event->now`, `$event->report('…')`; catch your own errors (example: `modules/exchange/src/TickListener.php`) |
+| React to a new contact or meeting request | `App\Event\ContactReceivedEvent` (saved; runs during the visitor's request, keep it quick) |
+| React to an accepted quote | `App\Event\QuoteAcceptedEvent` (dispatched by billing-pro) |
+| Stop a quote or invoice from being emailed | `App\Event\DocumentSendingEvent::refuse('translation.key')`: the admin sees the reason |
+| Add actions to the client's document page | `App\Event\DocumentPageEvent` |
+| Provide a core feature | implement its interface: `App\Api\ContentApiWrites`, `App\Api\AgentAccess`, `App\Storage\CloudStorage`, `App\Backup\OffsiteBackups` |
+| Show an "Enterprise" hint in a core template | `suite_has_module('portal')` (Twig) or `App\Module\Modules::has()` |
+
+`tests/Application/ExtensionPointsTest.php` shows each event in use.
 
 ## Add a module
 

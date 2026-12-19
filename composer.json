@@ -4,7 +4,7 @@
   "minimum-stability": "stable",
   "prefer-stable": true,
   "provide": {
-    "ajroud-suite/core": "0.10.0"
+    "ajroud-suite/core": "0.13.0"
   },
   "require": {
     "php": ">=8.5",
@@ -109,6 +109,7 @@
       "@php bin/console lint:yaml config translations --parse-tags",
       "@php bin/console lint:twig templates",
       "@php bin/console lint:container",
+      "@php bin/console cache:warmup --env=dev --quiet",
       "@php vendor/bin/phpstan analyse --no-progress --memory-limit=1G",
       "@php bin/phpunit",
       "@putenv SUITE_CORE_ONLY=1",

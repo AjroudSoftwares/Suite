@@ -1,0 +1,154 @@
+{#-
+    Export page of an admin (ExportController). Receives `resource`, `token`, `columns` (path => label: fields, and
+    "relation.field" for fields of related records), `date_fields` (name => label), `export` (ExportSettings: columns
+    [{path, title}], format, delimiter, encoding, decimal, dateFormat, header, period {field, range, from, to}),
+    `profiles`, `presets`, `profile_name`, `list` (the list's query string), `use_list`, `errors`, `preview` ({titles, rows} or
+    null), and the choices `formats`, `delimiters`, `encodings`, `date_formats`, `ranges`.
+    @block export_columns: The columns, in order: position, field and title per row, plus empty rows to add some.
+    @block export_options: Format, delimiter, encoding, decimal separator, date format, header row; period; list filters.
+    @block export_preview: The first rows as they will be exported.
+-#}
+{% extends admin_layout(resource.name) %}
+{% trans_default_domain 'AjroudAdmin' %}
+
+{% block page_title %}{{ 'crud.export_page.title'|trans({'%resource%': admin_resource_label(resource)}) }}{% endblock %}
+
+{% block page_actions %}
+    <a class="btn btn-outline-secondary" href="{{ admin_path(resource, 'index') }}{{ list ? '?' ~ list }}">{{ admin_icon('bi:arrow-left') }}<span>{{ 'crud.cancel'|trans }}</span></a>
+{% endblock %}
+
+{% block content %}
+    {% if errors %}
+        <div class="alert alert-danger" role="alert">{% for message in errors %}<div>{{ message }}</div>{% endfor %}</div>
+    {% endif %}
+    <form method="post" action="{{ path(resource.metadata.routePrefix ~ 'export_custom') }}" enctype="multipart/form-data" class="card admin-card">
+        <input type="hidden" name="_token" value="{{ token }}">
+        <input type="hidden" name="list" value="{{ list }}">
+        {{ include(admin_template('crud/_profiles.html.twig', resource.name)) }}
+        {% block export_columns %}
+            <div class="card-header">{{ 'crud.export_page.columns'|trans }}</div>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th scope="col" class="admin-col-position">{{ 'crud.export_page.position'|trans }}</th>
+                            <th scope="col">{{ 'crud.import.field'|trans }}</th>
+                            <th scope="col">{{ 'crud.export_page.column_title'|trans }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for column in export.columns|merge([{path: '', title: ''}, {path: '', title: ''}, {path: '', title: ''}]) %}
+                            <tr>
+                                <td><input class="form-control form-control-sm" type="number" min="1" name="settings[columns][{{ loop.index0 }}][position]" value="{{ loop.index }}" aria-label="{{ 'crud.export_page.position'|trans }}"></td>
+                                <td>
+                                    <select class="form-select form-select-sm" name="settings[columns][{{ loop.index0 }}][path]" aria-label="{{ 'crud.import.field'|trans }}">
+                                        <option value="">{{ column.path ? 'crud.export_page.remove'|trans : 'crud.export_page.add'|trans }}</option>
+                                        {% for path, label in columns %}
+                                            <option value="{{ path }}" {{ path == column.path ? 'selected' }}>{{ label }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </td>
+                                <td><input class="form-control form-control-sm" name="settings[columns][{{ loop.index0 }}][title]" value="{{ column.title }}" placeholder="{{ columns[column.path] ?? '' }}" aria-label="{{ 'crud.export_page.column_title'|trans }}"></td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endblock %}
+        {% block export_options %}
+            <div class="card-body border-top">
+                <div class="row g-3">
+                    <div class="col-sm-4 col-lg-2">
+                        <label class="form-label" for="export-format">{{ 'crud.export_page.format'|trans }}</label>
+                        <select class="form-select" id="export-format" name="settings[format]">
+                            {% for format in formats %}<option value="{{ format }}" {{ export.format == format ? 'selected' }}>{{ ('crud.export_page.format_' ~ format)|trans }}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-sm-4 col-lg-2">
+                        <label class="form-label" for="export-delimiter">{{ 'crud.export_page.delimiter'|trans }}</label>
+                        <select class="form-select" id="export-delimiter" name="settings[delimiter]">
+                            {% for value, name in delimiters %}<option value="{{ value }}" {{ export.delimiter == value ? 'selected' }}>{{ ('crud.export_page.delimiters.' ~ name)|trans }}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-sm-4 col-lg-2">
+                        <label class="form-label" for="export-encoding">{{ 'crud.export_page.encoding'|trans }}</label>
+                        <select class="form-select" id="export-encoding" name="settings[encoding]">
+                            {% for encoding in encodings %}<option value="{{ encoding }}" {{ export.encoding == encoding ? 'selected' }}>{{ encoding }}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-sm-4 col-lg-2">
+                        <label class="form-label" for="export-decimal">{{ 'crud.export_page.decimal'|trans }}</label>
+                        <select class="form-select" id="export-decimal" name="settings[decimal]">
+                            {% for value in [',', '.'] %}<option value="{{ value }}" {{ export.decimal == value ? 'selected' }}>1{{ value }}5</option>{% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-sm-4 col-lg-2">
+                        <label class="form-label" for="export-date-format">{{ 'crud.export_page.date_format'|trans }}</label>
+                        <select class="form-select" id="export-date-format" name="settings[dateFormat]">
+                            {% for format in date_formats %}<option value="{{ format }}" {{ export.dateFormat == format ? 'selected' }}>{{ '2026-12-31'|date(format) }}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-sm-4 col-lg-2">
+                        <div class="form-check mt-sm-4">
+                            <input class="form-check-input" type="checkbox" id="export-header" name="settings[header]" value="1" {{ export.header ? 'checked' }}>
+                            <label class="form-check-label" for="export-header">{{ 'crud.export_page.header'|trans }}</label>
+                        </div>
+                    </div>
+                </div>
+                {% if date_fields %}
+                    <div class="row g-3 mt-1">
+                        <div class="col-sm-6 col-lg-3">
+                            <label class="form-label" for="export-period-field">{{ 'crud.export_page.period'|trans }}</label>
+                            <select class="form-select" id="export-period-field" name="settings[period][field]">
+                                {% for name, label in date_fields %}<option value="{{ name }}" {{ export.period.field == name ? 'selected' }}>{{ label }}</option>{% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-sm-6 col-lg-3">
+                            <label class="form-label" for="export-period-range">{{ 'crud.export_page.range'|trans }}</label>
+                            <select class="form-select" id="export-period-range" name="settings[period][range]">
+                                {% for range in ranges %}<option value="{{ range }}" {{ export.period.range == range ? 'selected' }}>{{ ('crud.export_page.ranges.' ~ range)|trans }}</option>{% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-sm-6 col-lg-3">
+                            <label class="form-label" for="export-period-from">{{ 'crud.from'|trans }}</label>
+                            <input class="form-control" type="date" id="export-period-from" name="settings[period][from]" value="{{ export.period.from }}">
+                        </div>
+                        <div class="col-sm-6 col-lg-3">
+                            <label class="form-label" for="export-period-to">{{ 'crud.to'|trans }}</label>
+                            <input class="form-control" type="date" id="export-period-to" name="settings[period][to]" value="{{ export.period.to }}">
+                        </div>
+                    </div>
+                {% endif %}
+                {% if list %}
+                    <div class="form-check mt-3">
+                        <input class="form-check-input" type="checkbox" id="export-use-list" name="use_list" value="1" {{ use_list ? 'checked' }}>
+                        <label class="form-check-label" for="export-use-list">{{ 'crud.export_page.use_list'|trans }}</label>
+                    </div>
+                {% endif %}
+            </div>
+        {% endblock %}
+        <div class="card-body border-top d-flex flex-wrap gap-2">
+            <button type="submit" name="_step" value="preview" class="btn btn-outline-primary">{{ admin_icon('bi:eye') }}<span>{{ 'crud.export_page.preview'|trans }}</span></button>
+            <button type="submit" name="_step" value="download" class="btn btn-primary">{{ admin_icon('bi:download') }}<span>{{ 'crud.export_page.download'|trans }}</span></button>
+        </div>
+    </form>
+    {% block export_preview %}
+        {% if preview %}
+            <div class="card admin-card mt-3">
+                <div class="card-header">{{ 'crud.export_page.preview_title'|trans }}</div>
+                <div class="table-responsive">
+                    <table class="table table-sm mb-0">
+                        <thead><tr>{% for title in preview.titles %}<th scope="col">{{ title }}</th>{% endfor %}</tr></thead>
+                        <tbody>
+                            {% for row in preview.rows %}
+                                <tr>{% for value in row %}<td>{{ value is same as(true) ? '1' : (value is same as(false) ? '0' : value) }}</td>{% endfor %}</tr>
+                            {% else %}
+                                <tr><td colspan="{{ preview.titles|length }}">{{ 'crud.export_page.empty'|trans }}</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        {% endif %}
+    {% endblock %}
+{% endblock %}

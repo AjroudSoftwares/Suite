@@ -22,7 +22,7 @@ use Symfony\Component\Uid\Ulid;
 #[ORM\HasLifecycleCallbacks]
 #[InheritanceType('SINGLE_TABLE')]
 #[DiscriminatorColumn(name: 'discr', type: 'string')]
-#[DiscriminatorMap(['quote' => Quote::class, 'invoice' => Invoice::class])]
+#[DiscriminatorMap(['quote' => Quote::class, 'invoice' => Invoice::class, 'credit_note' => CreditNote::class])]
 abstract class AbstractQuote
 {
     use TimestampableEntity;
@@ -54,9 +54,51 @@ abstract class AbstractQuote
     #[ORM\JoinTable(name: 'quote_service')]
     #[ORM\JoinColumn(name: 'quote_id', referencedColumnName: 'id')]
     protected Collection $services;
+    /**
+     * What is sold, line by line (DocumentLine). With lines, the amount is their sum (DocumentTotalsListener).
+     *
+     * @var Collection<int, DocumentLine>
+     */
+    #[ORM\OneToMany(targetEntity: DocumentLine::class, mappedBy: 'document', cascade: ['persist', 'remove'], orphanRemoval: true)]
+    #[ORM\OrderBy(['position' => 'ASC', 'id' => 'ASC'])]
+    protected Collection $lines;
     public function __construct()
     {
         $this->services = new ArrayCollection();
+        $this->lines = new ArrayCollection();
+    }
+
+    /** @return Collection<int, DocumentLine> */
+    public function getLines(): Collection
+    {
+        return $this->lines;
+    }
+
+    public function addLine(DocumentLine $line): static
+    {
+        if (!$this->lines->contains($line)) {
+            $this->lines->add($line);
+            $line->setDocument($this);
+        }
+
+        return $this;
+    }
+
+    public function removeLine(DocumentLine $line): static
+    {
+        $this->lines->removeElement($line);
+
+        return $this;
+    }
+
+    /** Sum of the lines before tax, or null when the document has none (its amount was typed in). */
+    public function getLinesTotal(): ?float
+    {
+        if ($this->lines->isEmpty()) {
+            return null;
+        }
+
+        return round(array_sum($this->lines->map(static fn (DocumentLine $line): float => $line->getTotal())->toArray()), 2);
     }
     /** The reference (DEV-0001, FAC-0001), as shown in admin lists, relation fields and page titles. */
     public function __toString(): string
@@ -75,7 +117,7 @@ abstract class AbstractQuote
         return $this->id?->toBase32() ?? throw new \LogicException('Unsaved document.');
     }
 
-    /** "FAC" for invoices, "DEV" for quotes. */
+    /** "FAC" for invoices, "DEV" for quotes, "AV" for credit notes. */
     abstract public function getPrefix(): string;
 
     public function getNumber(): ?int

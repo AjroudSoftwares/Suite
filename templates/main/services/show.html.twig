@@ -49,6 +49,7 @@
                     <a class="btn btn-primary rounded-pill" href="{{ path('main_meeting', {id: service.id}) }}">{{ 'services.meeting'|trans }}</a>
                     <a class="btn btn-outline-primary rounded-pill" href="{{ path('main_contact', {service: service.id}) }}" rel="nofollow">{{ 'layout.contact_us'|trans }}</a>
                 </div>
+                {{ suite_slot('service.after_content', {service: service}) }}
             </div>
             {% if others is not empty %}
                 <aside class="col-lg-4">

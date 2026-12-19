@@ -1,0 +1,64 @@
+{
+  "admin": "supplier",
+  "kind": "import",
+  "name": "Odoo: contacts → suppliers",
+  "description": "Odoo Contacts (vendors) → Export",
+  "settings": {
+    "fields": {
+      "name": {
+        "column": [
+          "name",
+          "Name",
+          "Display Name",
+          "display_name"
+        ]
+      },
+      "email": {
+        "column": [
+          "email",
+          "Email"
+        ],
+        "rules": "trim | lower"
+      },
+      "phone": {
+        "column": [
+          "phone",
+          "Phone",
+          "mobile",
+          "Mobile"
+        ]
+      },
+      "taxId": {
+        "column": [
+          "vat",
+          "Tax ID",
+          "VAT"
+        ]
+      },
+      "website": {
+        "column": [
+          "website",
+          "Website Link",
+          "Website"
+        ]
+      },
+      "address": {
+        "column": [
+          "street",
+          "Street"
+        ],
+        "rules": "append:zip=>\\n | append:Zip=>\\n | append:city=>\\s | append:City=>\\s"
+      },
+      "notes": {
+        "column": [
+          "comment",
+          "Notes"
+        ]
+      }
+    },
+    "mode": "upsert",
+    "keys": [
+      "name"
+    ]
+  }
+}

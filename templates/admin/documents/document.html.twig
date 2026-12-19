@@ -1,5 +1,6 @@
 {% set isInvoice = document.prefix == 'FAC' %}
-{% set kind = (isInvoice ? 'invoice.invoice_title' : 'invoice.quote_title')|trans %}
+{% set isCredit = document.prefix == 'AV' %}
+{% set kind = (isInvoice ? 'invoice.invoice_title' : isCredit ? 'invoice.credit_note_title' : 'invoice.quote_title')|trans %}
 <!DOCTYPE html>
 <html lang="{{ app.request.locale }}">
 <head>
@@ -50,11 +51,12 @@
                                 <div class="col-sm-6">
                                     <div class="invoice-name">
                                         <h2 class="text-end mb-0">{{ kind }}</h2>
-                                        <p class="doc-meta"><strong>{{ (isInvoice ? 'invoice.no' : 'invoice.quote_no')|trans }} :</strong> {{ document.reference }}</p>
+                                        <p class="doc-meta"><strong>{{ (isInvoice ? 'invoice.no' : isCredit ? 'invoice.credit_note_no' : 'invoice.quote_no')|trans }} :</strong> {{ document.reference }}</p>
+                                        {% if isCredit and document.invoice %}<p class="doc-meta"><strong>{{ 'invoice.credit_note_for'|trans }} :</strong> {{ document.invoice.reference }}</p>{% endif %}
                                         <p class="doc-meta"><strong>{{ 'invoice.date'|trans }} :</strong> {{ document.createdAt ? document.createdAt|format_date }}</p>
                                         {% if isInvoice and document.paid %}
                                             <p class="doc-meta"><span class="doc-paid">{{ 'invoice.paid'|trans }}</span></p>
-                                        {% elseif not isInvoice and document.acceptedAt %}
+                                        {% elseif not isInvoice and not isCredit and document.acceptedAt %}
                                             <p class="doc-meta"><span class="doc-paid">{{ 'document.accepted_on'|trans({'%date%': document.acceptedAt|format_date}) }}</span></p>
                                         {% endif %}
                                     </div>
@@ -82,8 +84,12 @@
                                             {% if document.dueDate %}<br>{{ 'invoice.payment_due_date'|trans }} : {{ document.dueDate|format_date }}{% endif %}
                                         </p>
                                     {% endif %}
-                                    <h4 class="inv-title-1">{{ 'invoice.payment_method'|trans }}</h4>
-                                    <p class="inv-from-1 mb-0">{{ 'invoice.payment_wire'|trans }}</p>
+                                    {% if isCredit %}
+                                        {% if document.reason %}<h4 class="inv-title-1">{{ 'admin.credit_note.reason'|trans }}</h4><p class="inv-from-1 mb-0">{{ document.reason|nl2br }}</p>{% endif %}
+                                    {% else %}
+                                        <h4 class="inv-title-1">{{ 'invoice.payment_method'|trans }}</h4>
+                                        <p class="inv-from-1 mb-0">{{ 'invoice.payment_wire'|trans }}</p>
+                                    {% endif %}
                                 </div>
                             </div>
                         </div>
@@ -91,6 +97,41 @@
                             <div class="order-summary">
                                 <h4>{{ 'invoice.payment_summary'|trans }}</h4>
                                 <div class="table-outer">
+                                    {% if document.lines is not empty %}
+                                    {#- Line items (DocumentLine): the amount before tax is their sum. #}
+                                    <table class="default-table invoice-table">
+                                        <thead>
+                                        <tr>
+                                            <th>{{ 'invoice.payment_description'|trans }}</th>
+                                            <th>{{ 'invoice.quantity'|trans }}</th>
+                                            <th>{{ 'invoice.unit_price'|trans }}</th>
+                                            <th>{{ 'invoice.payment_total'|trans }}</th>
+                                        </tr>
+                                        </thead>
+                                        <tbody>
+                                        {% for line in document.lines %}
+                                        <tr>
+                                            <td>{{ line.description|nl2br }}</td>
+                                            <td style="white-space: nowrap;">{{ line.quantity|format_number({max_fraction_digit: 2}) }}{{ line.unit ? ' ' ~ line.unit }}</td>
+                                            <td style="white-space: nowrap;">{{ line.unitPrice|format_currency(document.devise) }}</td>
+                                            <td style="white-space: nowrap;">{{ line.total|format_currency(document.devise) }}</td>
+                                        </tr>
+                                        {% endfor %}
+                                        <tr>
+                                            <td>{{ 'invoice.subtotal'|trans }}</td><td></td><td></td>
+                                            <td style="white-space: nowrap;">{{ document.amount|format_currency(document.devise) }}</td>
+                                        </tr>
+                                        <tr>
+                                            <td>{{ 'invoice.vat'|trans }} ({{ document.tva|format_percent_number({max_fraction_digit: 2}) }})</td><td></td><td></td>
+                                            <td style="white-space: nowrap;">{{ document.taxAmount|format_currency(document.devise) }}</td>
+                                        </tr>
+                                        <tr>
+                                            <td><strong>{{ 'invoice.payment_due'|trans }}</strong></td><td></td><td></td>
+                                            <td style="white-space: nowrap;"><strong>{{ document.total|format_currency(document.devise) }}</strong></td>
+                                        </tr>
+                                        </tbody>
+                                    </table>
+                                    {% else %}
                                     <table class="default-table invoice-table">
                                         <thead>
                                         <tr>
@@ -115,6 +156,7 @@
                                         </tr>
                                         </tbody>
                                     </table>
+                                    {% endif %}
                                 </div>
                             </div>
                         </div>

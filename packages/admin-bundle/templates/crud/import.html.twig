@@ -1,0 +1,310 @@
+{#-
+    CSV import page of an admin (AdminConfig::importable(), ImportController). Receives `resource`, `fields` (the
+    fields a column can fill, by name), `key_fields` (those that can find an existing record), `rules` (rule name =>
+    example), `modes`, `profiles` (saved profile names), `presets` (ready-made ones among them: name => description), `runs` (recent ImportRun list), `step` ("upload", "map" or
+    "done"), `token`, `max_rows` (lines accepted), `check_rows` (lines a check or an import in the request covers),
+    `background_runs` (ImportProgress list, with a BackgroundImports service), `error` (translation key or null), `errors` (settings problems), and from the "map"
+    step on `header`, `rows`, `import` (ImportSettings: per field {column, value, rules}, mode, keys, createMissing),
+    `line_fields` (children fields importable as lines: {field, resource, mappedBy, fields}),
+    `profile_name` (the profile in use, or ""), `missing` (columns the settings expect that the file lacks) and
+    `result` ({valid, created, updated, skipped, errors: {line: [messages]}} once checked or imported).
+    @block import_upload: Step 1, the file input, a saved profile to apply, and the template download.
+    @block import_history: Step 1, the recent imports, each with an undo button.
+    @block import_background: Step 1, the background imports with their progress; the page reloads while one runs.
+    @block import_profiles: Step 2, load, save, delete, download or upload the settings as a named profile.
+    @block import_mapping: Step 2, one row per field with the column it comes from (or a fixed value), its rules and samples.
+    @block import_lines: Step 2, documents with lines: the children field, the column grouping rows, and where each line field comes from.
+    @block import_options: Step 2, the mode (create, update, create or update, skip existing), key fields, missing relations.
+    @block import_result: The check or import summary, the errors per line and the rejected lines download.
+-#}
+{% extends admin_layout(resource.name) %}
+{% trans_default_domain 'AjroudAdmin' %}
+
+{% block page_title %}{{ 'crud.import.title'|trans({'%resource%': admin_resource_label(resource)}) }}{% endblock %}
+
+{% block page_actions %}
+    <a class="btn btn-outline-secondary" href="{{ admin_path(resource, 'index') }}">{{ admin_icon('bi:arrow-left') }}<span>{{ 'crud.cancel'|trans }}</span></a>
+{% endblock %}
+
+{% block content %}
+    {% set url = path(resource.metadata.routePrefix ~ 'import') %}
+    {% if error %}
+        <div class="alert alert-danger" role="alert">{{ error|trans({'%max%': max_rows}) }}</div>
+    {% endif %}
+    {% if errors %}
+        <div class="alert alert-danger" role="alert">{% for message in errors %}<div>{{ message }}</div>{% endfor %}</div>
+    {% endif %}
+
+    {% block import_result %}
+        {% if result %}
+            {% set problems = result.errors|length %}
+            <div class="alert alert-{{ problems ? 'warning' : 'success' }}" role="status">
+                {% if step == 'done' %}
+                    {{ 'crud.import.done'|trans({'%created%': result.created, '%updated%': result.updated, '%skipped%': result.skipped + problems}) }}
+                {% else %}
+                    {{ 'crud.import.checked'|trans({'%valid%': result.valid, '%invalid%': problems}) }}
+                    {{ 'crud.import.checked_detail'|trans({'%created%': result.created, '%updated%': result.updated, '%skipped%': result.skipped}) }}
+                    {% if result.lines ?? 0 %}{{ 'crud.import.lines_count'|trans({'%lines%': result.lines}) }}{% endif %}
+                {% endif %}
+                {% if rows|length > max_rows %}<div>{{ 'crud.import.too_many'|trans({'%max%': max_rows}) }}</div>{% elseif rows|length > check_rows %}<div>{{ 'crud.import.check_partial'|trans({'%max%': check_rows}) }}</div>{% endif %}
+            </div>
+            {% if problems %}
+                <div class="card admin-card mb-3">
+                    <div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
+                        <span>{{ 'crud.import.errors'|trans }}</span>
+                        <form method="post" action="{{ url }}">
+                            <input type="hidden" name="_token" value="{{ token }}">
+                            <button type="submit" name="_step" value="errors" class="btn btn-sm btn-outline-secondary">{{ admin_icon('bi:download') }}<span>{{ 'crud.import.rejected'|trans }}</span></button>
+                        </form>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-sm mb-0">
+                            <thead><tr><th scope="col">{{ 'crud.import.line'|trans }}</th><th scope="col">{{ 'crud.import.problem'|trans }}</th></tr></thead>
+                            <tbody>
+                                {% for line, messages in result.errors|slice(0, 100, true) %}
+                                    <tr><td>{{ line }}</td><td>{{ messages|join(' · ') }}</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            {% endif %}
+        {% endif %}
+    {% endblock %}
+
+    {% if step == 'upload' or step == 'done' %}
+        {% block import_upload %}
+            <form method="post" action="{{ url }}" enctype="multipart/form-data" class="card admin-card">
+                <input type="hidden" name="_token" value="{{ token }}">
+                <input type="hidden" name="_step" value="upload">
+                <div class="card-body">
+                    <p>{{ 'crud.import.help'|trans({'%max%': max_rows}) }}</p>
+                    <div class="mb-3">
+                        <label class="form-label" for="import-file">{{ 'crud.import.file'|trans }}</label>
+                        <input class="form-control" type="file" id="import-file" name="file" accept=".csv,.xlsx,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required>
+                    </div>
+                    {% if profiles %}
+                        <div class="mb-3">
+                            <label class="form-label" for="import-profile">{{ 'crud.import.profile_apply'|trans }}</label>
+                            <select class="form-select" id="import-profile" name="profile">
+                                <option value="">{{ 'crud.import.profile_guess'|trans }}</option>
+                                {% for name in profiles|filter(name => presets[name] is not defined) %}<option value="{{ name }}">{{ name }}</option>{% endfor %}
+                                {% if presets %}<optgroup label="{{ 'crud.import.presets'|trans }}">{% for name, description in presets %}<option value="{{ name }}" title="{{ description }}">{{ name }}</option>{% endfor %}</optgroup>{% endif %}
+                            </select>
+                        </div>
+                    {% endif %}
+                    <div class="d-flex flex-wrap gap-2">
+                        <button type="submit" class="btn btn-primary">{{ admin_icon('bi:upload') }}<span>{{ 'crud.import.upload'|trans }}</span></button>
+                        <a class="btn btn-outline-secondary" href="{{ url }}?template=csv">{{ admin_icon('bi:download') }}<span>{{ 'crud.import.template'|trans }}</span></a>
+                        <a class="btn btn-outline-secondary" href="{{ url }}?template=xlsx">{{ admin_icon('bi:download') }}<span>{{ 'crud.import.template_xlsx'|trans }}</span></a>
+                    </div>
+                </div>
+            </form>
+        {% endblock %}
+        {% block import_history %}
+            {% if runs %}
+                <div class="card admin-card mt-3">
+                    <div class="card-header">{{ 'crud.import.history'|trans }}</div>
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th scope="col">{{ 'crud.import.when'|trans }}</th>
+                                    <th scope="col">{{ 'crud.import.file'|trans }}</th>
+                                    <th scope="col">{{ 'crud.import.result'|trans }}</th>
+                                    <th scope="col"><span class="visually-hidden">{{ 'crud.actions'|trans }}</span></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for run in runs %}
+                                    <tr>
+                                        <td>{{ run.at|date('Y-m-d H:i') }}{% if run.user %} · {{ run.user }}{% endif %}</td>
+                                        <td>{{ run.file }}{% if run.profile %} <span class="badge text-bg-secondary">{{ run.profile }}</span>{% endif %}</td>
+                                        <td>{{ 'crud.import.done'|trans({'%created%': run.counts.created, '%updated%': run.counts.updated, '%skipped%': run.counts.skipped + run.counts.rejected}) }}</td>
+                                        <td class="text-end">
+                                            {% if run.undoneAt %}
+                                                <span class="text-body-secondary small">{{ 'crud.import.undone_at'|trans({'%date%': run.undoneAt|date('Y-m-d H:i')}) }}</span>
+                                            {% elseif run.canUndo() %}
+                                                <form method="post" action="{{ url }}">
+                                                    <input type="hidden" name="_token" value="{{ token }}">
+                                                    <input type="hidden" name="run" value="{{ run.id }}">
+                                                    <button type="submit" name="_step" value="undo" class="btn btn-sm btn-outline-danger">{{ admin_icon('bi:arrow-counterclockwise') }}<span>{{ 'crud.import.undo'|trans }}</span></button>
+                                                </form>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            {% endif %}
+        {% endblock %}
+        {% block import_background %}
+            {% if background_runs %}
+                <div class="card admin-card mt-3"{% if background_runs|filter(job => job.isRunning())|length %} data-admin-reload="5"{% endif %}>
+                    <div class="card-header">{{ 'crud.import.background_title'|trans }}</div>
+                    <ul class="list-group list-group-flush">
+                        {% for job in background_runs %}
+                            {% set progress = 'crud.import.background_progress'|trans({'%done%': job.done, '%total%': job.total}) %}
+                            <li class="list-group-item">
+                                <div class="d-flex flex-wrap justify-content-between gap-2">
+                                    <span>{{ job.file }} · {{ job.at|date('Y-m-d H:i') }}{% if job.user %} · {{ job.user }}{% endif %}</span>
+                                    <span class="badge text-bg-{{ {running: 'primary', done: 'success', failed: 'danger'}[job.status] }}">{{ ('crud.import.background_' ~ job.status)|trans }}</span>
+                                </div>
+                                <progress class="w-100 my-2" value="{{ job.done }}" max="{{ max(job.total, 1) }}" aria-label="{{ progress }}"></progress>
+                                <div class="small text-body-secondary">{{ progress }} · {{ 'crud.import.done'|trans({'%created%': job.counts.created, '%updated%': job.counts.updated, '%skipped%': job.counts.skipped + job.counts.rejected}) }}</div>
+                                {% if job.error %}<div class="small text-danger">{{ job.error }}</div>{% endif %}
+                                {% if job.errors %}
+                                    <details class="small mt-1">
+                                        <summary>{{ 'crud.import.errors'|trans }} ({{ job.counts.rejected }})</summary>
+                                        <ul class="mb-0">{% for line, messages in job.errors %}<li>{{ 'crud.import.line'|trans }} {{ line }}: {{ messages|join(' · ') }}</li>{% endfor %}</ul>
+                                    </details>
+                                {% endif %}
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            {% endif %}
+        {% endblock %}
+    {% else %}
+        {% if missing %}
+            <div class="alert alert-warning" role="alert">{{ 'crud.import.missing_columns'|trans({'%columns%': missing|join(', ')}) }}</div>
+        {% endif %}
+        <form method="post" action="{{ url }}" enctype="multipart/form-data" class="card admin-card">
+            <input type="hidden" name="_token" value="{{ token }}">
+            {% block import_profiles %}
+                {{ include(admin_template('crud/_profiles.html.twig', resource.name)) }}
+            {% endblock %}
+            {% block import_mapping %}
+                <div class="card-header">{{ 'crud.import.mapping'|trans({'%rows%': rows|length}) }}</div>
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th scope="col">{{ 'crud.import.field'|trans }}</th>
+                                <th scope="col">{{ 'crud.import.column'|trans }}</th>
+                                <th scope="col">{{ 'crud.import.rules'|trans }}</th>
+                                <th scope="col">{{ 'crud.import.sample'|trans }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for name, field in fields %}
+                                {% set source = import.fields[name] ?? null %}
+                                {% set fixed = source is not null and source.column is null %}
+                                {% set index = source is not null and not fixed ? header|keys|filter(i => header[i] == source.column)|first : false %}
+                                <tr>
+                                    <th scope="row" class="fw-normal"><label for="map-{{ name }}">{{ admin_field_label(resource, field) }}{{ field.isRequired() ? ' *' }}</label></th>
+                                    <td>
+                                        <select class="form-select form-select-sm" id="map-{{ name }}" name="settings[fields][{{ name }}][column]">
+                                            <option value="">{{ 'crud.import.ignore'|trans }}</option>
+                                            {% for title in header %}
+                                                <option value="{{ title }}" {{ source is not null and source.column == title ? 'selected' }}>{{ title }}</option>
+                                            {% endfor %}
+                                            <option value="__fixed" {{ fixed ? 'selected' }}>{{ 'crud.import.fixed'|trans }}</option>
+                                        </select>
+                                    </td>
+                                    <td><input class="form-control form-control-sm font-monospace" name="settings[fields][{{ name }}][rules]" value="{{ fixed ? source.value : (source.rules ?? '') }}" aria-label="{{ 'crud.import.rules'|trans }}: {{ admin_field_label(resource, field) }}"></td>
+                                    <td class="small text-body-secondary">{{ index is not same as(false) ? rows|slice(0, 3)|map(row => (row[index] ?? ''))|filter(v => v != '')|join(' · ')|slice(0, 80) }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <details class="card-body border-top small">
+                    <summary>{{ 'crud.import.rules_help'|trans }}</summary>
+                    <p class="mt-2 mb-1">{{ 'crud.import.rules_intro'|trans }}</p>
+                    <code>{{ rules|join(' · ') }}</code>
+                    {% set used = (import.fields|merge(import.lines.fields ?? {}))|map(source => source.column)|filter(column => column is not null)|merge([import.lines.group ?? null]) %}
+                    {% set unused = header|filter(title => title not in used) %}
+                    {% if unused %}<p class="mt-2 mb-0">{{ 'crud.import.unused'|trans }} {{ unused|join(', ') }}</p>{% endif %}
+                </details>
+            {% endblock %}
+            {% block import_lines %}
+                {% if line_fields %}
+                    <div class="card-body border-top">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label" for="import-lines">{{ 'crud.import.lines'|trans }}</label>
+                                <select class="form-select" id="import-lines" name="settings[lines][field]">
+                                    <option value="">{{ 'crud.import.lines_none'|trans }}</option>
+                                    {% for name, line in line_fields %}
+                                        <option value="{{ name }}" {{ (import.lines.field ?? '') == name ? 'selected' }}>{{ 'crud.import.lines_of'|trans({'%field%': admin_field_label(resource, line.field)}) }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="import-lines-group">{{ 'crud.import.lines_group'|trans }}</label>
+                                <select class="form-select" id="import-lines-group" name="settings[lines][group]" aria-describedby="import-lines-help">
+                                    <option value="">{{ 'crud.import.lines_group_none'|trans }}</option>
+                                    {% for title in header %}<option value="{{ title }}" {{ (import.lines.group ?? '') == title ? 'selected' }}>{{ title }}</option>{% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                        <p class="form-text mb-0" id="import-lines-help">{{ 'crud.import.lines_help'|trans }}</p>
+                    </div>
+                    {% for name, line in line_fields %}
+                        {% set selected = (import.lines.field ?? '') == name %}
+                        <details class="border-top" {{ selected or loop.first and import.lines is null ? 'open' }}>
+                            <summary class="card-body py-2">{{ 'crud.import.lines_mapping'|trans({'%field%': admin_field_label(resource, line.field)}) }}</summary>
+                            <div class="table-responsive">
+                                <table class="table table-sm align-middle mb-0">
+                                    <tbody>
+                                        {% for child_name, child_field in line.fields %}
+                                            {% set source = selected ? (import.lines.fields[child_name] ?? null) : null %}
+                                            {% set fixed = source is not null and source.column is null %}
+                                            <tr>
+                                                <th scope="row" class="fw-normal"><label for="line-{{ name }}-{{ child_name }}">{{ admin_field_label(line.resource, child_field) }}{{ child_field.isRequired() ? ' *' }}</label></th>
+                                                <td>
+                                                    <select class="form-select form-select-sm" id="line-{{ name }}-{{ child_name }}" name="settings[lines][map][{{ name }}][{{ child_name }}][column]">
+                                                        <option value="">{{ 'crud.import.ignore'|trans }}</option>
+                                                        {% for title in header %}<option value="{{ title }}" {{ source is not null and source.column == title ? 'selected' }}>{{ title }}</option>{% endfor %}
+                                                        <option value="__fixed" {{ fixed ? 'selected' }}>{{ 'crud.import.fixed'|trans }}</option>
+                                                    </select>
+                                                </td>
+                                                <td><input class="form-control form-control-sm font-monospace" name="settings[lines][map][{{ name }}][{{ child_name }}][rules]" value="{{ fixed ? source.value : (source.rules ?? '') }}" aria-label="{{ 'crud.import.rules'|trans }}: {{ admin_field_label(line.resource, child_field) }}"></td>
+                                            </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </details>
+                    {% endfor %}
+                {% endif %}
+            {% endblock %}
+            {% block import_options %}
+                <div class="card-body border-top">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label" for="import-mode">{{ 'crud.import.mode'|trans }}</label>
+                            <select class="form-select" id="import-mode" name="settings[mode]">
+                                {% for mode in modes %}
+                                    <option value="{{ mode }}" {{ import.mode == mode ? 'selected' }}>{{ ('crud.import.modes.' ~ mode)|trans }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <fieldset class="col-md-5">
+                            <legend class="form-label fs-6">{{ 'crud.import.keys'|trans }}</legend>
+                            {% for name, field in key_fields %}
+                                <div class="form-check form-check-inline">
+                                    <input class="form-check-input" type="checkbox" id="key-{{ name }}" name="settings[keys][]" value="{{ name }}" {{ name in import.keys ? 'checked' }}>
+                                    <label class="form-check-label" for="key-{{ name }}">{{ admin_field_label(resource, field) }}</label>
+                                </div>
+                            {% endfor %}
+                        </fieldset>
+                        <div class="col-md-3">
+                            <div class="form-check mt-md-4">
+                                <input class="form-check-input" type="checkbox" id="import-create-missing" name="settings[createMissing]" value="1" {{ import.createMissing ? 'checked' }}>
+                                <label class="form-check-label" for="import-create-missing">{{ 'crud.import.create_missing'|trans }}</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% endblock %}
+            <div class="card-body border-top d-flex flex-wrap gap-2">
+                <button type="submit" name="_step" value="check" class="btn btn-outline-primary">{{ admin_icon('bi:check2-circle') }}<span>{{ 'crud.import.check'|trans }}</span></button>
+                <button type="submit" name="_step" value="import" class="btn btn-primary" {{ checked ?? false ? '' : 'disabled' }}>{{ admin_icon('bi:box-arrow-in-down') }}<span>{{ 'crud.import.run'|trans({'%valid%': result.valid ?? 0}) }}</span></button>
+            </div>
+        </form>
+    {% endif %}
+{% endblock %}

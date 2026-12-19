@@ -6,23 +6,18 @@ namespace App\Controller\Api;
 
 use App\Api\AgentAccess;
 use App\Api\ContentApiWrites;
+use App\Api\ContentNormalizer;
 use App\Api\ContentResources;
-use App\Entity\Article;
-use App\Entity\Service;
-use App\Service\ArticlePages;
-use App\Service\ServicePages;
+use App\Event\ContentWrittenEvent;
 use DateTime;
 use DateTimeImmutable;
 use DateTimeInterface;
-use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\EntityManagerInterface;
 use Gedmo\Translatable\Entity\Repository\TranslationRepository;
 use Gedmo\Translatable\Entity\Translation;
-use Gedmo\Translatable\Translatable;
 use Gedmo\Translatable\TranslatableListener;
 use InvalidArgumentException;
 use Psr\Log\LoggerInterface;
-use Stringable;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -32,8 +27,8 @@ use Symfony\Component\PropertyAccess\PropertyAccess;
 use Symfony\Component\PropertyAccess\PropertyAccessorInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
-use Symfony\Component\Uid\AbstractUid;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
+use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 use Throwable;
 
 /**
@@ -61,9 +56,9 @@ final class ContentApiController extends AbstractController
         private readonly TranslatableListener $translatable,
         private readonly ValidatorInterface $validator,
         private readonly LoggerInterface $logger,
-        private readonly ServicePages $servicePages,
-        private readonly ArticlePages $articlePages,
+        private readonly ContentNormalizer $normalizer,
         private readonly TokenStorageInterface $tokens,
+        private readonly EventDispatcherInterface $dispatcher,
         private readonly ?ContentApiWrites $writes = null,
         private readonly ?AgentAccess $agents = null,
     ) {
@@ -157,6 +152,8 @@ final class ContentApiController extends AbstractController
         if ($unknown !== []) {
             return $this->error('Unknown field(s): ' . implode(', ', $unknown) . '.');
         }
+        // The values before the change, as the API shows them (ContentWrittenEvent: AI changes are reviewed).
+        $before = $isNew ? [] : array_intersect_key($this->normalize($definition, $entity), $data);
         if ($isNew) {
             foreach ($definition['required'] as $field) {
                 $value = $data[$field] ?? null;
@@ -226,8 +223,22 @@ final class ContentApiController extends AbstractController
         ]);
 
         $this->entityManager->clear();
+        $result = $this->normalize($definition, $this->find($definition, (string) $id));
 
-        return $this->json($this->normalize($definition, $this->find($definition, (string) $id)), $isNew ? Response::HTTP_CREATED : Response::HTTP_OK);
+        $changes = [];
+        foreach (array_keys($data) as $field) {
+            if ($isNew || ($before[$field] ?? null) !== ($result[$field] ?? null)) {
+                $changes[$field] = [$before[$field] ?? null, $result[$field] ?? null];
+            }
+        }
+        $token = $this->tokens->getToken();
+        $agent = $token !== null && $token->hasAttribute(AgentAccess::TOKEN_ATTRIBUTE) ? (string) $token->getAttribute(AgentAccess::TOKEN_ATTRIBUTE) : null;
+        $event = $this->dispatcher->dispatch(new ContentWrittenEvent($resource, (string) $id, $isNew, $changes, $agent));
+        if ($event->note() !== null) {
+            $result['note'] = $event->note();
+        }
+
+        return $this->json($result, $isNew ? Response::HTTP_CREATED : Response::HTTP_OK);
     }
 
     /** @param array<string, mixed> $spec */
@@ -282,60 +293,12 @@ final class ContentApiController extends AbstractController
      */
     private function normalize(array $definition, object $entity): array
     {
-        $translated = [];
-        if ($entity instanceof Translatable) {
-            /** @var TranslationRepository $repository */
-            $repository = $this->entityManager->getRepository(Translation::class);
-            $translated = $repository->findTranslations($entity);
-        }
-
-        $data = ['id' => self::scalar($this->accessor->getValue($entity, 'id'))];
-        foreach ($definition['fields'] as $field => $spec) {
-            $value = $this->accessor->isReadable($entity, $field) ? $this->accessor->getValue($entity, $field) : null;
-            if ($spec['translatable'] ?? false) {
-                $value = [ContentResources::DEFAULT_LOCALE => $value];
-                foreach (ContentResources::LOCALES as $locale) {
-                    if ($locale !== ContentResources::DEFAULT_LOCALE) {
-                        $value[$locale] = $translated[$locale][$field] ?? null;
-                    }
-                }
-            } elseif ($value instanceof Collection || ($spec['type'] === 'refs' && is_iterable($value))) {
-                $value = array_values(array_map(fn(object $item) => self::scalar($this->accessor->getValue($item, 'id')), [...$value]));
-            } elseif (is_object($value) && !$value instanceof DateTimeInterface && !$value instanceof AbstractUid) {
-                $value = self::scalar($this->accessor->getValue($value, 'id'));
-            } else {
-                $value = self::scalar($value);
-            }
-            $data[$field] = $value;
-        }
-        if (!isset($definition['fields']['createdAt'])) {
-            foreach (['createdAt', 'updatedAt'] as $field) {
-                if ($this->accessor->isReadable($entity, $field) && ($date = $this->accessor->getValue($entity, $field)) instanceof DateTimeInterface) {
-                    $data[$field] = $date->format(DateTimeInterface::ATOM);
-                }
-            }
-        }
-        // Where to check the result on the site (French page; the others are linked from it)
-        $url = match (true) {
-            $entity instanceof Service && $entity->getTitle() => $this->servicePages->alternates($entity)[ContentResources::DEFAULT_LOCALE] ?? null,
-            $entity instanceof Article && $entity->getTitle() => $this->articlePages->alternates($entity)[ContentResources::DEFAULT_LOCALE] ?? null,
-            default => false,
-        };
-        if ($url !== false) {
-            $data['url'] = $url;
-        }
-
-        return $data;
+        return $this->normalizer->normalize($definition, $entity);
     }
 
     private static function scalar(mixed $value): mixed
     {
-        return match (true) {
-            $value instanceof DateTimeInterface => $value->format(DateTimeInterface::ATOM),
-            $value instanceof AbstractUid => $value->toBase32(),
-            $value instanceof Stringable => (string) $value,
-            default => $value,
-        };
+        return ContentNormalizer::scalar($value);
     }
 
     /** CONTENT_API_TOKEN may do everything; an OAuth agent what its permissions allow. */

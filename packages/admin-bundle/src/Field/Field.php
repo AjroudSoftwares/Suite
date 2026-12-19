@@ -85,6 +85,12 @@ final class Field
         return $this->only(Page::Form);
     }
 
+    /** Shows the field on the list page too (textarea and rich text fields are left out of lists by default). */
+    public function showOnIndex(): self
+    {
+        return $this->set(fn () => $this->pages[Page::Index->value] = true);
+    }
+
     /** Hides the field from the list page. */
     public function hideOnIndex(): self
     {

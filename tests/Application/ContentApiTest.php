@@ -131,6 +131,15 @@ class ContentApiTest extends WebTestCase
         $this->assertSame('TND', $quote['devise']);
         $this->assertSame([$quote['id']], $this->call('GET', '/api/content/prospect/' . $prospect['id'])['quotes']);
 
+        // Line items: the quote's amount becomes their sum.
+        $line = $this->call('POST', '/api/content/document_line', ['document' => $quote['id'], 'description' => 'Audit, 3 days', 'quantity' => 3, 'unit' => 'jour', 'unitPrice' => 450]);
+        $this->assertResponseStatusCodeSame(201);
+        $quote = $this->call('GET', '/api/content/quote/' . $quote['id']);
+        $this->assertSame([$line['id']], $quote['lines']);
+        $this->assertEquals(1350, $quote['amount']);
+        $this->call('POST', '/api/content/document_line', ['document' => $quote['id']]);
+        $this->assertResponseStatusCodeSame(400, 'a line needs a description');
+
         $this->call('POST', '/api/content/quote', ['prospect' => 99999]);
         $this->assertResponseStatusCodeSame(400, 'unknown prospect');
         $this->call('PATCH', '/api/content/prospect/' . $prospect['id'], ['quotes' => []]);

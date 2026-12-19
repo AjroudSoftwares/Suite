@@ -41,6 +41,13 @@ services:
 
     # Image fields of the admin store files through UploadService (public/assets/media/<folder>/).
     AjroudSoftwares\AdminBundle\Upload\FileStorage: '@App\Backoffice\MediaStorage'
+    # Import profiles and history in the database (docs/12-import-export-plan.md)
+    AjroudSoftwares\AdminBundle\Import\ProfileStore: '@App\Exchange\DoctrineExchangeStore'
+    AjroudSoftwares\AdminBundle\Import\ImportHistory: '@App\Exchange\DoctrineExchangeStore'
+    # Ready-made import and export profiles (Dolibarr, Invoice Ninja, Odoo, accountant), docs/12 step 6.
+    app.exchange_presets:
+        class: AjroudSoftwares\AdminBundle\Import\PresetDirectory
+        arguments: ['%kernel.project_dir%/config/presets']
 
 
 # Fixtures only exist in dev/test (doctrine-fixtures-bundle is a dev dependency).

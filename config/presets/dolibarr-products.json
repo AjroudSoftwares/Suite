@@ -1,0 +1,64 @@
+{
+  "admin": "product",
+  "kind": "import",
+  "name": "Dolibarr: products and services",
+  "description": "Dolibarr export Tools → Exports → Products/services",
+  "settings": {
+    "fields": {
+      "sku": {
+        "column": [
+          "Réf.",
+          "Réf",
+          "Référence",
+          "Ref.",
+          "Ref",
+          "Reference",
+          "p.ref"
+        ]
+      },
+      "name": {
+        "column": [
+          "Libellé",
+          "Label",
+          "p.label"
+        ]
+      },
+      "description": {
+        "column": [
+          "Description",
+          "p.description"
+        ]
+      },
+      "unitPrice": {
+        "column": [
+          "Prix de vente HT",
+          "Prix de vente",
+          "Selling price excl. tax",
+          "Selling price",
+          "Price",
+          "p.price"
+        ]
+      },
+      "purchasePrice": {
+        "column": [
+          "Prix de revient",
+          "Prix d'achat",
+          "Cost price",
+          "p.cost_price"
+        ]
+      },
+      "tva": {
+        "column": [
+          "Taux TVA",
+          "Taux de TVA",
+          "VAT rate",
+          "p.tva_tx"
+        ]
+      }
+    },
+    "mode": "upsert",
+    "keys": [
+      "sku"
+    ]
+  }
+}

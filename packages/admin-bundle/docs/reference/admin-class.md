@@ -21,6 +21,7 @@ related: [how-to/create-an-admin.md, reference/field-options.md, reference/field
 | `group` | none | Menu section; admins with the same group share it |
 | `role` | `ajroud_admin.role` | Role or security attribute required for every page of this admin |
 | `order` | `0` | Menu position, lower first, then by label |
+| `menu` | `true` | `false`: no menu entry, for an admin reached from another one (the records of a `children` field, e.g. invoice lines) |
 
 Two admins cannot share a name: set `name` on one of them.
 
@@ -47,6 +48,7 @@ The admin is a service: inject what you need in its constructor (for example `Se
 |---|---|---|
 | `defaultSort(string $field, string $direction = 'ASC')` | identifier, descending | Sort when the user has not clicked a header |
 | `perPage(int $perPage)` | 25 | Rows per page, 1 to 500 |
+| `importable(bool $importable = true)` | off | Adds **Import** to the list: rows of a CSV file become records through the create form ([Import CSV files](../how-to/import-csv.md)). Needs the create page |
 | `disable(Action ...$actions)` | all enabled | Removes pages (`Action::New`, `Edit`, `Detail`, `Delete`): their routes answer 403 and their buttons disappear. The list cannot be disabled |
 
 ## Security attributes

@@ -1,0 +1,69 @@
+{
+  "admin": "supplier",
+  "kind": "import",
+  "name": "Dolibarr: third parties → suppliers",
+  "description": "Dolibarr export of suppliers (third parties)",
+  "settings": {
+    "fields": {
+      "name": {
+        "column": [
+          "Nom tiers",
+          "Raison sociale",
+          "Tiers",
+          "Nom",
+          "Third-party name",
+          "Third party",
+          "Name",
+          "s.nom"
+        ]
+      },
+      "email": {
+        "column": [
+          "Email",
+          "E-mail",
+          "EMail",
+          "s.email"
+        ],
+        "rules": "trim | lower"
+      },
+      "phone": {
+        "column": [
+          "Téléphone",
+          "Tél.",
+          "Phone",
+          "s.phone"
+        ]
+      },
+      "taxId": {
+        "column": [
+          "N° TVA",
+          "Numéro de TVA",
+          "Id. prof. TVA",
+          "VAT number",
+          "VAT ID",
+          "s.tva_intra"
+        ]
+      },
+      "website": {
+        "column": [
+          "Site web",
+          "Website",
+          "Web",
+          "s.url"
+        ]
+      },
+      "address": {
+        "column": [
+          "Adresse",
+          "Address",
+          "s.address"
+        ],
+        "rules": "append:Code postal=>\\n | append:Zip=>\\n | append:s.zip=>\\n | append:Ville=>\\s | append:Town=>\\s | append:s.town=>\\s"
+      }
+    },
+    "mode": "upsert",
+    "keys": [
+      "name"
+    ]
+  }
+}

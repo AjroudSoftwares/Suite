@@ -44,7 +44,7 @@ Blocks you can override from a template that extends a bundle page. Generated fr
 
 | Block | Purpose |
 |---|---|
-| `list_toolbar` | Search box, filter panel and export button above the table. |
+| `list_toolbar` | Search box, filter panel, import and export buttons above the table. |
 | `list_batch` | The "selected rows" bar (batch actions), shown when rows are selected. |
 | `list_table` | The table, or the empty state when there are no rows. |
 | `list_row_actions` | Buttons at the end of each row (custom actions, view, edit, delete). Receives `entity`. |

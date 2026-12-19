@@ -1,0 +1,50 @@
+{
+  "admin": "client",
+  "kind": "import",
+  "name": "Dolibarr: third parties → clients",
+  "description": "Dolibarr export Tools → Exports → Third parties (French or English column titles)",
+  "settings": {
+    "fields": {
+      "username": {
+        "column": [
+          "Nom tiers",
+          "Raison sociale",
+          "Tiers",
+          "Nom",
+          "Third-party name",
+          "Third party",
+          "Name",
+          "s.nom"
+        ]
+      },
+      "email": {
+        "column": [
+          "Email",
+          "E-mail",
+          "EMail",
+          "s.email"
+        ],
+        "rules": "trim | lower"
+      },
+      "address": {
+        "column": [
+          "Adresse",
+          "Address",
+          "s.address"
+        ],
+        "rules": "append:Code postal=>\\n | append:Zip=>\\n | append:s.zip=>\\n | append:Ville=>\\s | append:Town=>\\s | append:s.town=>\\s"
+      },
+      "description": {
+        "column": [
+          "Note publique",
+          "Public note",
+          "s.note_public"
+        ]
+      }
+    },
+    "mode": "upsert",
+    "keys": [
+      "email"
+    ]
+  }
+}

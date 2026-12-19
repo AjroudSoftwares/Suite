@@ -72,6 +72,7 @@ final class AdminPass implements CompilerPassInterface
                 'group' => $as->group,
                 'role' => $as->role,
                 'order' => $as->order,
+                'menu' => $as->menu,
                 'serviceId' => $id,
                 'actions' => $actions,
                 'extensions' => array_column($used[$class], 0),

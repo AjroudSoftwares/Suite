@@ -7,7 +7,9 @@ namespace App\Service\Contact;
 use App\Entity\Contact;
 use App\Entity\Meeting;
 use App\Entity\Notification;
+use App\Event\ContactReceivedEvent;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -27,6 +29,7 @@ final readonly class ContactRequestHandler
         private UrlGeneratorInterface $router,
         private TranslatorInterface $translator,
         private LoggerInterface $logger,
+        private EventDispatcherInterface $dispatcher,
         #[Autowire(env: 'csv:OWNER_EMAILS')]
         private array $ownerEmails,
     ) {
@@ -47,6 +50,7 @@ final readonly class ContactRequestHandler
         ));
         $this->entityManager->flush();
         $this->logger->info('New contact request', ['id' => $contact->getId(), 'meeting' => $isMeeting]);
+        $this->dispatcher->dispatch(new ContactReceivedEvent($contact));
 
         $subject = $this->translator->trans('form.email.subject');
         $this->send((new TemplatedEmail())

@@ -57,7 +57,8 @@ final readonly class CsvExporter
         return $response;
     }
 
-    private function text(object $record, Field $field): string
+    /** A field of a record as text: dates in ISO format, choices and relations by their labels, rich text without tags. */
+    public function text(object $record, Field $field): string
     {
         $value = $this->properties->isReadable($record, $field->name) ? $this->properties->getValue($record, $field->name) : null;
 

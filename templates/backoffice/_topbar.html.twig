@@ -2,6 +2,9 @@
 {% extends '@AjroudAdmin/_topbar.html.twig' %}
 
 {% block topbar_items %}
+    {% if suite_demo %}
+        <span class="badge text-bg-warning align-self-center" title="{{ 'demo.banner'|trans }}">{{ 'demo.badge'|trans }}</span>
+    {% endif %}
     {% if backoffice_licence_warning() %}
         <a class="btn admin-icon-btn text-warning" href="{{ path('admin_licence') }}" title="{{ 'admin.licence.warning'|trans }}" aria-label="{{ 'admin.licence.warning'|trans }}">{{ admin_icon('bi:shield-exclamation') }}</a>
     {% endif %}
