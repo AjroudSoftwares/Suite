@@ -25,6 +25,8 @@ an account), file uploads (use the admin), and deleting anything (hide or unpubl
 
 The API answers 401 to everything while either App Setting is empty. To revoke access, change or empty the token.
 
+Rate limits (`ApiRateLimiter`, `config/packages/rate_limiter.yaml`): `API_RATE_LIMIT` requests a minute per token (default 300) and `API_RATE_LIMIT_ANONYMOUS` per IP without one (default 60), on `/api/*` and `/oauth/*`, counted before authentication; `0` turns a limit off. Past it: 429 with `Retry-After`. Answers carry `X-RateLimit-Limit` and `X-RateLimit-Remaining`; MCP tool sub-requests are not counted twice.
+
 ## 2. Requests
 
 Base URL: `https://your-site.example/api/content` (the path kept its first name). Header on every request: `Authorization: Bearer <token>`. Bodies are JSON.

@@ -1,0 +1,63 @@
+{#- VAT of a period (VatController, VatSummary): collected, deductible, due, per currency and rate. Printable. -#}
+{% extends admin_layout() %}
+
+{% block page_title %}{{ 'admin.vat.title'|trans }}{% endblock %}
+
+{% block page_actions %}
+    <button type="button" class="btn btn-outline-secondary d-print-none" onclick="window.print()">{{ admin_icon('bi:printer') }}<span>{{ 'admin.vat.print'|trans }}</span></button>
+{% endblock %}
+
+{% block content %}
+    <form method="get" class="card admin-card mb-3 d-print-none">
+        <div class="card-body d-flex flex-wrap align-items-end gap-2">
+            <div>
+                <label class="form-label" for="vat-period">{{ 'admin.vat.period'|trans }}</label>
+                <select class="form-select" id="vat-period" name="period">
+                    {% for choice in choices %}
+                        <option value="{{ choice }}"{% if choice == period.value %} selected{% endif %}>{{ choice }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <button type="submit" class="btn btn-primary">{{ 'admin.vat.show'|trans }}</button>
+        </div>
+    </form>
+    <p class="form-text">{{ 'admin.vat.range'|trans({'%from%': period.from|date('d/m/Y'), '%to%': period.to|date_modify('-1 day')|date('d/m/Y')}) }} {{ 'admin.vat.help'|trans }}</p>
+    {% for currency, vat in summary %}
+        <div class="card admin-card mb-3">
+            <div class="card-header d-flex flex-wrap justify-content-between gap-2">
+                <span>{{ currency }}</span>
+                <strong>{{ (vat.due >= 0 ? 'admin.vat.due' : 'admin.vat.credit')|trans }} : {{ vat.due|abs|number_format(3, ',', ' ') }} {{ currency }}</strong>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th scope="col"></th>
+                            <th scope="col">{{ 'admin.vat.rate'|trans }}</th>
+                            <th scope="col" class="text-end">{{ 'admin.vat.base'|trans }}</th>
+                            <th scope="col" class="text-end">{{ 'admin.vat.vat'|trans }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for side in ['collected', 'deductible'] %}
+                            {% for rate, line in vat[side] %}
+                                <tr>
+                                    <th scope="row">{% if loop.first %}{{ ('admin.vat.' ~ side)|trans }}{% endif %}</th>
+                                    <td>{{ rate }} %</td>
+                                    <td class="text-end">{{ line.base|number_format(3, ',', ' ') }}</td>
+                                    <td class="text-end">{{ line.vat|number_format(3, ',', ' ') }}</td>
+                                </tr>
+                            {% endfor %}
+                            <tr class="table-light">
+                                <th scope="row" colspan="3">{{ ('admin.vat.' ~ side ~ '_total')|trans }}</th>
+                                <td class="text-end fw-semibold">{{ vat[side ~ 'Total']|number_format(3, ',', ' ') }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    {% else %}
+        <div class="card admin-card"><div class="card-body text-body-secondary">{{ 'admin.vat.none'|trans }}</div></div>
+    {% endfor %}
+{% endblock %}

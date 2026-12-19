@@ -21,6 +21,8 @@ If either is empty, every call answers 401. The token reads personal and financi
 curl -H "Authorization: Bearer $CONTENT_API_TOKEN" https://your-site.example/api/content
 ```
 
+Rate limits: 300 requests a minute per token and 60 per IP address without one, by default. Change them with `API_RATE_LIMIT` and `API_RATE_LIMIT_ANONYMOUS` (`0` turns a limit off). Past the limit the API answers 429 with a `Retry-After` header.
+
 ## Calls
 
 | Call | What |

@@ -16,8 +16,8 @@ Get started{: .btn .btn-primary .mr-2 } Connect Claude{: .btn .mr-2 } [Try the d
 
 - **Public site** in French, English and Arabic (right-to-left included). It has services, articles, projects, and contact and meeting forms. SEO and HTTP caching are already done.
 - **Back office** (`/admin`):
-  - sales: requests, prospects, clients, deals, tasks, time tracking;
-  - billing: quotes, invoices, credit notes, payments;
+  - sales: requests, prospects, clients, deals on a pipeline board, tasks, time tracking;
+  - billing: quotes, invoices (recurring too), credit notes, payments, a VAT summary per month, quarter or year;
   - purchases: suppliers, expenses with receipts;
   - stock: products, stock movements;
   - files, logs, backups, migrations.

@@ -94,7 +94,8 @@ final readonly class DocumentSender
 
             return false;
         }
-        $document->setSentAt(new DateTimeImmutable());
+        // The first sending is the issue date (VAT summary, journals); a reminder must not move it to another period.
+        $document->setSentAt($document->getSentAt() ?? new DateTimeImmutable());
         $this->entityManager->flush();
 
         return true;

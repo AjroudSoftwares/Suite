@@ -36,7 +36,7 @@ abstract class AbstractQuote
     /** Sequential per type, never restarted (FAC-0001, DEV-0001). Null on documents created before numbering: they keep their id as reference. */
     #[ORM\Column(nullable: true)]
     protected ?int $number = null;
-    /** Last time it was emailed to the client from the admin. */
+    /** When it was first emailed to the client: its issue date for VAT and the journals; sending it again (a reminder) keeps it. */
     #[ORM\Column(nullable: true)]
     protected ?\DateTimeImmutable $sentAt = null;
     #[ORM\Column(nullable: true)]

@@ -1,0 +1,25 @@
+# Data API, MCP and OAuth endpoints (App\EventSubscriber\ApiRateLimiter): per token, and per IP address without one.
+# Limits from API_RATE_LIMIT / API_RATE_LIMIT_ANONYMOUS (requests a minute, 0 = off), so the public demo can be
+# opened to visitors' agents. State in its own cache pool: in memory for tests, so each test (new kernel) starts fresh.
+framework:
+    cache:
+        pools:
+            cache.api_limits:
+                adapter: cache.app
+    rate_limiter:
+        api_token:
+            policy: sliding_window
+            limit: '%env(int:API_RATE_LIMIT)%'
+            interval: '1 minute'
+            cache_pool: cache.api_limits
+        api_anonymous:
+            policy: sliding_window
+            limit: '%env(int:API_RATE_LIMIT_ANONYMOUS)%'
+            interval: '1 minute'
+            cache_pool: cache.api_limits
+
+when@test:
+    # Not a framework pool: those are emptied between requests, the counts must survive them within a test.
+    services:
+        cache.api_limits:
+            class: Symfony\Component\Cache\Adapter\ArrayAdapter

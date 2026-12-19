@@ -9,8 +9,8 @@ use AjroudSoftwares\AdminBundle\Menu\MenuItem;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 
 /**
- * Sidebar entries of the admin (/admin) besides the admins themselves: the settings pages (own controllers) and
- * the RSS reading space.
+ * Sidebar entries of the admin (/admin) besides the admins themselves: the settings pages (own controllers), the VAT
+ * summary, the pipeline board and the RSS reading space.
  */
 #[AsEventListener]
 final class BackofficeMenuListener
@@ -28,6 +28,8 @@ final class BackofficeMenuListener
         ] as [$label, $route, $icon]) {
             $event->addToSection('admin.group.settings', MenuItem::route($label, $route, icon: $icon)->withRole('ROLE_ADMIN'));
         }
+        $event->addToSection('admin.group.sales', MenuItem::route('admin.menu.pipeline', 'admin_pipeline', icon: 'bi:kanban')->withRole('ROLE_ADMIN'));
+        $event->addToSection('admin.group.billing', MenuItem::route('admin.menu.vat', 'admin_vat', icon: 'bi:percent')->withRole('ROLE_ADMIN'));
         $event->addToSection('admin.group.feeds', MenuItem::route('admin.menu.my_space', 'main_feed_index', icon: 'bi:rocket-takeoff'));
     }
 }

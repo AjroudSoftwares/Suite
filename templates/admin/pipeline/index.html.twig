@@ -1,0 +1,56 @@
+{#- Sales pipeline board (PipelineController): deals per stage, totals, one-click moves. -#}
+{% extends admin_layout() %}
+
+{% block page_title %}{{ 'admin.pipeline.title'|trans }}{% endblock %}
+
+{% block page_actions %}
+    <a class="btn btn-outline-secondary" href="{{ path('ajroud_admin_deal_index') }}">{{ admin_icon('bi:list-ul') }}<span>{{ 'admin.pipeline.list'|trans }}</span></a>
+    <a class="btn btn-primary" href="{{ path('ajroud_admin_deal_new') }}">{{ admin_icon('bi:plus-lg') }}<span>{{ 'admin.pipeline.new'|trans }}</span></a>
+{% endblock %}
+
+{% block content %}
+    <p class="form-text">{{ 'admin.pipeline.help'|trans }}</p>
+    <div class="d-flex gap-3 overflow-auto pb-2 align-items-start pipeline-board">
+        {% for stage, column in columns %}
+            {% set position = loop.index0 %}
+            <section class="card admin-card flex-shrink-0" style="inline-size: 17rem" aria-labelledby="stage-{{ stage }}">
+                <div class="card-header">
+                    <div class="d-flex justify-content-between">
+                        <strong id="stage-{{ stage }}">{{ ('admin.deal.stage_' ~ stage)|trans }}</strong>
+                        <span class="badge text-bg-secondary">{{ column.deals|length }}</span>
+                    </div>
+                    {% for currency, total in column.totals %}
+                        <div class="small text-body-secondary">{{ total.amount|number_format(0, ',', ' ') }} {{ currency }}{% if stage != 'won' and stage != 'lost' %} · {{ 'admin.pipeline.weighted'|trans }} {{ total.weighted|number_format(0, ',', ' ') }}{% endif %}</div>
+                    {% endfor %}
+                </div>
+                <ul class="list-group list-group-flush">
+                    {% for deal in column.deals %}
+                        <li class="list-group-item" id="deal-{{ deal.id }}">
+                            <a class="fw-semibold text-decoration-none" href="{{ path('ajroud_admin_deal_edit', {id: deal.id}) }}">{{ deal.title }}</a>
+                            <div class="small text-body-secondary">{{ deal.prospect ?? '' }}</div>
+                            <div class="small">
+                                {% if deal.amount is not null %}{{ deal.amount|number_format(0, ',', ' ') }} {{ deal.currency }}{% endif %}
+                                {% if deal.expectedClose %}· {{ deal.expectedClose|date('d/m/Y') }}{% endif %}
+                            </div>
+                            <div class="d-flex justify-content-between mt-1">
+                                {% for target in [position > 0 ? stages[position - 1] : null, position < stages|length - 1 ? stages[position + 1] : null] %}
+                                    {% if target %}
+                                        <form method="post" action="{{ path('admin_pipeline_move', {id: deal.id}) }}">
+                                            <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
+                                            <input type="hidden" name="stage" value="{{ target }}">
+                                            <button type="submit" class="btn btn-sm btn-link px-0" title="{{ 'admin.pipeline.move'|trans({'%stage%': ('admin.deal.stage_' ~ target)|trans}) }}">
+                                                {{ admin_icon(loop.first ? 'bi:arrow-left' : 'bi:arrow-right', {class: 'admin-flip-rtl'}) }}<span class="visually-hidden">{{ 'admin.pipeline.move'|trans({'%stage%': ('admin.deal.stage_' ~ target)|trans}) }}</span>
+                                            </button>
+                                        </form>
+                                    {% else %}<span></span>{% endif %}
+                                {% endfor %}
+                            </div>
+                        </li>
+                    {% else %}
+                        <li class="list-group-item small text-body-secondary">{{ 'admin.pipeline.empty'|trans }}</li>
+                    {% endfor %}
+                </ul>
+            </section>
+        {% endfor %}
+    </div>
+{% endblock %}

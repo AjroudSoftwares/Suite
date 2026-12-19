@@ -11,12 +11,14 @@ use AjroudSoftwares\AdminBundle\Config\AdminConfig;
 use AjroudSoftwares\AdminBundle\Field\Fields;
 use AjroudSoftwares\AdminBundle\Resource\Admin;
 use App\Entity\Invoice;
+use App\Entity\RecurringInvoice;
+use Doctrine\ORM\EntityManagerInterface;
 
 /** Invoices: numbered on creation (FAC-0001…), sent by email, marked paid; overdue once past the due date. */
 #[AsAdmin(Invoice::class, label: 'admin.resource.invoice', singular: 'admin.resource.invoice_one', icon: 'bi:receipt', group: 'admin.group.billing', order: 41)]
 final class InvoiceAdmin extends Admin
 {
-    public function __construct(private readonly BillingActions $billing)
+    public function __construct(private readonly BillingActions $billing, private readonly SalesActions $actions, private readonly EntityManagerInterface $em)
     {
     }
 
@@ -55,5 +57,17 @@ final class InvoiceAdmin extends Admin
     public function send(Invoice $invoice): ActionResult
     {
         return $this->billing->send($invoice);
+    }
+
+    /** Makes the invoice the template of a monthly recurrence starting one month after its start (or today), then opens it to adjust. */
+    #[AsAction(label: 'admin.action.repeat', icon: 'bi:arrow-repeat')]
+    public function repeat(Invoice $invoice): ActionResult
+    {
+        $recurrence = (new RecurringInvoice())->setTemplate($invoice);
+        $recurrence->setNextDate($recurrence->after($invoice->getStartDate() ?? new \DateTimeImmutable('today')));
+        $this->em->persist($recurrence);
+        $this->em->flush();
+
+        return $this->actions->openConverted($recurrence, (string) $recurrence->getId());
     }
 }
