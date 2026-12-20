@@ -1,6 +1,6 @@
-# Docs for the Azure Web Apps Deploy action: https://github.com/Azure/webapps-deploy
-# More GitHub Actions for Azure: https://github.com/Azure/actions
-
+# The public demo (docs/02-deployment.md §8): this repository's main branch on the App Service ajroudsoftwares-demo.
+# Built like production: no dev packages, compiled assets, and the startup command bin/startup.sh, which installs
+# the nginx configuration (document root public/) and, on an App Service named *demo*, the demo data.
 name: Build and deploy PHP app to Azure Web App - ajroudsoftwares-demo
 
 on:
@@ -9,50 +9,77 @@ on:
       - 'main'
   workflow_dispatch:
 
+concurrency:
+  group: deploy-demo
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: ubuntu-latest
     permissions:
-      contents: read #This is required for actions/checkout
-
+      contents: read
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # full history, for list-removed-files.sh
 
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.5'
+          extensions: intl, pdo_sqlite
+          coverage: none
 
-      - name: Check if composer.json exists
-        id: check_files
-        uses: andstor/file-existence-action@v1
-        with:
-          files: 'composer.json'
+      # packages/admin-bundle is a path repository: copy it into vendor/ so the zip holds real files.
+      - name: Composer install (prod)
+        env:
+          COMPOSER_MIRROR_PATH_REPOS: 1
+        run: composer install --no-dev --optimize-autoloader --no-progress && composer dump-env prod
 
-      - name: Run composer install if composer.json exists
-        if: steps.check_files.outputs.files_exists == 'true'
-        run: composer validate --no-check-publish && composer install --prefer-dist --no-progress
+      # sass:build downloads Dart Sass from GitHub releases, which fails now and then: retry.
+      - name: Build assets
+        run: |
+          for attempt in 1 2 3 4; do
+            php bin/console sass:build && break
+            [ "$attempt" = 4 ] && exit 1
+            echo "sass:build failed (attempt $attempt), retrying in $((attempt * 15))s"
+            rm -rf var/dart-sass
+            sleep $((attempt * 15))
+          done
+          php bin/console asset-map:compile
 
+      # The deployment never deletes old files: the app does it, from this list (App\Deploy\RemovedFiles).
+      - name: List removed files
+        run: bash bin/list-removed-files.sh
+
+      # var/* is runtime state on the server (the demo database lives in /home/data): never ship it.
+      - name: Clean unwanted files
+        run: rm -rf .git .github .gitignore .gitattributes .dockerignore Dockerfile compose.yaml docker deploy tools tests modules/*/tests docs AGENTS.md llms.txt phpunit.xml.dist README.md var/cache var/log var/sessions var/data var/dart-sass
+
+      - name: Tar artifacts
+        run: tar -cf app.tar .
 
       - name: Upload artifact for deployment job
         uses: actions/upload-artifact@v4
         with:
           name: php-app
-          path: .
+          path: app.tar
 
   deploy:
     runs-on: ubuntu-latest
     needs: build
     permissions:
-      id-token: write #This is required for requesting the JWT
-      contents: read #This is required for actions/checkout
-
+      id-token: write
+      contents: read
     steps:
       - name: Download artifact from build job
         uses: actions/download-artifact@v4
         with:
           name: php-app
-      
+
+      - name: Untar artifact for deployment
+        run: tar -xf app.tar && rm app.tar
+
       - name: Login to Azure
         uses: azure/login@v2
         with:
@@ -67,4 +94,5 @@ jobs:
           app-name: 'ajroudsoftwares-demo'
           slot-name: 'Production'
           package: .
-          
+          # Applied only when it differs from the current App Service setting.
+          startup-command: 'bash /home/site/wwwroot/bin/startup.sh'
