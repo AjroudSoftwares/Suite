@@ -20,3 +20,13 @@ Paramètres → Licence shows the latest release, from the daily check-in. Conta
 If something goes wrong, the backups are in Paramètres → Sauvegardes (and in `var/data/backups`). Each is a complete SQLite file.
 
 With Claude Code, ask it to "upgrade the suite": the repository's `suite-upgrade` skill does the steps above and checks `/health` afterwards.
+
+## Notes by version
+
+### 0.15.0: a simple public site
+
+The public site is now simple on purpose: home, about, contact, privacy policy, a documentation link (`documentation` in the company profile, empty to hide it) and the login button, with a new light design. The services pages, meeting requests, articles, projects, announcements and the RSS reading space are gone from the Community edition.
+
+- **Your data stays.** Services and meeting requests are still in the admin (quotes, invoices and prospects use them). The tables of articles, projects, announcements and feeds stay in the database, untouched, but nothing shows or exports them any more. To keep a copy in JSON, run Paramètres → Sauvegardes → *Tout exporter* **before** upgrading.
+- **Old links:** `/{locale}/services`, `/insights`, `/myspace` now answer 404. If search engines know them, link to the contact page from your new home page or redirect them at your web server.
+- **Your own texts:** the home page reads `site.intro` and the cards `site.card_*`; override them in `company/translations/` or `var/data/translations/` like any text.

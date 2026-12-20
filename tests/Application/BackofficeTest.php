@@ -3,8 +3,6 @@
 namespace App\Tests\Application;
 
 use App\Entity\Admin;
-use App\Entity\FeedCategory;
-use App\Entity\Project;
 use App\Entity\Service;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -31,8 +29,6 @@ class BackofficeTest extends WebTestCase
         $this->assertSelectorTextSame('h1', 'Tableau de bord');
         $this->assertSelectorExists('html[lang="fr"][dir="ltr"]');
         $this->assertSelectorExists('.admin-nav-link[href="/admin/"]');
-        $this->assertSelectorExists('.admin-nav-link[href="/fr/my-space"], .admin-nav-link[href*="space"]');
-        $this->assertSelectorTextContains('.admin-sidebar', 'Veille RSS');
         $this->assertSelectorExists('[data-admin-widget="/admin/widget/invoiced"]');
 
         foreach (['requests', 'to_confirm', 'prospects', 'unpaid', 'invoiced', 'latest_requests'] as $widget) {
@@ -70,46 +66,6 @@ class BackofficeTest extends WebTestCase
         $this->assertSelectorTextContains('body', 'English title', 'the public site shows the translation');
         $em->clear();
         $this->assertStringNotContainsString('<script', (string) $em->find(Service::class, $id)->getDescription());
-    }
-
-    public function testProjectPagesShowTheImageField(): void
-    {
-        $browser = static::createClient();
-        $em = static::getContainer()->get(EntityManagerInterface::class);
-        $browser->loginUser($em->getRepository(Admin::class)->findOneBy(['username' => 'admin']));
-        $em->persist($project = (new Project())->setTitle('Projet test')->setImage('assets/media/projects/demo.webp'));
-        $em->flush();
-
-        $browser->request('GET', '/admin/project');
-        $this->assertSelectorExists('img.admin-thumb[src$="assets/media/projects/demo.webp"]');
-        $browser->request('GET', '/admin/project/' . $project->getId() . '/edit');
-        $this->assertSelectorExists('.admin-image-row input[type="file"][name="entity[image]"]');
-        $this->assertSelectorExists('input[name="entity[image__remove]"]');
-    }
-
-    public function testFeedCategoriesAreScopedToTheUserAndEditable(): void
-    {
-        $browser = static::createClient();
-        $em = static::getContainer()->get(EntityManagerInterface::class);
-        $owner = $em->getRepository(Admin::class)->findOneBy(['username' => 'admin']);
-        $em->persist((new FeedCategory())->setTitle('Mine')->setCreatedBy($owner));
-        $em->persist((new FeedCategory())->setTitle('Someone else'));
-        $em->flush();
-        $browser->loginUser($owner);
-
-        $crawler = $browser->request('GET', '/admin/feed-category');
-        $this->assertResponseIsSuccessful();
-        $this->assertSelectorTextSame('h1', 'Catégories de flux');
-        $this->assertSelectorTextContains('tbody', 'Mine');
-        $this->assertStringNotContainsString('Someone else', $crawler->filter('tbody')->text());
-
-        $browser->click($crawler->selectLink('Ajouter : catégorie')->link());
-        $browser->submit($browser->getCrawler()->selectButton('Enregistrer')->form(['entity[title]' => 'Créée ici']));
-        $this->assertResponseRedirects('/admin/feed-category');
-        $browser->followRedirect();
-        $this->assertSelectorTextContains('.admin-toast', 'Créée ici a été ajouté.');
-        $this->assertSelectorTextContains('tbody', 'Créée ici');
-        $this->assertSelectorTextContains('tbody', 'admin', 'createdBy filled by BlameListener');
     }
 
     public function testSettingsMenuBellAndUsers(): void

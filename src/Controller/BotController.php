@@ -5,10 +5,6 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Event\SitemapEvent;
-use App\Repository\ArticleRepository;
-use App\Repository\ServiceRepository;
-use App\Service\ArticlePages;
-use App\Service\ServicePages;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
@@ -19,14 +15,14 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 class BotController extends AbstractController
 {
     /** Indexable public pages (all of them take a `_locale` route parameter). */
-    private const PAGES = ['main_index', 'main_services', 'main_aboutus', 'main_contact', 'main_terms'];
+    private const PAGES = ['main_index', 'main_aboutus', 'main_contact', 'main_terms'];
 
     private const LOCALES = ['fr', 'en', 'ar'];
 
     private const DEFAULT_LOCALE = 'fr';
 
     #[Route('/sitemap.xml', name: 'sitemap_xml', defaults: ['_format' => 'xml'])]
-    public function index(ServicePages $pages, ServiceRepository $services, ArticlePages $articlePages, ArticleRepository $articles, EventDispatcherInterface $dispatcher): Response
+    public function index(EventDispatcherInterface $dispatcher): Response
     {
         $urls = [];
         foreach (self::PAGES as $route) {
@@ -39,24 +35,7 @@ class BotController extends AbstractController
             }
         }
 
-        foreach ($services->findPublished() as $service) {
-            if (!$pages->isIndexable($service)) {
-                continue;
-            }
-            $alternates = $pages->alternates($service);
-            foreach ($alternates as $loc) {
-                $urls[] = ['loc' => $loc, 'alternates' => $alternates];
-            }
-        }
-
-        foreach ($articles->findPublished() as $article) {
-            $alternates = $articlePages->alternates($article);
-            foreach ($alternates as $loc) {
-                $urls[] = ['loc' => $loc, 'alternates' => $alternates];
-            }
-        }
-
-        // Modules' public pages (SitemapEvent).
+        // Pages listed by SitemapEvent listeners: modules' pages.
         foreach ($dispatcher->dispatch(new SitemapEvent())->pages() as $alternates) {
             foreach ($alternates as $loc) {
                 $urls[] = ['loc' => $loc, 'alternates' => $alternates];

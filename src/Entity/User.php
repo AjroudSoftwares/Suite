@@ -6,7 +6,6 @@ namespace App\Entity;
 
 use App\Entity\traits\UserTraitEntity;
 use App\Repository\AdminRepository;
-use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
 use Doctrine\ORM\Mapping\DiscriminatorColumn;
 use Doctrine\ORM\Mapping\DiscriminatorMap;
@@ -38,12 +37,6 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     private ?string $password = null;
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $email = null;
-    /** @var Collection<int, FeedCategory> */
-    #[ORM\OneToMany(mappedBy: 'createdBy', targetEntity: FeedCategory::class)]
-    private Collection $feedCategories;
-    /** @var Collection<int, FeedProvider> */
-    #[ORM\OneToMany(mappedBy: 'createdBy', targetEntity: FeedProvider::class)]
-    private Collection $feedProviders;
     #[ORM\Column(nullable: true)]
     private ?bool $isConfirmed = null;
     #[ORM\Column(nullable: true)]
@@ -129,30 +122,6 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     {
         $this->email = $email;
         return $this;
-    }
-
-    /** @return Collection<int, FeedCategory> */
-    public function getFeedCategories(): Collection
-    {
-        return $this->feedCategories;
-    }
-
-    /** @param Collection<int, FeedCategory> $feedCategories */
-    public function setFeedCategories(Collection $feedCategories): void
-    {
-        $this->feedCategories = $feedCategories;
-    }
-
-    /** @return Collection<int, FeedProvider> */
-    public function getFeedProviders(): Collection
-    {
-        return $this->feedProviders;
-    }
-
-    /** @param Collection<int, FeedProvider> $feedProviders */
-    public function setFeedProviders(Collection $feedProviders): void
-    {
-        $this->feedProviders = $feedProviders;
     }
 
     public function isIsConfirmed(): ?bool

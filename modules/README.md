@@ -53,9 +53,12 @@ A module never edits core files: it listens or implements. Event listeners are c
 | Add buttons or fields to a core admin | `#[AsAdminExtension(CoreAdmin::class)]` (admin bundle) |
 | Add a settings page (Paramètres) or a menu entry | listen to the bundle's `BuildMenuEvent`: `$event->addToSection('admin.group.settings', MenuItem::route(…)->withRole('ROLE_ADMIN'))` (example: `modules/mcp/src/AgentMenuListener.php`) |
 | Add a dashboard widget | the bundle's `Widget` interface |
-| Add markup to the public site | `App\Event\SlotEvent`: check `$event->name`, then `addTemplate()` or `addHtml()`. Slots: `head`, `nav.links` (`<a>`), `footer.company` and `footer.legal` (`<li>`), `home.after_services`, `service.after_content` (context `service`), `contact.after_form`. Pages are cached for everyone: nothing that depends on the visitor |
+| Add markup to the public site | `App\Event\SlotEvent`: check `$event->name`, then `addTemplate()` or `addHtml()`. Slots of the simple site: `head`, `nav.links` and `footer.legal` (`<a>`), `home` (after the home page's header), `contact.after_form`. Pages are cached for everyone: nothing that depends on the visitor |
+| Replace the public site's layout or a page | prepend a Twig path without namespace (`prependExtensionConfig('twig', ['paths' => [dir => null]])`): its `base.html.twig`, `main/index.html.twig`… win over the core's; a route of the same name (`main_index`) replaces the core's, module routes being loaded last |
 | Make a public page of the module cacheable | route default `_public_cache: true` (`#[Route(…, defaults: ['_public_cache' => true])]`); the page must not touch the session or `app.user` |
 | List public pages in `/sitemap.xml` | `App\Event\SitemapEvent::addPage(['fr' => url, 'en' => url, 'ar' => url])` (absolute URLs) |
+| Refresh public pages when an entity of the module changes | the entity implements `App\Entity\PublicContent` (`HttpCachePurger` empties the HTTP cache) |
+| Add resources to the data API (MCP tools, *Tout exporter*, API docs) | a service implementing `App\Api\ApiResourceProvider`: `resources()` (hand-described, or without `fields` to read the Doctrine mapping) and `publicUrl()` |
 | Run scheduled work (every hour) | listen to `App\Event\TickEvent` (`app:tick`, WebJob `tick` / Docker loop): `$event->now`, `$event->report('…')`; catch your own errors (example: `modules/exchange/src/TickListener.php`) |
 | React to a new contact or meeting request | `App\Event\ContactReceivedEvent` (saved; runs during the visitor's request, keep it quick) |
 | React to an accepted quote | `App\Event\QuoteAcceptedEvent` (dispatched by billing-pro) |

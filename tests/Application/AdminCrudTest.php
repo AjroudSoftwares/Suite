@@ -106,11 +106,6 @@ class AdminCrudTest extends WebTestCase
             $this->client->request('GET', $url);
             $this->assertResponseStatusCodeSame(403, $url);
         }
-        $this->client->request('GET', '/admin/');
-        $this->assertResponseRedirects('/admin/feed-category', message: 'RSS readers land on their feeds');
-        $this->client->followRedirect();
-        $this->assertResponseIsSuccessful();
-        $this->assertSelectorNotExists('.admin-nav-link[href="/admin/"]');
     }
 
     /** @param array<string, string> $values */

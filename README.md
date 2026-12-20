@@ -2,7 +2,7 @@
 
 A company website and back office in one app, built to be run and fed by AI agents.
 
-- **Public site** in French, English and Arabic (right-to-left included): services, articles, projects, contact and meeting forms, SEO and caching done.
+- **Public site** in French, English and Arabic (right-to-left included): a simple site of its own (home, about, contact form, documentation link, login), SEO and caching done. A module can replace its design or any page.
 - **Back office** (`/admin`): requests, meetings, prospects, clients, deals, tasks and time; quotes, invoices and credit notes with lines (PDF, emailed with a signed link), payments; suppliers and expenses; products and stock; news feeds, files, logs, backups, migrations.
 - **Your data, always**: export everything in one zip (database, JSON and CSV per resource, uploads), CSV import on business lists.
 - **Data API** for agents and scripts: read content and business data with a token (writing: Enterprise) ([docs/08-content-api.md](docs/08-content-api.md)).

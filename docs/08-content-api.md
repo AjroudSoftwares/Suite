@@ -501,5 +501,6 @@ curl -s -X PATCH -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application
 ## 6. Adding a resource or a field
 
 A new column of a business entity appears by itself: regenerate section 4. A new entity: add it to `ContentResources::MAPPED`
-(or, for public content, to `content()` with section 3 by hand and `HttpCachePurger::CONTENT`), and to the test.
+(or, for public content, to `content()` with section 3 by hand, and make it implement `App\Entity\PublicContent`), and to the test.
+A module adds its resources with an `App\Api\ApiResourceProvider` (the full site's: `App\Api\SiteResources`).
 A field that must never be exposed goes in `ContentResources::HIDDEN`.

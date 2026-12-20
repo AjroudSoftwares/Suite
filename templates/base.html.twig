@@ -3,11 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta content="width=device-width, initial-scale=1.0" name="viewport">
-    {#- Visitor statistics, only when the company profile names them (company.analytics in company.yaml). -#}
+    {#- The simple public site (docs/14-simple-site-plan.md). Cached for everyone: nothing here may depend on the
+        visitor (no session, no app.user). A module can replace this file with its own templates/ folder. -#}
     {% set analytics = company.analytics ?? {} %}
     {% if analytics.google ?? false %}
-    {#- Google Analytics, consent mode v2 "basic": gtag.js is only loaded once the visitor accepted (banner at the
-        end of the page, choice kept in localStorage by app.js). No ads: ad_* stay denied. -#}
+    {#- Google Analytics, consent mode v2 "basic": gtag.js is only loaded once the visitor accepted (app.js). -#}
     <script>
         window.dataLayer = window.dataLayer || [];
         function gtag() { dataLayer.push(arguments); }
@@ -29,17 +29,13 @@
     {% if analytics.cloudflare ?? false %}
     <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon="{{ {token: analytics.cloudflare}|json_encode }}"></script>
     {% endif %}
-    {#- SEO: pages override `title` (full title, brand included) and `meta_description`. #}
     <title>{% block title %}{{ 'seo.home.title'|trans }}{% endblock %}</title>
     <meta name="description" content="{% block meta_description %}{{ 'layout.company_description'|trans }}{% endblock %}">
     <meta name="robots" content="{% block robots %}index, follow{% endblock %}">
-    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-    <meta name="theme-color" content="#18201b" media="(prefers-color-scheme: dark)">
     <link rel="icon" href="{{ asset(company.logo) }}">
 
-    {#- Canonical + language alternates for every localized public route (all main_* routes take _locale). #}
+    {#- Canonical + language alternates for every localized public route (main_* routes take _locale). #}
     {% set seo_locales = {'fr': 'fr_FR', 'en': 'en_US', 'ar': 'ar_AR'} %}
-    {#- A page whose URL differs more than by its locale (translated slug) passes its own `seo_alternates`. #}
     {% set seo_route = app.current_route %}
     {% set seo_alternates = seo_alternates|default({}) %}
     {% if seo_alternates is empty and seo_route and seo_route starts with 'main_' %}
@@ -58,25 +54,14 @@
         {% set seo_canonical = app.request.uri %}
     {% endif %}
 
-    <!-- Open Graph Tags -->
-    <meta property="og:site_name" content="{{ 'layout.company_name'|trans }}">
+    <meta property="og:site_name" content="{{ company.name }}">
     <meta property="og:title" content="{{ block('title')|trim }}">
     <meta property="og:description" content="{{ block('meta_description')|trim }}">
     <meta property="og:image" content="{{ absolute_url(asset(company.logo)) }}">
     <meta property="og:url" content="{{ seo_canonical }}">
     <meta property="og:type" content="{% block og_type %}website{% endblock %}">
     <meta property="og:locale" content="{{ seo_locales[app.locale] ?? 'fr_FR' }}">
-    {% for locale, ogLocale in seo_locales|filter((v, k) => k != app.locale) %}
-        <meta property="og:locale:alternate" content="{{ ogLocale }}">
-    {% endfor %}
-
-    <!-- Twitter Card Tags -->
     <meta name="twitter:card" content="summary">
-    <meta name="twitter:title" content="{{ block('title')|trim }}">
-    <meta name="twitter:description" content="{{ block('meta_description')|trim }}">
-    <meta name="twitter:image" content="{{ absolute_url(asset(company.logo)) }}">
-
-    <!-- Schema.org Markup -->
     <script type="application/ld+json">
         {
             "@context": "https://schema.org",
@@ -84,26 +69,11 @@
             "name": {{ company.name|json_encode|raw }},
             "url": "{{ app.request.schemeAndHttpHost }}/",
             "logo": "{{ absolute_url(asset(company.logo)) }}",
-            "description": {{ 'layout.company_description'|trans|json_encode(constant('JSON_UNESCAPED_UNICODE') b-or constant('JSON_UNESCAPED_SLASHES'))|raw }},
-            "contactPoint": {
-                "@type": "ContactPoint",
-                "contactType": "customer service",
-                "url": "{{ url('main_contact') }}"
-            },
+            "contactPoint": {"@type": "ContactPoint", "contactType": "customer service", "url": "{{ url('main_contact') }}"},
             "sameAs": {{ company.social|default({})|reduce((list, url) => list|merge([url]), [])|json_encode(constant('JSON_UNESCAPED_SLASHES'))|raw }}
         }
     </script>
-    <script type="application/ld+json">
-        {
-            "@context": "https://schema.org",
-            "@type": "WebSite",
-            "name": {{ company.name|json_encode|raw }},
-            "url": "{{ app.request.schemeAndHttpHost }}/",
-            "inLanguage": ["fr", "en", "ar"]
-        }
-    </script>
     {% block structured_data %}{% endblock %}
-    <link rel="preload" href="{{ asset(app.locale == 'ar' ? 'fonts/cairo-arabic-400.woff2' : 'fonts/montserrat-latin-400.woff2') }}" as="font" type="font/woff2" crossorigin>
     {% block stylesheets %}
         <link rel="stylesheet" href="{{ asset('styles/app.scss') }}">
     {% endblock %}
@@ -113,21 +83,15 @@
 <body>
 <a class="skip-link" href="#content">{{ 'site.skip'|trans }}</a>
 {% if suite_demo %}<div class="text-bg-warning text-center small py-1" role="note">{{ 'demo.banner'|trans }} <a class="link-dark" href="{{ path('main_login') }}">{{ 'demo.try_admin'|trans }}</a></div>{% endif %}
-{% set menu = {
-    'main_index': 'layout.home',
-    'main_services': 'layout.services',
-    'main_aboutus': 'layout.about_us',
-    'main_insights': 'insights.title',
-    'main_feed_index': 'layout.my_space',
-} %}
 <header class="site-nav">
     <div class="container">
-        <a class="site-brand" href="{{ path('main_index') }}">{{ 'layout.company_name'|trans }}</a>
+        <a class="site-brand" href="{{ path('main_index') }}"><img src="{{ asset(company.logo) }}" alt="" aria-hidden="true" width="32" height="32">{{ company.name }}</a>
         <button type="button" class="menu-toggle" aria-expanded="false" aria-controls="site-menu" aria-label="{{ 'site.menu'|trans }}">{{ ux_icon('bi:list') }}</button>
         <nav class="site-menu" id="site-menu" aria-label="{{ 'site.menu'|trans }}">
-            {% for route, label in menu|filter((label, route) => route != 'main_insights' or has_articles()) %}
+            {% for route, label in {'main_index': 'layout.home', 'main_aboutus': 'layout.about_us', 'main_contact': 'layout.contact_us'} %}
                 <a href="{{ path(route) }}"{{ app.current_route == route ? ' aria-current="page"' }}>{{ label|trans }}</a>
             {% endfor %}
+            {% if company.documentation ?? false %}<a href="{{ company.documentation }}">{{ 'site.documentation'|trans }}</a>{% endif %}
             {{ suite_slot('nav.links') }}
             <details class="lang-switch">
                 <summary>{{ ux_icon('bi:translate') }} {{ app.locale|language_name|capitalize }}</summary>
@@ -138,13 +102,10 @@
                     {% endfor %}
                 </ul>
             </details>
-            <a class="btn btn-primary rounded-pill px-4" href="{{ path('main_contact') }}">{{ 'layout.contact_us'|trans }}</a>
+            <a class="btn btn-primary" href="{{ path('main_login') }}" rel="nofollow">{{ 'login.sign_in'|trans }}</a>
         </nav>
     </div>
 </header>
-<div id="sticky-flash-container">
-    {% include 'common/sticky_flashs.html.twig' %}
-</div>
 {#- Not a session flash: public pages must not touch the session (or app.user), or they can't be cached. #}
 {% if notice|default %}
     <div class="container pt-4">
@@ -159,51 +120,19 @@
 </main>
 <footer class="site-footer">
     <div class="container">
-        <div class="footer-grid">
-            <div>
-                <h2>{{ 'layout.company_name'|trans }}</h2>
-                <p>{{ 'site.footer_text'|trans }}</p>
-                <div class="d-flex gap-2">
-                    {% for network, url in company.social|default({}) %}
-                        <a class="btn btn-square rounded-circle" href="{{ url }}" aria-label="{{ network|capitalize }}">{{ ux_icon('bi:' ~ network) }}</a>
-                    {% endfor %}
-                </div>
-            </div>
-            <nav aria-label="{{ 'site.company'|trans }}">
-                <h2>{{ 'site.company'|trans }}</h2>
-                <ul>
-                    <li><a href="{{ path('main_aboutus') }}">{{ 'layout.about_us'|trans }}</a></li>
-                    <li><a href="{{ path('main_contact') }}">{{ 'layout.contact_us'|trans }}</a></li>
-                    <li><a href="{{ path('main_feed_index') }}">{{ 'layout.my_space'|trans }}</a></li>
-                    <li><a href="{{ path('main_login') }}" rel="nofollow">{{ 'login.sign_in'|trans }}</a></li>
-                    {{ suite_slot('footer.company') }}
-                </ul>
-            </nav>
-            <nav aria-label="{{ 'layout.services'|trans }}">
-                <h2>{{ 'layout.services'|trans }}</h2>
-                <ul>
-                    {% for service in footer_services() %}
-                        <li><a href="{{ service_path(service) }}">{{ plain_text(service.title) }}</a></li>
-                    {% endfor %}
-                    <li><a href="{{ path('main_services') }}">{{ 'site.all_services'|trans }}</a></li>
-                </ul>
-            </nav>
-            <nav aria-label="{{ 'site.legal'|trans }}">
-                <h2>{{ 'site.legal'|trans }}</h2>
-                <ul>
-                    <li><a href="{{ path('main_terms') }}">{{ 'layout.privacy_policy'|trans }}</a></li>
-                    {% if analytics.google ?? false %}<li><button type="button" class="link-button" data-consent-open>{{ 'consent.settings'|trans }}</button></li>{% endif %}
-                    {{ suite_slot('footer.legal') }}
-                </ul>
-            </nav>
-        </div>
-        <div class="footer-legal">
-            <span>&copy; {{ 'now'|date('Y') }} {{ company.name }}. {{ 'layout.all_rights_reserved'|trans }}.</span>
-            <span>{{ 'layout.powered_by'|trans }} <a href="https://symfony.com/">Symfony</a>, <a href="https://azure.microsoft.com/">Azure</a></span>
-        </div>
+        <span>&copy; {{ 'now'|date('Y') }} {{ company.name }}</span>
+        <nav aria-label="{{ 'site.legal'|trans }}">
+            <a href="{{ path('main_aboutus') }}">{{ 'layout.about_us'|trans }}</a>
+            <a href="{{ path('main_contact') }}">{{ 'layout.contact_us'|trans }}</a>
+            <a href="{{ path('main_terms') }}">{{ 'layout.privacy_policy'|trans }}</a>
+            {% if analytics.google ?? false %}<button type="button" class="link-button" data-consent-open>{{ 'consent.settings'|trans }}</button>{% endif %}
+            {{ suite_slot('footer.legal') }}
+            {% for network, url in company.social|default({}) %}
+                <a href="{{ url }}" aria-label="{{ network|capitalize }}">{{ ux_icon('bi:' ~ network) }}</a>
+            {% endfor %}
+        </nav>
     </div>
 </footer>
-{# Shown by app.js while no choice is stored (only with Google Analytics). Pages are cached for everyone: nothing here depends on the visitor. #}
 {% if analytics.google ?? false %}
 <section class="consent" data-consent hidden aria-label="{{ 'consent.title'|trans }}">
     <p>{{ 'consent.text'|trans }} <a href="{{ path('main_terms') }}">{{ 'layout.privacy_policy'|trans }}</a></p>

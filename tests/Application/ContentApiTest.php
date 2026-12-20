@@ -32,7 +32,7 @@ class ContentApiTest extends WebTestCase
     {
         $data = $this->call('GET', '/api/content');
         $this->assertResponseIsSuccessful();
-        $this->assertSame(['service', 'article', 'project', 'sticky_flash', 'button'], array_slice(array_keys($data['resources']), 0, 5));
+        $this->assertSame('service', array_key_first($data['resources']));
         $this->assertTrue($data['resources']['service']['fields']['title']['translatable']);
         $this->assertSame('ref', $data['resources']['quote']['fields']['prospect']['type']);
         $this->assertSame('prospect|client', $data['resources']['quote']['fields']['prospect']['resource']);
@@ -90,27 +90,10 @@ class ContentApiTest extends WebTestCase
         $this->assertResponseStatusCodeSame(400, 'unknown field');
         $this->call('POST', '/api/content/service', ['title' => ['fr' => 'x'], 'images' => 'a.png']);
         $this->assertResponseStatusCodeSame(400, 'read-only field');
-        $this->call('POST', '/api/content/button', ['stickyFlash' => 999, 'url' => '/fr', 'label' => ['fr' => 'Go']]);
-        $this->assertResponseStatusCodeSame(400, 'unknown parent');
-        $this->call('POST', '/api/content/project', ['title' => ['fr' => 'x'], 'link' => 'javascript:alert(1)']);
-        $this->assertResponseStatusCodeSame(400, 'unsafe link');
         $this->call('DELETE', '/api/content/service/1');
         $this->assertResponseStatusCodeSame(405, 'no delete');
         $this->call('GET', '/api/content/admin');
         $this->assertResponseStatusCodeSame(404, 'unknown resource');
-    }
-
-    public function testArticleDraftThenPublished(): void
-    {
-        $this->requireWrites();
-        $article = $this->call('POST', '/api/content/article', ['title' => ['fr' => 'Premier article'], 'content' => ['fr' => '<p>Bonjour</p>']]);
-        $this->assertResponseStatusCodeSame(201);
-        $this->assertNull($article['publishedAt']);
-
-        $article = $this->call('PATCH', '/api/content/article/' . $article['id'], ['publishedAt' => '2026-01-15']);
-        $this->assertStringStartsWith('2026-01-15', $article['publishedAt']);
-        $this->client->request('GET', '/fr/insights');
-        $this->assertSelectorTextContains('.article-card', 'Premier article');
     }
 
     public function testBusinessData(): void
@@ -167,13 +150,13 @@ class ContentApiTest extends WebTestCase
     public function testMissingTableBeforeItsMigration(): void
     {
         $em = static::getContainer()->get(EntityManagerInterface::class);
-        $em->getConnection()->executeStatement('ALTER TABLE article RENAME TO article_hidden');
+        $em->getConnection()->executeStatement('ALTER TABLE notification RENAME TO notification_hidden');
         try {
-            $data = $this->call('GET', '/api/content/article');
+            $data = $this->call('GET', '/api/content/notification');
             $this->assertResponseStatusCodeSame(503);
-            $this->assertStringContainsString('"article"', $data['error']);
+            $this->assertStringContainsString('"notification"', $data['error']);
         } finally {
-            $em->getConnection()->executeStatement('ALTER TABLE article_hidden RENAME TO article');
+            $em->getConnection()->executeStatement('ALTER TABLE notification_hidden RENAME TO notification');
         }
     }
 

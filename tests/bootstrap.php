@@ -30,7 +30,10 @@ $container = $kernel->getContainer()->get('test.service_container');
 /** @var EntityManagerInterface $em */
 $em = $container->get('doctrine.orm.entity_manager');
 (new SchemaTool($em))->createSchema($em->getMetadataFactory()->getAllMetadata());
-$container->get(ServicesFixtures::class)->load($em);
+// The core's fixtures (ServicesFixtures: the admin, services) and the enabled modules' own, in dependency order.
+foreach ($container->get('doctrine.fixtures.loader')->getFixtures() as $fixture) {
+    $fixture->load($em);
+}
 
 // StaticDriver opened a transaction on connect: commit it so the data survives per-test rollbacks.
 StaticDriver::commit();

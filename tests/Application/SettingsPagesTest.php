@@ -113,7 +113,6 @@ class SettingsPagesTest extends WebTestCase
             '/admin/dashboard' => '/admin/',
             '/admin/app/contact/list' => '/admin/contact',
             '/admin/app/quote/01ARZ3NDEKTSV4RRFFQ69G5FAV/edit' => '/admin/quote/01ARZ3NDEKTSV4RRFFQ69G5FAV/edit',
-            '/admin/app/stickyflash/3/show' => '/admin/sticky-flash/3',
             '/admin/app/admin/create' => '/admin/user/new',
             '/admin/app/unknown/list' => '/admin/',
             '/backoffice/invoice' => '/admin/invoice',
@@ -147,17 +146,6 @@ class SettingsPagesTest extends WebTestCase
         $this->assertSelectorTextContains('.admin-toasts', '1 lignes ignorées');
         $this->em->clear();
         $this->assertSame('Titre CSV', $this->em->find(Service::class, $service->getId())->getTitle());
-    }
-
-    public function testFeedCacheIsClearedFromTheFeedsList(): void
-    {
-        $this->logIn();
-        $crawler = $this->browser->request('GET', '/admin/feed-provider');
-        $this->browser->submit($crawler->filter('form[action*="/admin/feed-provider/action/clear-cache"]')->form());
-
-        $this->assertResponseRedirects();
-        $this->browser->followRedirect();
-        $this->assertSelectorTextContains('.admin-toasts', 'Cache des flux vidé');
     }
 
     public function testBackupsPageWithoutOffsiteStorage(): void

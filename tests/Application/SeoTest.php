@@ -23,12 +23,14 @@ class SeoTest extends WebTestCase
         $xml->registerXPathNamespace('xhtml', 'http://www.w3.org/1999/xhtml');
 
         $locs = array_map('strval', $xml->xpath('//s:url/s:loc'));
-        $pages = 5 + (static::getContainer()->get(Modules::class)->has('products') ? 1 : 0); // our Suite page
+        $modules = static::getContainer()->get(Modules::class);
+        // home, about, contact, terms; our Suite page (products) and services page (website)
+        $pages = 4 + ($modules->has('products') ? 1 : 0) + ($modules->has('website') ? 1 : 0);
         $this->assertCount($pages * 3, $locs, 'pages x 3 locales');
         foreach ($locs as $loc) {
             $this->assertMatchesRegularExpression('#^https?://[^/]+/#', $loc, 'sitemap URLs must be absolute');
         }
-        $this->assertContains('http://localhost/ar/services', $locs);
+        $this->assertContains('http://localhost/ar/contact', $locs);
         $this->assertCount($pages * 3 * 4, $xml->xpath('//xhtml:link'), 'fr/en/ar + x-default alternates per URL');
     }
 
@@ -45,31 +47,31 @@ class SeoTest extends WebTestCase
     public function testHeadHasCanonicalAndLanguageAlternates(): void
     {
         $client = static::createClient();
-        $crawler = $client->request('GET', '/en/services');
+        $crawler = $client->request('GET', '/en/contact');
 
         $this->assertResponseIsSuccessful();
-        $this->assertSame('http://localhost/en/services', $crawler->filter('link[rel="canonical"]')->attr('href'));
+        $this->assertSame('http://localhost/en/contact', $crawler->filter('link[rel="canonical"]')->attr('href'));
         $hreflangs = $crawler->filter('link[rel="alternate"][hreflang]')->each(fn ($n) => $n->attr('hreflang') . '=' . $n->attr('href'));
         $this->assertSame([
-            'fr=http://localhost/fr/services',
-            'en=http://localhost/en/services',
-            'ar=http://localhost/ar/services',
-            'x-default=http://localhost/fr/services',
+            'fr=http://localhost/fr/contact',
+            'en=http://localhost/en/contact',
+            'ar=http://localhost/ar/contact',
+            'x-default=http://localhost/fr/contact',
         ], $hreflangs);
-        $this->assertSame('http://localhost/en/services', $crawler->filter('meta[property="og:url"]')->attr('content'));
+        $this->assertSame('http://localhost/en/contact', $crawler->filter('meta[property="og:url"]')->attr('content'));
     }
 
     public function testUrlsAreHttpsBehindTheAzureFrontEnd(): void
     {
         $client = static::createClient();
         // The test client connects from 127.0.0.1, which is a trusted proxy (TRUSTED_PROXIES).
-        $crawler = $client->request('GET', '/en/services', server: [
+        $crawler = $client->request('GET', '/en/contact', server: [
             'HTTP_HOST' => 'ajroudsoftwares.tn',
             'HTTP_X_FORWARDED_PROTO' => 'https',
             'HTTP_X_FORWARDED_FOR' => '203.0.113.7',
         ]);
 
-        $this->assertSame('https://ajroudsoftwares.tn/en/services', $crawler->filter('link[rel="canonical"]')->attr('href'));
+        $this->assertSame('https://ajroudsoftwares.tn/en/contact', $crawler->filter('link[rel="canonical"]')->attr('href'));
         $this->assertSame('203.0.113.7', $client->getRequest()->getClientIp());
     }
 
@@ -90,7 +92,6 @@ class SeoTest extends WebTestCase
     public static function indexablePages(): iterable
     {
         yield 'home' => ['/en', 'seo.home.title'];
-        yield 'services' => ['/en/services', 'seo.services.title'];
         yield 'contact' => ['/en/contact', 'seo.contact.title'];
         yield 'about' => ['/en/aboutus', 'seo.about.title'];
         yield 'terms' => ['/fr/terms', 'seo.terms.title'];
@@ -102,9 +103,6 @@ class SeoTest extends WebTestCase
 
         $crawler = $client->request('GET', '/en/login');
         $this->assertSame('noindex, nofollow', $crawler->filter('meta[name="robots"]')->attr('content'));
-
-        $crawler = $client->request('GET', '/en/meeting/1');
-        $this->assertSame('noindex, follow', $crawler->filter('meta[name="robots"]')->attr('content'));
     }
 
     public function testImagesHaveAltText(): void
@@ -115,7 +113,10 @@ class SeoTest extends WebTestCase
         /** @var \DOMElement $img */
         foreach ($crawler->filter('img') as $img) {
             $alt = trim((string) $img->getAttribute('alt'));
-            $this->assertNotSame('', $alt, 'img without alt: ' . $img->getAttribute('src'));
+            $this->assertTrue($img->hasAttribute('alt'), 'img without alt: ' . $img->getAttribute('src'));
+            if ($img->getAttribute('aria-hidden') !== 'true') { // decorative images (next to their text) have alt=""
+                $this->assertNotSame('', $alt, 'img without alt text: ' . $img->getAttribute('src'));
+            }
             $this->assertNotContains($alt, ['Image', 'Icon'], 'generic alt on ' . $img->getAttribute('src'));
         }
     }

@@ -24,5 +24,4 @@
  */
 return [
     'app' => ['path' => './assets/app.js', 'entrypoint' => true],
-    'my-space' => ['path' => './assets/my-space.js', 'entrypoint' => true],
 ];

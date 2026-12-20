@@ -15,7 +15,7 @@ use Gedmo\Timestampable\Traits\TimestampableEntity;
 use Gedmo\Translatable\Translatable;
 
 #[ORM\Entity(repositoryClass: ServiceRepository::class)]
-class Service implements Translatable
+class Service implements Translatable, PublicContent
 {
     use TimestampableEntity;
     use UserTraitEntity;

@@ -14,7 +14,7 @@ Get started{: .btn .btn-primary .mr-2 } Connect Claude{: .btn .mr-2 } [Try the d
 
 ## What you get
 
-- **Public site** in French, English and Arabic (right-to-left included). It has services, articles, projects, and contact and meeting forms. SEO and HTTP caching are already done.
+- **Public site** in French, English and Arabic (right-to-left included). Simple on purpose: home, about, contact form, a documentation link and the login button, with its own light design and dark mode. SEO and HTTP caching are already done; a module can replace the design or any page.
 - **Back office** (`/admin`):
   - sales: requests, prospects, clients, deals on a pipeline board, tasks, time tracking;
   - billing: quotes, invoices (recurring too), credit notes, payments, a VAT summary per month, quarter or year;

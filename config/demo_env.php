@@ -24,6 +24,9 @@
         'MAILER_DSN' => 'null://null', // a demo never sends email
         'SUITE_LICENCE_CHECK' => '0',
         'MEDIA_STORAGE' => 'local',
+        // Our own site and licence server are not part of the product: the demo shows the simple site, and its home
+        // is the Products page (modules/products, DemoHome).
+        'SUITE_MODULES_OFF' => 'website,licensing',
         // Generated once into /home/data; until that folder exists, a value private to this App Service, never .env's.
         'APP_SECRET' => $secret !== '' ? $secret : hash('sha256', __DIR__ . ($setting('WEBSITE_OWNER_NAME') ?? '') . ($setting('WEBSITE_SITE_NAME') ?? '')),
     ];

@@ -33,7 +33,7 @@ Every class of `src/` is a service (autowired, autoconfigured), except entities 
 | Make an admin importable from CSV | `$config->importable()` in its `configure()` |
 | Add a menu entry or a settings page | listen to `BuildMenuEvent` |
 | Add a dashboard widget | implement `Widget` |
-| Add markup to the public site | `App\Event\SlotEvent`. Slots: `head`, `nav.links`, `footer.company`, `footer.legal`, `home.after_services`, `service.after_content`, `contact.after_form`. Pages are cached for everyone, so nothing in them may depend on the visitor |
+| Add markup to the public site | `App\Event\SlotEvent`. Slots: `head`, `nav.links`, `footer.legal`, `home`, `contact.after_form`. Pages are cached for everyone, so nothing in them may depend on the visitor |
 | Add a public page | a route with `defaults: ['_public_cache' => true]`, without touching the session or the logged-in user; list it in the sitemap with `App\Event\SitemapEvent` |
 | React to a contact or meeting request | `App\Event\ContactReceivedEvent` |
 | React to an accepted quote | `App\Event\QuoteAcceptedEvent` |

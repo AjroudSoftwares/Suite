@@ -2,8 +2,6 @@
 
 namespace App\Tests\Application;
 
-use App\Entity\StickyFlash;
-use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Response;
@@ -27,19 +25,9 @@ class PublicCacheTest extends WebTestCase
 
     public static function cacheablePages(): iterable
     {
-        foreach (['/fr', '/en/services', '/ar/contact', '/en/meeting/1', '/fr/aboutus', '/fr/terms'] as $url) {
+        foreach (['/fr', '/ar/contact', '/fr/aboutus', '/fr/terms'] as $url) {
             yield $url => [$url];
         }
-    }
-
-    public function testMySpaceDependsOnTheUserSoItIsNotShared(): void
-    {
-        $client = static::createClient();
-        $client->request('GET', '/fr/myspace');
-
-        $this->assertResponseIsSuccessful();
-        $this->assertFalse($client->getResponse()->headers->hasCacheControlDirective('public'));
-        $this->assertEmpty($client->getResponse()->headers->getCookies());
     }
 
     public function testQueryStringsAndFormResponsesAreNotCached(): void
@@ -61,17 +49,6 @@ class PublicCacheTest extends WebTestCase
 
         $this->assertSelectorNotExists('.alert-danger.alert-dismissible', 'the Turnstile check must not even be reached');
         $this->assertStringContainsString('CSRF', (string) $client->getResponse()->getContent());
-    }
-
-    public function testStickyFlashesAreRenderedForTheBrowserToShow(): void
-    {
-        $client = static::createClient();
-        $em = static::getContainer()->get(EntityManagerInterface::class);
-        $em->persist((new StickyFlash())->setLabel('info')->setHeader('Hello there')->setContent('x')->setDisabled(false));
-        $em->flush();
-        $client->request('GET', '/fr');
-
-        $this->assertSelectorTextContains('[data-sticky-flash][hidden]', 'Hello there');
     }
 
     #[DataProvider('redirects')]

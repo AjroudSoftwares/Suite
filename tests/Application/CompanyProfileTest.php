@@ -29,6 +29,6 @@ class CompanyProfileTest extends WebTestCase
         foreach ($company['social'] as $url) {
             $this->assertCount(1, $crawler->filter(sprintf('footer a[href="%s"]', $url)));
         }
-        $this->assertSelectorTextContains('.footer-legal', $company['name']);
+        $this->assertSelectorTextContains('footer', $company['name']);
     }
 }

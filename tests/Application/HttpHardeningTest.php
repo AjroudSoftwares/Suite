@@ -85,7 +85,7 @@ class HttpHardeningTest extends WebTestCase
     public function testBareDomainIsNotRedirected(): void
     {
         $client = static::createClient();
-        $client->request('GET', '/en/services', server: ['HTTP_HOST' => 'ajroudsoftwares.tn']);
+        $client->request('GET', '/en/contact', server: ['HTTP_HOST' => 'ajroudsoftwares.tn']);
 
         $this->assertResponseIsSuccessful();
     }

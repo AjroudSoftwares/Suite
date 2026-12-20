@@ -4,10 +4,7 @@ declare(strict_types=1);
 
 namespace App\Api;
 
-use App\Entity\Article;
-use App\Entity\Service;
-use App\Service\ArticlePages;
-use App\Service\ServicePages;
+use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 use DateTimeInterface;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\EntityManagerInterface;
@@ -29,8 +26,9 @@ final readonly class ContentNormalizer
 
     public function __construct(
         private EntityManagerInterface $entityManager,
-        private ServicePages $servicePages,
-        private ArticlePages $articlePages,
+        /** @var iterable<ApiResourceProvider> */
+        #[AutowireIterator(ApiResourceProvider::TAG)]
+        private iterable $providers = [],
     ) {
         $this->accessor = PropertyAccess::createPropertyAccessor();
     }
@@ -75,13 +73,11 @@ final readonly class ContentNormalizer
             }
         }
         // Where to check the result on the site (French page; the others are linked from it)
-        $url = match (true) {
-            $entity instanceof Service && $entity->getTitle() => $this->servicePages->alternates($entity)[ContentResources::DEFAULT_LOCALE] ?? null,
-            $entity instanceof Article && $entity->getTitle() => $this->articlePages->alternates($entity)[ContentResources::DEFAULT_LOCALE] ?? null,
-            default => false,
-        };
-        if ($url !== false) {
-            $data['url'] = $url;
+        foreach ($this->providers as $provider) {
+            if (($url = $provider->publicUrl($entity)) !== null) {
+                $data['url'] = $url;
+                break;
+            }
         }
 
         return $data;

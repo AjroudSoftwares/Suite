@@ -12,11 +12,10 @@
             <h1>{{ 'contact.title'|trans }}</h1>
         </div>
     </div>
-    <div class="container">
+    <div class="container section">
         <div class="form-layout">
             <div>
                 {{ form_start(contact) }}
-                {# Fields shared by the contact and meeting forms #}
                 {{ form_errors(contact) }}
                 <div class="row g-4">
                     {% for field in ['name', 'email', 'subject', 'message'] %}
@@ -27,16 +26,23 @@
                         </div>
                     {% endfor %}
                     {% include 'main/_lead_fields.html.twig' %}
-                        <div class="col-12">
-                            <div class="cf-turnstile mb-3" data-sitekey="{{ key }}" data-theme="auto"></div>
-                            <button class="btn btn-primary rounded-pill px-5 py-3" type="submit">{{ 'contact.send_button'|trans }}</button>
-                            <p class="form-note mt-3 mb-0">{{ 'contact.consent.body'|trans }} <a href="{{ path('main_terms') }}">{{ 'contact.consent.link'|trans }}</a></p>
-                        </div>
+                    <div class="col-12">
+                        <div class="cf-turnstile mb-3" data-sitekey="{{ key }}" data-theme="auto"></div>
+                        <button class="btn btn-primary btn-lg px-5" type="submit">{{ 'contact.send_button'|trans }}</button>
+                        <p class="form-note mt-3 mb-0">{{ 'contact.consent.body'|trans }} <a href="{{ path('main_terms') }}">{{ 'contact.consent.link'|trans }}</a></p>
+                    </div>
                 </div>
                 {{ form_end(contact) }}
                 {{ suite_slot('contact.after_form') }}
             </div>
-            {% include 'main/_form_side.html.twig' %}
+            <aside class="side-panel">
+                <h2>{{ 'site.next'|trans }}</h2>
+                <ol class="mb-0">
+                    {% for step in ['reply', 'call', 'proposal'] %}
+                        <li class="mb-2">{{ ('site.next_' ~ step)|trans }}</li>
+                    {% endfor %}
+                </ol>
+            </aside>
         </div>
     </div>
 {% endblock %}

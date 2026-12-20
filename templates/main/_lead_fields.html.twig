@@ -1,4 +1,4 @@
-{#- Optional lead details of the contact and meeting forms (LeadFields); attribution is filled by app.js. -#}
+{#- Optional lead details of the contact form (LeadFields); attribution is filled by app.js. -#}
 {% for field in ['budget', 'timeline'] %}
     <div class="col-md-6">
         <label for="{{ contact[field].vars.id }}">{{ ('contact.' ~ field)|trans }} <span class="text-body-secondary">({{ 'contact.optional'|trans }})</span></label>

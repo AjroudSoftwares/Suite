@@ -5,7 +5,6 @@ namespace App\Tests\Application;
 use App\Entity\Contact;
 use App\Entity\LeadBudget;
 use App\Entity\LeadTimeline;
-use App\Entity\Meeting;
 use App\Entity\Notification;
 use App\Service\Contact\TurnstileVerifier;
 use Doctrine\ORM\EntityManagerInterface;
@@ -71,6 +70,5 @@ class ContactFlowTest extends WebTestCase
     public static function forms(): iterable
     {
         yield 'contact' => ['/en/contact', 'contact', Contact::class, 'Nouvelle demande de contact'];
-        yield 'meeting' => ['/en/meeting/1', 'meeting', Meeting::class, 'Nouvelle demande de rendez-vous'];
     }
 }

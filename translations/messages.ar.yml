@@ -59,7 +59,7 @@ layout:
   powered_by: "مدعوم من"
   symfony: "Symfony 7"
   azure_platform: "Azure"
-  company_description: "%company%: خدماتنا ومشاريعنا ومقالاتنا. حدّثنا عن مشروعك."
+  company_description: "%company%: من نحن، التوثيق وكيفية التواصل معنا."
 services:
   others: "خدماتنا الأخرى"
   title: "خدماتنا"
@@ -151,7 +151,7 @@ seo:
     description: "مقالات وأخبار ونصائح من %company%."
   home:
     title: "%company%"
-    description: "%company%: خدماتنا ومشاريعنا ومقالاتنا. حدّثنا عن مشروعك."
+    description: "%company%: من نحن، التوثيق وكيفية التواصل معنا."
   services:
     title: "خدماتنا | %company%"
     description: "اكتشف خدمات %company% واحجز موعدًا."
@@ -224,6 +224,14 @@ site:
   next_call: "مكالمة قصيرة لفهم احتياجكم."
   next_proposal: "عرض واضح: النطاق والمدة والسعر."
   add_date: "اقتراح موعد"
+  documentation: "التوثيق"
+  intro: "مرحبًا بكم. تعرّفوا علينا، اطّلعوا على التوثيق أو راسلونا: نردّ على كل رسالة."
+  card_about: "من نحن"
+  card_about_text: "قصتنا وقيمنا والفريق الذي يقف وراء %company%."
+  card_docs: "التوثيق"
+  card_docs_text: "أدلة وإجابات للبدء والتعمّق أكثر."
+  card_contact: "اتصل بنا"
+  card_contact_text: "سؤال أو مشروع؟ تصلنا استمارة الاتصال مباشرة."
 insights:
   title: "مقالات"
   subtitle: "أخبار وتجارب ونصائح."

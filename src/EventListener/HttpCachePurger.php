@@ -4,13 +4,7 @@ declare(strict_types=1);
 
 namespace App\EventListener;
 
-use App\Entity\Article;
-use App\Entity\Button;
-use App\Entity\FeedCategory;
-use App\Entity\FeedProvider;
-use App\Entity\Project;
-use App\Entity\Service;
-use App\Entity\StickyFlash;
+use App\Entity\PublicContent;
 use Doctrine\Bundle\DoctrineBundle\Attribute\AsDoctrineListener;
 use Doctrine\ORM\Event\OnFlushEventArgs;
 use Doctrine\ORM\Events;
@@ -25,10 +19,8 @@ use Symfony\Component\Filesystem\Filesystem;
 #[AsDoctrineListener(event: Events::postFlush)]
 final class HttpCachePurger
 {
-    private const CONTENT = [
-        Article::class, Service::class, Project::class, StickyFlash::class, Button::class,
-        FeedProvider::class, FeedCategory::class, AbstractTranslation::class,
-    ];
+    /** Public content entities (core and modules), and the translations of translatable ones. */
+    private const CONTENT = [PublicContent::class, AbstractTranslation::class];
 
     private bool $purge = false;
 

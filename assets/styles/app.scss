@@ -1,14 +1,58 @@
-// Public site stylesheet. Build: php bin/console sass:build (add --watch while working).
-@import 'tokens';
+// Public site stylesheet (simple site: home, about, contact, terms, login, and the modules' public pages).
+// Build: php bin/console sass:build (add --watch while working). A module may replace it with its own design.
 
-// Bootstrap 5.3 from source: only the parts the public site uses.
+// Tokens: Bootstrap overrides, also exposed as CSS custom properties (see :root below).
+$primary: #2f55c4; // 6.3:1 on white
+$secondary: #525a66;
+$light: #f4f6fa;
+$dark: #141a26;
+
+$body-color: #394150;
+$headings-color: $dark;
+$font-family-sans-serif: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Arabic", "Helvetica Neue", Arial, sans-serif;
+$headings-font-weight: 650;
+$border-radius: 8px;
+$border-radius-sm: 6px;
+$border-radius-lg: 12px;
+$link-decoration: none;
+$enable-shadows: false;
+
+// Dark mode follows the device: no switch, pages stay cacheable and need no JS.
+$color-mode-type: media-query;
+$body-bg-dark: #10141c;
+$body-color-dark: #c4cad6;
+$body-emphasis-color-dark: #f1f4f9;
+$border-color-dark: #2a3242;
+$headings-color-dark: #f1f4f9;
+$link-color-dark: #93b0ff;
+$link-hover-color-dark: #b4c8ff;
+
+// Bootstrap 5.3 from source: only the parts the site uses.
 @import 'functions';
 @import 'variables';
 @import 'variables-dark';
 @import 'maps';
 @import 'mixins';
 @import 'utilities';
-@import 'logical';
+
+// Utilities with logical properties (inline-start/end), so the same stylesheet serves Arabic (dir="rtl").
+@function logical($name, $property) {
+    @return ($name: map-merge(map-get($utilities, $name), (property: $property)));
+}
+@function logical-values($name, $values) {
+    @return ($name: map-merge(map-get($utilities, $name), (values: $values)));
+}
+$utilities: map-merge($utilities, logical("margin-start", margin-inline-start));
+$utilities: map-merge($utilities, logical("margin-end", margin-inline-end));
+$utilities: map-merge($utilities, logical("padding-start", padding-inline-start));
+$utilities: map-merge($utilities, logical("padding-end", padding-inline-end));
+$utilities: map-merge($utilities, logical("border-start", border-inline-start));
+$utilities: map-merge($utilities, logical("border-end", border-inline-end));
+$utilities: map-merge($utilities, logical("start", inset-inline-start));
+$utilities: map-merge($utilities, logical("end", inset-inline-end));
+$utilities: map-merge($utilities, logical-values("float", (start: inline-start, end: inline-end, none: none)));
+$utilities: map-merge($utilities, logical-values("text-align", (start: start, end: end, center: center)));
+
 @import 'root';
 @import 'reboot';
 @import 'type';
@@ -24,8 +68,294 @@
 @import 'helpers';
 @import 'utilities/api';
 
-@import 'fonts';
-@import 'layout';
-@import 'components';
-@import 'rtl';
-@import 'dark';
+:root {
+    color-scheme: light dark;
+    --primary: #{$primary}; // text and borders
+    --primary-fill: #{$primary}; // behind white text
+    --surface: #fff; // page, cards
+    --ink: #{$dark}; // headings, strong text
+    --secondary: #{$secondary};
+    --light: #{$light};
+    --dark: #{$dark};
+    --line: #e1e5ee;
+    --muted: #5c6474;
+    --field-line: #bcc3d1;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --primary: #93b0ff;
+        --surface: #161b26;
+        --ink: #f1f4f9;
+        --light: #131823;
+        --dark: #0b0e14;
+        --line: #2a3242;
+        --muted: #9aa3b5;
+        --field-line: #46506a;
+    }
+
+    h1, h2, h3, h4, h5, h6 { color: var(--ink); }
+    .btn-outline-primary { --bs-btn-color: var(--primary); --bs-btn-border-color: var(--primary); --bs-btn-hover-color: #fff; }
+    .btn-outline-secondary { --bs-btn-color: var(--ink); --bs-btn-border-color: var(--field-line); }
+    .btn-close { filter: invert(1); }
+    .cta-band { border: 1px solid var(--line); }
+}
+
+html { scroll-padding-top: 5rem; }
+.btn { font-weight: 500; }
+
+.skip-link {
+    position: absolute;
+    inset-inline-start: 1rem;
+    top: -4rem;
+    z-index: 1100;
+    padding: .5rem 1rem;
+    background: var(--primary-fill);
+    color: #fff;
+    border-radius: 6px;
+
+    &:focus { top: 1rem; }
+}
+
+// Header
+.site-nav {
+    position: sticky;
+    top: 0;
+    z-index: 1030;
+    background: color-mix(in srgb, var(--surface) 92%, transparent);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--line);
+
+    .container { display: flex; align-items: center; gap: 1rem; min-height: 4rem; }
+}
+
+.site-brand {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    margin-inline-end: auto;
+    font-weight: 700;
+    font-size: 1.1rem;
+    color: var(--ink);
+
+    img { width: 32px; height: 32px; object-fit: contain; }
+}
+
+.site-menu {
+    display: flex;
+    align-items: center;
+    gap: .25rem 1.4rem;
+
+    a:not(.btn) { color: var(--body); }
+    a:not(.btn):hover, a[aria-current=page] { color: var(--primary); }
+
+    @include media-breakpoint-down(lg) {
+        display: none;
+        position: absolute;
+        inset-inline: 0;
+        top: 100%;
+        flex-direction: column;
+        align-items: stretch;
+        padding: 1rem 1.5rem 1.5rem;
+        background: var(--surface);
+        border-bottom: 1px solid var(--line);
+
+        &.open { display: flex; }
+    }
+}
+
+.menu-toggle {
+    display: none;
+    padding: .35rem .6rem;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: none;
+    color: var(--ink);
+    font-size: 1.4rem;
+    line-height: 1;
+
+    @include media-breakpoint-down(lg) { display: block; }
+}
+
+.lang-switch {
+    position: relative;
+
+    summary { cursor: pointer; list-style: none; color: var(--body); }
+    summary::-webkit-details-marker { display: none; }
+    ul {
+        position: absolute;
+        inset-inline-end: 0;
+        z-index: 10;
+        min-width: 9rem;
+        margin: .5rem 0 0;
+        padding: .4rem;
+        list-style: none;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        box-shadow: 0 .5rem 1.5rem rgba(0, 0, 0, .12);
+    }
+    li a { display: block; padding: .35rem .6rem; border-radius: 6px; }
+    li a:hover { background: var(--light); }
+
+    @include media-breakpoint-down(lg) { ul { position: static; box-shadow: none; } }
+}
+
+// Sections
+.section { padding-block: clamp(2.5rem, 6vw, 4.5rem); }
+.section-tint { background: var(--light); }
+
+.section-head {
+    max-width: 46rem;
+    margin-bottom: 2rem;
+
+    h2 { font-size: clamp(1.6rem, 3.2vw, 2.2rem); margin: 0; }
+    p { margin: .6rem 0 0; font-size: 1.1rem; color: var(--muted); }
+}
+
+// Page heading (home and inner pages)
+.page-header {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    padding-block: clamp(2.5rem, 6vw, 4.5rem);
+    background: var(--light);
+    border-bottom: 1px solid var(--line);
+
+    h1 { font-size: clamp(2rem, 5vw, 3rem); margin: 0; max-width: 26ch; text-wrap: balance; }
+    p { margin: .75rem 0 0; max-width: 62ch; font-size: 1.1rem; }
+    .btn-row { margin-top: 1.75rem; }
+}
+
+.page-header + .section, .page-header + .container { margin-top: 0; }
+
+// Dotted background behind page headings, fading towards the text side.
+.hero-net {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-image: radial-gradient(color-mix(in srgb, var(--primary) 35%, transparent) 1.2px, transparent 1.6px);
+    background-size: 22px 22px;
+    mask-image: linear-gradient(var(--hero-side, 90deg), transparent 30%, #000 85%);
+}
+
+[dir=rtl] .page-header { --hero-side: -90deg; }
+
+.btn-row { display: flex; flex-wrap: wrap; gap: .75rem; }
+
+// Cards
+.card-grid {
+    display: grid;
+    gap: 1.25rem;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+}
+
+.card-grid-wide { grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr)); }
+
+.info-card {
+    padding: 1.5rem;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+
+    b { display: block; margin-bottom: .4rem; font-size: 1.05rem; color: var(--ink); }
+}
+
+.cta-band {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    padding: clamp(2rem, 5vw, 3rem);
+    border-radius: 12px;
+    background: var(--dark);
+
+    h2 { margin: 0; color: #fff; font-size: clamp(1.4rem, 3vw, 2rem); }
+}
+
+// Forms with a side panel (contact)
+.form-layout {
+    display: grid;
+    gap: 3rem;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+
+    @include media-breakpoint-down(lg) { grid-template-columns: minmax(0, 1fr); }
+
+    label { font-weight: 500; color: var(--ink); margin-bottom: .35rem; }
+    .form-control { border-color: var(--field-line); }
+}
+
+.form-note { font-size: .85rem; color: var(--muted); }
+.form-note a { text-decoration: underline; }
+
+.side-panel {
+    align-self: start;
+    padding: 1.5rem;
+    background: var(--light);
+    border-radius: 12px;
+
+    h2 { font-size: 1.15rem; margin-bottom: 1rem; }
+}
+
+// Long text (about, terms)
+.prose { max-width: 46rem; }
+.prose h2 { font-size: 1.3rem; margin-top: 2.25rem; }
+
+// Client space (/portal)
+.portal-form { max-width: 28rem; }
+.portal-table { --bs-table-bg: transparent; color: var(--ink); }
+.portal h2 { font-size: 1.3rem; margin-block-end: 1rem; }
+
+.login-form { max-width: 24rem; }
+
+// Footer
+.site-footer {
+    margin-top: clamp(3rem, 8vw, 5rem);
+    padding-block: 2rem;
+    border-top: 1px solid var(--line);
+    font-size: .95rem;
+    color: var(--muted);
+
+    .container { display: flex; flex-wrap: wrap; gap: .75rem 2rem; justify-content: space-between; align-items: center; }
+    nav { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; }
+    a, .link-button { color: var(--muted); }
+    a:hover, .link-button:hover { color: var(--primary); }
+    .link-button { padding: 0; border: 0; background: none; font: inherit; }
+}
+
+// Analytics consent banner (base.html.twig, app.js)
+.consent {
+    position: fixed;
+    inset-inline: 1rem;
+    bottom: 1rem;
+    z-index: 1050;
+    max-width: 40rem;
+    margin-inline: auto;
+    padding: 1rem 1.25rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: .75rem 1.25rem;
+    align-items: center;
+    background: var(--surface);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: .75rem;
+    box-shadow: 0 .75rem 2rem rgba(0, 0, 0, .15);
+
+    &[hidden] { display: none; }
+    p { flex: 1 1 18rem; margin: 0; font-size: .95rem; }
+}
+
+.consent-actions { display: flex; gap: .5rem; }
+
+// What logical utilities can't cover: Bootstrap components with left/right baked in.
+[dir=rtl] {
+    ol, ul { padding-left: 0; padding-right: 2rem; }
+    .list-unstyled { padding-right: 0; }
+    .alert-dismissible { padding-left: 3rem; padding-right: 1rem; }
+    .alert-dismissible .btn-close { left: 0; right: auto; }
+    .form-select { background-position: left .75rem center; padding-left: 2.25rem; padding-right: .75rem; }
+    .form-check { padding-left: 0; padding-right: 1.5em; }
+    .form-check .form-check-input { float: right; margin-left: 0; margin-right: -1.5em; }
+}

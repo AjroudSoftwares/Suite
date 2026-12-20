@@ -41,11 +41,9 @@ class PublicSurfaceTest extends WebTestCase
         foreach (['fr', 'en', 'ar'] as $locale) {
             yield "home $locale" => ["/$locale"];
             yield "contact $locale" => ["/$locale/contact"];
-            yield "services $locale" => ["/$locale/services"];
             yield "about $locale" => ["/$locale/aboutus"];
             yield "terms $locale" => ["/$locale/terms"];
         }
-        yield 'meteo privacy' => ['/fr/meteo/privacy'];
     }
 
     public function testPublicFileDownloadIsGone(): void

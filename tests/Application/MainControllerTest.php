@@ -2,13 +2,10 @@
 
 namespace App\Tests\Application;
 
-use App\Entity\Admin;
-use App\Entity\FeedProvider;
-use App\Repository\AdminRepository;
-use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Response;
 
+/** The public site's core pages: home, contact, about, terms (docs/14). A module may replace their templates. */
 class MainControllerTest extends WebTestCase
 {
     public function testIndex(): void
@@ -20,53 +17,6 @@ class MainControllerTest extends WebTestCase
         $title = $client->getCrawler()->filter('title')->text();
         $this->assertNotSame('', trim($title));
         $this->assertStringNotContainsString('%company%', $title);
-    }
-
-    public function testMySpaceUrlsWithAUsernameDoNotRevealWhoExists(): void
-    {
-        $client = static::createClient();
-        foreach (['admin', 'nobody-like-this'] as $username) {
-            $client->request('GET', "/myspace/$username/en");
-            $this->assertResponseRedirects('/en/myspace', Response::HTTP_MOVED_PERMANENTLY);
-
-            $client->request('GET', "/en/myspace/$username");
-            $this->assertResponseStatusCodeSame(Response::HTTP_NOT_FOUND);
-        }
-    }
-
-    public function testMySpaceShowsTheUsersFeedsOrTheDefaultOnes(): void
-    {
-        static::createClient();
-        $em = static::getContainer()->get(EntityManagerInterface::class);
-        $admins = static::getContainer()->get(AdminRepository::class);
-        $user = new Admin();
-        $user->setUsername('other');
-        $user->setEmail('other@example.com');
-        $user->setPassword('x');
-        $user->setRoles(['ROLE_ADMIN']);
-        $em->persist($user);
-        $em->flush();
-        $em->clear();
-        $user = $admins->findOneBy(['username' => 'other']);
-
-        $this->assertSame('admin', $admins->findFeedOwner(null)?->getUsername(), 'visitor');
-        $this->assertSame('admin', $admins->findFeedOwner($user)?->getUsername(), 'user without feeds');
-
-        $feed = new FeedProvider();
-        $feed->setLink('https://example.com/rss')->setCreatedBy($user);
-        $em->persist($feed);
-        $em->flush();
-        $em->refresh($user);
-        $this->assertSame('other', $admins->findFeedOwner($user)?->getUsername(), 'user with feeds');
-    }
-
-    public function testServices(): void
-    {
-        $client = static::createClient();
-        $client->request('GET', '/en/services');
-
-        $this->assertResponseStatusCodeSame(Response::HTTP_OK);
-        $this->assertAnySelectorTextContains('h1', 'Our Services');
     }
 
     public function testContactCloudflareFail(): void
@@ -86,33 +36,6 @@ class MainControllerTest extends WebTestCase
         $this->assertSelectorTextContains('.alert-danger', 'Please verify that you are not a robot');
     }
 
-    public function testMeeting(): void
-    {
-        $client = static::createClient();
-        $crawler = $client->request('GET', '/en/meeting/1');
-
-        $form = $crawler->selectButton('Send')->form([
-            'meeting[name]' => 'John Doe',
-            'meeting[email]' => 'john@example.com',
-            'meeting[subject]' => 'Test Subject',
-            'meeting[message]' => 'Test Message',
-        ]);
-
-        $client->submit($form);
-
-        $this->assertResponseStatusCodeSame(Response::HTTP_OK);
-        $this->assertSelectorTextContains('.alert-danger', 'Please verify that you are not a robot');
-    }
-
-    public function testRssFeed(): void
-    {
-        $client = static::createClient();
-        $client->request('GET', '/en/myspace');
-
-        $this->assertResponseStatusCodeSame(Response::HTTP_OK);
-        $this->assertAnySelectorTextContains('h1', 'My Space');
-    }
-
     public function testAboutUs(): void
     {
         $client = static::createClient();
@@ -121,7 +44,6 @@ class MainControllerTest extends WebTestCase
         $this->assertResponseStatusCodeSame(Response::HTTP_OK);
         $this->assertAnySelectorTextContains('h1', 'Who Are We?');
     }
-
 
     public function testTerms(): void
     {
@@ -133,11 +55,22 @@ class MainControllerTest extends WebTestCase
         $this->assertAnySelectorTextContains('h1, h2, h3', html_entity_decode(strip_tags($heading[1])));
     }
 
-    public function testSupport(): void
+    public function testTheSimpleSiteLinksToLoginAndDocumentation(): void
     {
         $client = static::createClient();
-        $client->request('GET', '/en/support');
+        if (isset(static::getContainer()->getParameter('kernel.bundles')['WebsiteBundle'])) {
+            $this->markTestSkipped('A module replaces the simple site.');
+        }
+        $client->request('GET', '/fr');
 
-        $this->assertResponseRedirects('/en/contact');
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorExists('header a[href="/fr/login"]');
+        $documentation = static::getContainer()->getParameter('app.company')['documentation'] ?? '';
+        if ($documentation !== '') {
+            $this->assertSelectorExists(sprintf('header a[href="%s"]', $documentation));
+        }
+        foreach (['/fr/aboutus', '/fr/contact'] as $link) {
+            $this->assertSelectorExists(sprintf('header a[href="%s"]', $link));
+        }
     }
 }

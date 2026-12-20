@@ -7,6 +7,8 @@ parameters:
         name: 'My company'
         website: 'http://localhost:8080'
         logo: 'assets/media/icons8-tech-480.png'
+        # Documentation link in the site's menu (empty: no link).
+        documentation: 'https://docs.ajroudsoftwares.tn'
         # Network name => URL; the name is also the icon (ux_icon('bi:<name>')) and the email image.
         social: {}
         # Visitor statistics, both optional: a Google Analytics 4 measurement id (loaded only after the visitor's

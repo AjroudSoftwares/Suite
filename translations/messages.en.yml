@@ -59,7 +59,7 @@ layout:
   powered_by: "Powered By"
   symfony: "Symfony 7"
   azure_platform: "Azure"
-  company_description: "%company%: our services, our projects and our articles. Tell us about your project."
+  company_description: "%company%: who we are, our documentation and how to reach us."
 services:
   others: "Our other services"
   title: "Our Services"
@@ -151,7 +151,7 @@ seo:
     description: "Articles, news and advice from %company%."
   home:
     title: "%company%"
-    description: "%company%: our services, our projects and our articles. Tell us about your project."
+    description: "%company%: who we are, our documentation and how to reach us."
   services:
     title: "Our services | %company%"
     description: "Discover the services of %company% and book a meeting."
@@ -224,6 +224,14 @@ site:
   next_call: "A short call to understand what you need."
   next_proposal: "A clear proposal: scope, timeline and price."
   add_date: "Suggest a date"
+  documentation: "Documentation"
+  intro: "Welcome. Find out who we are, read the documentation, or write to us: we answer every message."
+  card_about: "About us"
+  card_about_text: "Our story, our values and the people behind %company%."
+  card_docs: "Documentation"
+  card_docs_text: "Guides and answers to get started and go further."
+  card_contact: "Contact"
+  card_contact_text: "A question or a project? The contact form reaches us directly."
 insights:
   title: "Insights"
   subtitle: "News, lessons learned and advice."

@@ -8,7 +8,6 @@ use App\Entity\Contact;
 use App\Entity\Invoice;
 use App\Entity\Prospect;
 use App\Entity\Quote;
-use App\Entity\StickyFlash;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -71,18 +70,5 @@ class BackofficeSalesTest extends WebTestCase
 
         $this->browser->request('GET', '/admin/prospect/' . $prospect->getId());
         $this->assertSelectorTextContains('.admin-detail', 'DEV-');
-    }
-
-    public function testAnnouncementButtons(): void
-    {
-        // Client invitations belong to the portal module: modules/portal/tests/PortalTest.php.
-        $this->em->persist($flash = (new StickyFlash())->setHeader('Annonce test')->setLabel('info'));
-        $this->em->flush();
-
-        $crawler = $this->browser->request('GET', '/admin/sticky-flash/' . $flash->getId());
-        $add = $crawler->filter('.admin-children a[href*="prefill"]');
-        $this->assertStringContainsString('/admin/button/new?prefill%5BstickyFlash%5D=' . $flash->getId(), (string) $add->attr('href'));
-        $this->browser->request('GET', (string) $add->attr('href'));
-        $this->assertSelectorExists(\sprintf('select[name="entity[stickyFlash]"] option[value="%d"][selected]', $flash->getId()));
     }
 }

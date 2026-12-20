@@ -3,9 +3,7 @@
 namespace App\Tests\Application;
 
 use App\Entity\Admin;
-use App\Entity\Button;
 use App\Entity\Service;
-use App\Entity\StickyFlash;
 use Doctrine\ORM\EntityManagerInterface;
 use Gedmo\Translatable\Entity\Translation;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -23,9 +21,6 @@ class TranslationReportTest extends WebTestCase
         $translations->translate($service, 'title', 'en', 'Code audit')
             ->translate($service, 'description', 'en', 'Text')
             ->translate($service, 'title', 'ar', 'تدقيق');
-        $flash = (new StickyFlash())->setHeader('Annonce');
-        $flash->addButton((new Button())->setLabel('Rejoignez-nous'));
-        $em->persist($flash);
         $em->flush();
         $em->clear();
 
@@ -38,10 +33,6 @@ class TranslationReportTest extends WebTestCase
         $this->assertStringContainsString('AR description', preg_replace('/\s+/', ' ', $row->text()));
         $this->assertStringNotContainsString('EN', $row->text());
         $this->assertSame('/admin/service/' . $service->getId() . '/edit', $row->filter('a')->attr('href'));
-
-        $button = $crawler->filter('tr')->reduce(fn($tr) => str_contains($tr->text(), 'Rejoignez-nous'));
-        $client->request('GET', $button->filter('a')->attr('href'));
-        $this->assertResponseIsSuccessful();
     }
 
     public function testAdminOnly(): void

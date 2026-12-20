@@ -8,7 +8,6 @@ use App\Entity\Admin;
 use App\Entity\Contact;
 use App\Entity\Prospect;
 use App\Entity\Quote;
-use App\Entity\Service;
 use App\Event\ContactReceivedEvent;
 use App\Event\DocumentSendingEvent;
 use App\Event\SitemapEvent;
@@ -16,7 +15,6 @@ use App\Event\SlotEvent;
 use App\EventSubscriber\PublicCacheSubscriber;
 use App\Service\Billing\DocumentSender;
 use App\Service\Contact\ContactRequestHandler;
-use App\Service\ServicePages;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\HttpFoundation\Request;
@@ -34,22 +32,16 @@ final class ExtensionPointsTest extends WebTestCase
         static::getContainer()->get('event_dispatcher')->addListener(SlotEvent::class, static function (SlotEvent $event): void {
             match ($event->name) {
                 'nav.links' => $event->addHtml('<a href="/fr/suite" data-slot="nav">Suite</a>'),
-                'footer.company' => $event->addHtml('<li data-slot="footer">Suite</li>'),
-                'service.after_content' => $event->addHtml('<p data-slot="service">' . htmlspecialchars((string) $event->context['service']->getId()) . '</p>'),
+                'footer.legal' => $event->addHtml('<span data-slot="footer">Suite</span>'),
                 default => null,
             };
         });
 
         $client->request('GET', '/fr');
         $this->assertSelectorExists('.site-menu a[data-slot="nav"]');
-        $this->assertSelectorExists('.site-footer li[data-slot="footer"]');
+        $this->assertSelectorExists('.site-footer [data-slot="footer"]');
         $this->assertTrue($client->getResponse()->headers->hasCacheControlDirective('public'));
         $this->assertEmpty($client->getResponse()->headers->getCookies());
-
-        $service = static::getContainer()->get(EntityManagerInterface::class)->getRepository(Service::class)->findOneBy([]);
-        $client->request('GET', static::getContainer()->get(ServicePages::class)->path($service));
-        $this->assertResponseIsSuccessful();
-        $this->assertSelectorTextContains('[data-slot="service"]', (string) $service->getId());
     }
 
     public function testAModulePageOptsIntoThePublicCache(): void

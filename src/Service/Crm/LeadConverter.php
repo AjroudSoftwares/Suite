@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service\Crm;
 
+use App\Twig\PlainText;
 use App\Entity\AbstractProspect;
 use App\Entity\Client;
 use App\Entity\Contact;
@@ -11,7 +12,6 @@ use App\Entity\Invoice;
 use App\Entity\Meeting;
 use App\Entity\Prospect;
 use App\Entity\Quote;
-use App\Service\ServicePages;
 use DateTime;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Uid\Ulid;
@@ -38,7 +38,7 @@ final readonly class LeadConverter
             $prospect = (new Prospect())
                 ->setUsername($contact->getName())
                 ->setEmail($email ?: null)
-                ->setDescription(trim($contact->getSubject() . "\n" . ServicePages::plainText($contact->getMessage())));
+                ->setDescription(trim($contact->getSubject() . "\n" . PlainText::of($contact->getMessage())));
             $this->entityManager->persist($prospect);
         }
         if ($contact instanceof Meeting) {
