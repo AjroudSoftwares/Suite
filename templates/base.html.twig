@@ -3,6 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta content="width=device-width, initial-scale=1.0" name="viewport">
+    {#- Visitor statistics, only when the company profile names them (company.analytics in company.yaml). -#}
+    {% set analytics = company.analytics ?? {} %}
+    {% if analytics.google ?? false %}
     {#- Google Analytics, consent mode v2 "basic": gtag.js is only loaded once the visitor accepted (banner at the
         end of the page, choice kept in localStorage by app.js). No ads: ad_* stay denied. -#}
     <script>
@@ -14,18 +17,18 @@
             window.analyticsLoaded = true;
             gtag('consent', 'update', {analytics_storage: 'granted'});
             gtag('js', new Date());
-            gtag('config', 'G-C421NQR5FR');
+            gtag('config', '{{ analytics.google|e('js') }}');
             var tag = document.createElement('script');
             tag.async = true;
-            tag.src = 'https://www.googletagmanager.com/gtag/js?id=G-C421NQR5FR';
+            tag.src = 'https://www.googletagmanager.com/gtag/js?id={{ analytics.google|e('url') }}';
             document.head.appendChild(tag);
         };
         try { if (localStorage.getItem('consent') === 'granted') window.loadAnalytics(); } catch (e) {}
     </script>
-    <!-- Cloudflare Web Analytics -->
-    <script defer src='https://static.cloudflareinsights.com/beacon.min.js'
-            data-cf-beacon='{"token": "8cdd58797f86469f96d1430f3e07ed31"}'></script>
-    <!-- End Cloudflare Web Analytics -->
+    {% endif %}
+    {% if analytics.cloudflare ?? false %}
+    <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon="{{ {token: analytics.cloudflare}|json_encode }}"></script>
+    {% endif %}
     {#- SEO: pages override `title` (full title, brand included) and `meta_description`. #}
     <title>{% block title %}{{ 'seo.home.title'|trans }}{% endblock %}</title>
     <meta name="description" content="{% block meta_description %}{{ 'layout.company_description'|trans }}{% endblock %}">
@@ -189,7 +192,7 @@
                 <h2>{{ 'site.legal'|trans }}</h2>
                 <ul>
                     <li><a href="{{ path('main_terms') }}">{{ 'layout.privacy_policy'|trans }}</a></li>
-                    <li><button type="button" class="link-button" data-consent-open>{{ 'consent.settings'|trans }}</button></li>
+                    {% if analytics.google ?? false %}<li><button type="button" class="link-button" data-consent-open>{{ 'consent.settings'|trans }}</button></li>{% endif %}
                     {{ suite_slot('footer.legal') }}
                 </ul>
             </nav>
@@ -200,7 +203,8 @@
         </div>
     </div>
 </footer>
-{# Shown by app.js while no choice is stored. Pages are cached for everyone: nothing here depends on the visitor. #}
+{# Shown by app.js while no choice is stored (only with Google Analytics). Pages are cached for everyone: nothing here depends on the visitor. #}
+{% if analytics.google ?? false %}
 <section class="consent" data-consent hidden aria-label="{{ 'consent.title'|trans }}">
     <p>{{ 'consent.text'|trans }} <a href="{{ path('main_terms') }}">{{ 'layout.privacy_policy'|trans }}</a></p>
     <div class="consent-actions">
@@ -208,6 +212,7 @@
         <button type="button" class="btn btn-primary" data-consent-choice="granted">{{ 'consent.accept'|trans }}</button>
     </div>
 </section>
+{% endif %}
 {% block javascripts %}{% endblock %}
 </body>
 </html>

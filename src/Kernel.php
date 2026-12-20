@@ -37,13 +37,15 @@ class Kernel extends BaseKernel
      * One directory per SAPI and user: console commands (email WebJob, SSH) may not run as the PHP-FPM user.
      * And one per install and per set of packages: two installs on one machine must not share a container, and
      * installing or removing a module (composer.lock, config/bundles.php) starts from a fresh one, since prod never
-     * checks whether its cache is stale.
+     * checks whether its cache is stale. Same for the install's company profile: the demo writes it in the background
+     * after its first requests, and an edited profile must show without a restart.
      */
     public function getCacheDir(): string
     {
         if ($this->environment === 'prod') {
             $project = $this->getProjectDir();
-            $stamp = $project . @filemtime($project . '/composer.lock') . @filemtime($project . '/config/bundles.php');
+            $stamp = $project . @filemtime($project . '/composer.lock') . @filemtime($project . '/config/bundles.php')
+                . @filemtime($project . '/' . self::LOCAL_COMPANY_FILE);
 
             return sys_get_temp_dir() . '/symfony-cache/' . substr(md5($stamp), 0, 8) . '-' . \PHP_SAPI . '-' . (function_exists('posix_geteuid') ? posix_geteuid() : 0) . '/prod';
         }

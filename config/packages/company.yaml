@@ -9,6 +9,11 @@ parameters:
         logo: 'assets/media/icons8-tech-480.png'
         # Network name => URL; the name is also the icon (ux_icon('bi:<name>')) and the email image.
         social: {}
+        # Visitor statistics, both optional: a Google Analytics 4 measurement id (loaded only after the visitor's
+        # consent, with the cookie banner) and a Cloudflare Web Analytics token (no cookies). Empty: nothing loaded.
+        analytics:
+            google: ''
+            cloudflare: ''
 
 twig:
     globals:
