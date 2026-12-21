@@ -126,7 +126,7 @@ final class AdminPass implements CompilerPassInterface
      *
      * @param class-string $class
      *
-     * @return list<array{name: string, method: string, scope: string, label: string, icon: ?string, confirm: bool, role: ?string, style: string, extension: ?string}>
+     * @return list<array{name: string, method: string, scope: string, label: string, icon: ?string, confirm: bool, role: ?string, style: string, extension: ?string, readOnly: bool}>
      */
     private static function actions(string $class, ?string $extension): array
     {
@@ -156,6 +156,7 @@ final class AdminPass implements CompilerPassInterface
                 'role' => $as->role,
                 'style' => $as->style,
                 'extension' => $extension,
+                'readOnly' => $as->readOnly,
             ];
         }
 

@@ -49,7 +49,7 @@ final class InvoiceAdmin extends Admin
         $config->defaultSort('number', 'DESC')->importable();
     }
 
-    #[AsAction(label: 'admin.action.print', icon: 'bi:printer')]
+    #[AsAction(label: 'admin.action.print', icon: 'bi:printer', readOnly: true)]
     public function print(Invoice $invoice): ActionResult
     {
         return $this->billing->print($invoice);

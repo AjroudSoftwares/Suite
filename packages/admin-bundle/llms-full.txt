@@ -189,6 +189,7 @@ Changes made to the records are saved after the method returns: no need to flush
 | `icon` | none | `prefix:name`; row buttons in the list show only the icon |
 | `confirm` | `false` | Ask before running (a dialog, or a page without JavaScript). Batch actions always ask, listing the records |
 | `role` | none | Role or security attribute needed on top of the admin's role |
+| `readOnly` | `false` | The action changes nothing (print, download): people who may only see the records can run it ([Restrict access](restrict-access.md)) |
 | `style` | `secondary` | Bootstrap color of the button (`primary`, `danger`…) |
 
 | `ActionResult::…` | Result |
@@ -974,7 +975,7 @@ An unknown rule or a bad argument is reported before anything runs.
 
 Except for *create*, tick the fields that find existing records (**Existing records are found by**: a reference, an email, a tax id…; text, number, choice and relation fields). A line with an empty key is rejected. An update changes only the fields that have a source, and needs the edit permission (`ADMIN_<NAME>_EDIT`).
 
-**Create missing related records** creates a related record that is not found (a supplier, a client…) through its admin's create form, with the one known field; without it the line is rejected.
+**Create missing related records** creates a related record that is not found (a supplier, a client…) through its admin's create form, with the one known field, when the user may create such records in their own admin; otherwise the line is rejected.
 
 ## 5. Documents with lines
 
@@ -1259,6 +1260,71 @@ It receives `field`, `value`, `entity`, `resource` and `page` (`index` or `detai
 
 - **Override ignored:** the file is not under `templates/<templates_dir>/` with the exact bundle file name. `templates_dir` defaults to `admin`.
 - **Page loses its styles:** a `stylesheets` override without `{{ parent() }}`.
+
+
+<!-- source: docs/how-to/restrict-access.md -->
+
+# Restrict access
+
+**Result:** a salesperson works on clients and quotes and only looks at invoices, while the full administrator keeps everything.
+
+## 1. Say what each role opens
+
+```yaml
+# config/packages/ajroud_admin.yaml
+ajroud_admin:
+    role: ROLE_ADMIN            # opens everything
+    access:
+        ROLE_SALES:
+            edit: [client, quote]
+            view: [invoice]
+            delete: [quote]
+```
+
+| Level | Opens |
+|---|---|
+| `view` | The list, the detail page, exports, and actions marked `readOnly` |
+| `edit` | The same, plus creating, changing (forms, in the list, imports) and running the admin's actions |
+| `delete` | The list and detail page, plus deleting one or several records |
+
+Names are those of the admins (`php bin/console admin:debug` lists them). A name that does not exist is ignored, so the setting can mention the admins of an optional bundle. A user with several roles gets what each one opens. An admin the setting does not mention stays closed, a new one included.
+
+The firewall must let the role reach the prefix:
+
+```yaml
+# config/packages/security.yaml
+security:
+    role_hierarchy:
+        ROLE_SALES: [ROLE_USER]
+    access_control:
+        - { path: ^/admin, roles: ROLE_USER }
+```
+
+The dashboard needs `ajroud_admin.role`: other users land on the first admin they may open.
+
+## 2. Mark the actions that change nothing
+
+An action needs the `edit` level. When it only shows or downloads something, say so:
+
+```php
+#[AsAction(icon: 'bi:printer', readOnly: true)]
+public function print(Invoice $invoice): ActionResult
+```
+
+To ask for more than the level, for example when an action of one admin creates a record of another, use `role`: `#[AsAction(role: 'ADMIN_INVOICE_NEW')]`.
+
+## 3. Check it in your own pages
+
+The same attributes work everywhere: `#[IsGranted('ADMIN_INVOICE_INDEX')]` on a controller, `is_granted('ADMIN_INVOICE_EDIT')` in Twig, `->withRole('ADMIN_INVOICE_INDEX')` on a menu item, `->role('ADMIN_INVOICE_INDEX')` on a widget.
+
+## Records of another record
+
+On a record a user may only see, the tables of its children have no edit, delete or add button. The child's own admin still follows its own level: when lines belong to several kinds of documents, refuse the others in `beforeSave()` or limit `query()`.
+
+## Common errors
+
+- **403 on every page:** the firewall's `access_control` asks for `ROLE_ADMIN` on the prefix.
+- **An action disappeared for a role:** the role has the `view` level; give it `edit`, or mark the action `readOnly`.
 
 
 <!-- source: docs/how-to/translate-fields.md -->
@@ -1601,7 +1667,7 @@ The admin is a service: inject what you need in its constructor (for example `Se
 
 ## Security attributes
 
-Each page checks `ADMIN_<NAME>_<ACTION>` (name in upper case, dashes as underscores): granted when the action is enabled and the user has the admin's role. Actions: `INDEX`, `NEW`, `EDIT`, `DETAIL`, `DELETE`, `AUTOCOMPLETE` (the JSON search used by `->autocomplete()` relation fields of other admins; same rule as the list, cannot be disabled).
+Each page checks `ADMIN_<NAME>_<ACTION>` (name in upper case, dashes as underscores): granted when the action is enabled and the user has the admin's role, or a role that `ajroud_admin.access` lets in ([Restrict access](../how-to/restrict-access.md)). Custom actions check `ADMIN_<NAME>_RUN`, except the `readOnly` ones. Actions: `INDEX`, `NEW`, `EDIT`, `DETAIL`, `DELETE`, `AUTOCOMPLETE` (the JSON search used by `->autocomplete()` relation fields of other admins; same rule as the list, cannot be disabled).
 
 
 <!-- source: docs/reference/configuration.md -->
@@ -1618,6 +1684,15 @@ ajroud_admin:
 
     # Role required to open the dashboard and every admin without its own role (#[AsAdmin(role: …)]).
     role:                 ROLE_ADMIN
+
+    # Roles that open some admins only: role => { view: [admin names], edit: [...], delete: [...] }. "edit" is seeing, creating, changing and running actions; "delete" is seeing and deleting. The other admins stay closed (see docs/how-to/restrict-access.md).
+    access:
+
+        # Prototype
+        role:
+            view:                 []
+            edit:                 []
+            delete:               []
 
     # Languages of the admin interface. The first one is the default. Arabic, Hebrew, Persian and Urdu switch the layout to right-to-left.
     locales:
@@ -1879,7 +1954,7 @@ The resolved `ajroud_admin` configuration (also `admin_settings()` in Twig). Inj
 
 | Member | Value |
 |---|---|
-| `title`, `role`, `locales`, `templatesDir`, `primaryColor` | The configuration values |
+| `title`, `role`, `access`, `locales`, `templatesDir`, `primaryColor` | The configuration values |
 | `defaultLocale()` | First configured locale |
 | `supportsLocale(string $locale)` | Whether the admin offers this language |
 | `isRtl(string $locale)` | `true` for Arabic, Persian, Hebrew, Urdu |
@@ -2380,7 +2455,7 @@ GET /admin/article/12/edit                   route ajroud_admin_article_edit {_a
   → firewall + access_control                (the app's security)
   → CrudController::edit                     one controller for every admin
       ResourceRegistry::get('article')       runs ArticleAdmin::fields() and configure() once per request
-      AdminVoter                             ADMIN_ARTICLE_EDIT: page enabled + the admin's role
+      AdminVoter                             ADMIN_ARTICLE_EDIT: page enabled + the admin's role or ajroud_admin.access
       ListQuery::find()                      Admin::query() scope applies: out of scope → 404
       CrudFormFactory                        one Symfony form type per field type
       TemplateResolver                       templates/admin/article/crud/form.html.twig → … → @AjroudAdmin/crud/form.html.twig

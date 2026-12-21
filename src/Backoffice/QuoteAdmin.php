@@ -44,7 +44,7 @@ final class QuoteAdmin extends Admin
         $config->defaultSort('number', 'DESC')->importable();
     }
 
-    #[AsAction(label: 'admin.action.print', icon: 'bi:printer')]
+    #[AsAction(label: 'admin.action.print', icon: 'bi:printer', readOnly: true)]
     public function print(Quote $quote): ActionResult
     {
         return $this->billing->print($quote);
@@ -56,7 +56,7 @@ final class QuoteAdmin extends Admin
         return $this->billing->send($quote);
     }
 
-    #[AsAction(label: 'admin.action.to_invoice', icon: 'bi:receipt', confirm: true)]
+    #[AsAction(label: 'admin.action.to_invoice', icon: 'bi:receipt', confirm: true, role: 'ADMIN_INVOICE_NEW')]
     public function toInvoice(Quote $quote): ActionResult
     {
         $invoice = $this->converter->toInvoice($quote);

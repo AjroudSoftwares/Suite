@@ -17,7 +17,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
  * The photo of an expense's receipt: private, unlike the images of the public site. Its address has no .png or .jpg at
  * the end: nginx serves those from the disk and would answer 404 without asking the app.
  */
-#[IsGranted('ROLE_ADMIN')]
+#[IsGranted('ADMIN_EXPENSE_DETAIL')]
 final class ReceiptController extends AbstractController
 {
     #[Route(path: '/admin/receipts/{name}/{extension}', name: 'admin_receipt', requirements: ['name' => '[0-9a-f]{32}', 'extension' => '[a-z0-9]{2,5}'], methods: ['GET'])]

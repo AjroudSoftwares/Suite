@@ -58,6 +58,17 @@ final class AjroudAdminBundle extends AbstractBundle
                     ->defaultValue('ROLE_ADMIN')
                     ->cannotBeEmpty()
                 ->end()
+                ->arrayNode('access')
+                    ->info('Roles that open some admins only: role => { view: [admin names], edit: [...], delete: [...] }. "edit" is seeing, creating, changing and running actions; "delete" is seeing and deleting. The other admins stay closed (see docs/how-to/restrict-access.md).')
+                    ->useAttributeAsKey('role')
+                    ->arrayPrototype()
+                        ->children()
+                            ->arrayNode('view')->scalarPrototype()->end()->end()
+                            ->arrayNode('edit')->scalarPrototype()->end()->end()
+                            ->arrayNode('delete')->scalarPrototype()->end()->end()
+                        ->end()
+                    ->end()
+                ->end()
                 ->arrayNode('locales')
                     ->info('Languages of the admin interface. The first one is the default. Arabic, Hebrew, Persian and Urdu switch the layout to right-to-left.')
                     ->scalarPrototype()->end()
@@ -96,7 +107,7 @@ final class AjroudAdminBundle extends AbstractBundle
     }
 
     /**
-     * @param array{title: string, role: string, locales: non-empty-list<string>, content_locales: list<string>, templates_dir: string, uploads_directory: string, theme: array{primary: string}} $config
+     * @param array{title: string, role: string, access: array<string, array{view: list<string>, edit: list<string>, delete: list<string>}>, locales: non-empty-list<string>, content_locales: list<string>, templates_dir: string, uploads_directory: string, theme: array{primary: string}} $config
      */
     public function loadExtension(array $config, ContainerConfigurator $container, ContainerBuilder $builder): void
     {
@@ -108,6 +119,7 @@ final class AjroudAdminBundle extends AbstractBundle
             $config['templates_dir'],
             $config['theme']['primary'],
             $config['content_locales'] !== [] ? $config['content_locales'] : $config['locales'],
+            $config['access'],
         ]);
         $container->services()->get(PublicDirectoryStorage::class)->arg('$directory', $config['uploads_directory']);
     }

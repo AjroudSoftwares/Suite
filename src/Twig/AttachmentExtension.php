@@ -15,13 +15,13 @@ final readonly class AttachmentExtension
     {
     }
 
-    /** @return array{type: string, id: string, files: list<Attachment>}|null null: no card on this page */
+    /** @return array{type: string, id: string, files: list<Attachment>, changeable: bool}|null null: no card on this page */
     #[AsTwigFunction('backoffice_attachments')]
     public function attachments(object $record): ?array
     {
         $files = $this->attachments->of($record);
         $key = $this->attachments->key($record);
 
-        return $files === null || $key === null ? null : [...$key, 'files' => $files];
+        return $files === null || $key === null ? null : [...$key, 'files' => $files, 'changeable' => $this->attachments->isAllowed($key['type'], change: true)];
     }
 }

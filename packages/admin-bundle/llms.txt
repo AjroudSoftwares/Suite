@@ -21,6 +21,7 @@ Working on the bundle itself: read AGENTS.md first. Using it in an app: pick a p
 - [Import CSV files](docs/how-to/import-csv.md): Let users create or update records from a CSV or Excel file with importable(), per-field rules, saved profiles and ready-made presets, a dry run, rejected lines to download and undo.
 - [Migrate from Sonata Admin](docs/how-to/migrate-from-sonata.md): Replace SonataAdminBundle screen by screen - concept map, admin class translation, pages, dashboard blocks, routes, removal steps and deploy pitfalls.
 - [Override templates](docs/how-to/override-templates.md): Change any part of the admin (layout, one page of one admin, how one field is displayed) by overriding one Twig block or one small template.
+- [Restrict access](docs/how-to/restrict-access.md): Open only some admins to a role, to see, edit or delete, with the ajroud_admin.access setting; the rest stays closed.
 - [Translate fields](docs/how-to/translate-fields.md): Edit translatable fields (Gedmo Translatable) as language tabs, choose the content languages, and use the rich-text editor.
 - [Upload images](docs/how-to/upload-images.md): Add an image field (upload, replace, remove, thumbnail) and choose where files are stored with the FileStorage interface.
 

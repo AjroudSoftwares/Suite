@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace AjroudSoftwares\AdminBundle\Import;
 
+use AjroudSoftwares\AdminBundle\Config\Action;
 use AjroudSoftwares\AdminBundle\Datagrid\ListQuery;
 use AjroudSoftwares\AdminBundle\Field\Field;
 use AjroudSoftwares\AdminBundle\Field\FieldType;
@@ -11,12 +12,13 @@ use AjroudSoftwares\AdminBundle\Form\CrudFormFactory;
 use AjroudSoftwares\AdminBundle\Resource\AdminResource;
 use AjroudSoftwares\AdminBundle\Resource\ResourceRegistry;
 use AjroudSoftwares\AdminBundle\Twig\LabelTranslator;
-use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
+use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 
 /**
  * Turns an import cell into the value the admin's form expects, leniently: dates as 2026-12-31, 31/12/2026 or an Excel
  * serial number, decimal commas, yes/no in English, French or Arabic, choices by value or label, related records by
- * id, by a chosen field (`find:email`) or by their first text field, created when missing if asked.
+ * id, by a chosen field (`find:email`) or by their first text field, created when missing if asked
+ * and if the user may create them in their own admin.
  *
  * @internal
  */
@@ -30,7 +32,7 @@ final readonly class ValueReader
         private ResourceRegistry $registry,
         private LabelTranslator $labels,
         private CrudFormFactory $forms,
-        private CsrfTokenManagerInterface $csrf,
+        private AuthorizationCheckerInterface $security,
     ) {
     }
 
@@ -138,7 +140,7 @@ final readonly class ValueReader
                 ->setMaxResults(1)->getQuery()->getOneOrNullResult();
             $record = \is_object($found) ? $found : null;
         }
-        if ($record === null && $createMissing && $by !== null) {
+        if ($record === null && $createMissing && $by !== null && $this->security->isGranted($metadata->attribute(Action::New))) {
             $record = $this->create($resource, $by, $value);
             if ($record !== null && $created !== null) {
                 $created($resource, $record);
@@ -152,8 +154,8 @@ final readonly class ValueReader
     private function create(AdminResource $resource, string $field, string $value): ?object
     {
         $entity = $resource->admin->createEntity($resource->metadata->entity);
-        $form = $this->forms->create($resource, $entity, true);
-        $form->submit(['_token' => $this->csrf->getToken($form->getName())->getValue(), $field => $value], false);
+        $form = $this->forms->create($resource, $entity, true, csrf: false);
+        $form->submit([$field => $value], false);
         if (!$form->isValid()) {
             return null;
         }

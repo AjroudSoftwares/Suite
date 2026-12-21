@@ -8,6 +8,7 @@ use App\Api\ContentResources;
 use App\Entity\Attachment;
 use Doctrine\DBAL\Exception\TableNotFoundException;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\Uid\AbstractUid;
 
@@ -21,6 +22,7 @@ final readonly class Attachments
         private EntityManagerInterface $em,
         private ContentResources $resources,
         private UploadService $uploads,
+        private Security $security,
     ) {
     }
 
@@ -39,6 +41,13 @@ final readonly class Attachments
             \is_int($id), \is_string($id) => ['type' => $type, 'id' => (string) $id],
             default => null,
         };
+    }
+
+    /** Who opens the record's page sees its files, who may change the record adds and deletes them. */
+    public function isAllowed(string $type, bool $change = false): bool
+    {
+        return $this->security->isGranted('ROLE_ADMIN')
+            || $this->security->isGranted(strtoupper('admin_' . $type . ($change ? '_run' : '_detail')));
     }
 
     /** The record behind a type and an id, or null. */

@@ -97,15 +97,21 @@ final class Kernel extends BaseKernel
         }
         $container->extension('security', [
             'password_hashers' => [PasswordAuthenticatedUserInterface::class => 'plaintext'],
-            'role_hierarchy' => ['ROLE_ADMIN' => ['ROLE_USER']],
+            'role_hierarchy' => ['ROLE_ADMIN' => ['ROLE_USER'], 'ROLE_WRITER' => ['ROLE_USER'], 'ROLE_READER' => ['ROLE_USER']],
             'providers' => ['users' => ['memory' => ['users' => [
                 'admin' => ['password' => 'admin', 'roles' => ['ROLE_ADMIN']],
                 'editor' => ['password' => 'editor', 'roles' => ['ROLE_USER']],
+                'writer' => ['password' => 'writer', 'roles' => ['ROLE_WRITER']],
+                'reader' => ['password' => 'reader', 'roles' => ['ROLE_READER']],
             ]]]],
             'firewalls' => ['main' => ['lazy' => true, 'provider' => 'users', 'http_basic' => null, 'logout' => ['path' => '/logout']]],
             'access_control' => [['path' => '^/admin', 'roles' => 'ROLE_USER']],
         ]);
         $container->import(self::EXAMPLES . '/config/packages/ajroud_admin.yaml');
+        $container->extension('ajroud_admin', ['access' => [
+            'ROLE_WRITER' => ['edit' => ['article'], 'view' => ['category']],
+            'ROLE_READER' => ['view' => ['article']],
+        ]]);
 
         // Every example class (admins, listeners) is a service, as in an app with the default services.yaml.
         $container->services()->defaults()->autowire()->autoconfigure()

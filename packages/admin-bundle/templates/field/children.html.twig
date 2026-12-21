@@ -11,6 +11,8 @@
 {%- else -%}
     {%- set child = children.resource -%}
     {%- set back = app.request.requestUri -%}
+    {#- Who may only see the parent does not change its children from here. -#}
+    {%- set changeable = is_granted(resource.metadata.runAttribute) -%}
     {%- set columns = child.indexFields|filter(f => f.name != children.mappedBy)|slice(0, 4) -%}
     <div class="admin-children">
         {% if children.records is not empty %}
@@ -23,10 +25,10 @@
                                 <td>{{ include(admin_field_template(child, column), {field: column, value: admin_value(record, column), entity: record, resource: child, page: 'index'}) }}</td>
                             {% endfor %}
                             <td class="admin-row-actions">
-                                {% if admin_can(child, 'edit') %}
+                                {% if changeable and admin_can(child, 'edit') %}
                                     <a class="btn btn-sm admin-icon-btn" href="{{ admin_path(child, 'edit', record, {back: back}) }}" data-admin-modal title="{{ 'crud.edit'|trans }}" aria-label="{{ 'crud.edit'|trans }}: {{ admin_record(record) }}">{{ admin_icon('bi:pencil') }}</a>
                                 {% endif %}
-                                {% if admin_can(child, 'delete') %}
+                                {% if changeable and admin_can(child, 'delete') %}
                                     <a class="btn btn-sm admin-icon-btn text-danger" href="{{ admin_path(child, 'delete', record, {back: back}) }}" data-admin-modal title="{{ 'crud.delete'|trans }}" aria-label="{{ 'crud.delete'|trans }}: {{ admin_record(record) }}">{{ admin_icon('bi:trash') }}</a>
                                 {% endif %}
                             </td>
@@ -37,7 +39,7 @@
         {% else %}
             <p class="text-body-secondary mb-2">{{ 'crud.empty.title'|trans }}</p>
         {% endif %}
-        {% if admin_can(child, 'new') and children.mappedBy %}
+        {% if changeable and admin_can(child, 'new') and children.mappedBy %}
             <a class="btn btn-sm btn-outline-primary" href="{{ admin_path(child, 'new', null, {prefill: {(children.mappedBy): admin_id(entity)}, back: back}) }}" data-admin-modal>
                 {{- admin_icon('bi:plus-lg') }}<span>{{ 'crud.add'|trans({'%resource%': admin_resource_label(child, true)}) }}</span>
             </a>

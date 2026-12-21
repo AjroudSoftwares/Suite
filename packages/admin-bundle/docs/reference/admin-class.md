@@ -53,4 +53,4 @@ The admin is a service: inject what you need in its constructor (for example `Se
 
 ## Security attributes
 
-Each page checks `ADMIN_<NAME>_<ACTION>` (name in upper case, dashes as underscores): granted when the action is enabled and the user has the admin's role. Actions: `INDEX`, `NEW`, `EDIT`, `DETAIL`, `DELETE`, `AUTOCOMPLETE` (the JSON search used by `->autocomplete()` relation fields of other admins; same rule as the list, cannot be disabled).
+Each page checks `ADMIN_<NAME>_<ACTION>` (name in upper case, dashes as underscores): granted when the action is enabled and the user has the admin's role, or a role that `ajroud_admin.access` lets in ([Restrict access](../how-to/restrict-access.md)). Custom actions check `ADMIN_<NAME>_RUN`, except the `readOnly` ones. Actions: `INDEX`, `NEW`, `EDIT`, `DETAIL`, `DELETE`, `AUTOCOMPLETE` (the JSON search used by `->autocomplete()` relation fields of other admins; same rule as the list, cannot be disabled).

@@ -15,16 +15,16 @@
                                 <a href="{{ path('admin_attachment_open', {id: file.id}) }}" target="_blank" rel="noopener" dir="auto">{{ file.name }}</a>
                                 <div class="small text-body-secondary">{{ file.size < 1000000 ? (file.size / 1000)|round(0, 'ceil') ~ ' KB' : (file.size / 1000000)|format_number({fraction_digit: 1}) ~ ' MB' }} · {{ admin_format_date(file.createdAt) }}{% if file.createdBy %} · {{ file.createdBy.userIdentifier }}{% endif %}</div>
                             </div>
-                            <form action="{{ path('admin_attachment_delete', {id: file.id}) }}" method="post" onsubmit="return confirm('{{ 'admin.files.delete_confirm'|trans|e('js') }}')">
+                            {% if attachments.changeable %}<form action="{{ path('admin_attachment_delete', {id: file.id}) }}" method="post" onsubmit="return confirm('{{ 'admin.files.delete_confirm'|trans|e('js') }}')">
                                 <input type="hidden" name="_token" value="{{ csrf_token('admin_attachments') }}">
                                 <input type="hidden" name="back" value="{{ app.request.requestUri }}">
                                 <button type="submit" class="btn admin-icon-btn" aria-label="{{ 'admin.files.delete'|trans }}: {{ file.name }}" title="{{ 'admin.files.delete'|trans }}">{{ admin_icon('bi:trash') }}</button>
-                            </form>
+                            </form>{% endif %}
                         </li>
                     {% endfor %}
                 </ul>
             {% endif %}
-            {% if suite_demo %}
+            {% if not attachments.changeable %}{% elseif suite_demo %}
                 <p class="small text-body-secondary mb-0">{{ 'admin.attachments.demo'|trans }}</p>
             {% else %}
                 <form class="d-flex flex-wrap gap-2" action="{{ path('admin_attachment_add', {type: attachments.type, record: attachments.id}) }}" method="post" enctype="multipart/form-data">

@@ -29,7 +29,7 @@ final class AdminSettingsTest extends TestCase
     public function testDefaults(): void
     {
         $this->assertSame(
-            ['title' => 'Admin', 'role' => 'ROLE_ADMIN', 'locales' => ['en'], 'content_locales' => [], 'templates_dir' => 'admin', 'uploads_directory' => 'uploads', 'theme' => ['primary' => '#0d6efd']],
+            ['title' => 'Admin', 'role' => 'ROLE_ADMIN', 'access' => [], 'locales' => ['en'], 'content_locales' => [], 'templates_dir' => 'admin', 'uploads_directory' => 'uploads', 'theme' => ['primary' => '#0d6efd']],
             $this->process([]),
         );
     }

@@ -23,6 +23,14 @@ With Claude Code, ask it to "upgrade the suite": the repository's `suite-upgrade
 
 ## Notes by version
 
+### 0.23.0: access by role
+
+- Two new roles for your team, in the *Users* page: **Sales** (requests, clients, quotes, deals, tasks and time; sees invoices) and **Accountant** (invoices, payments, expenses, purchases, VAT; sees quotes). See Your team. Existing users keep what they have.
+- An invoice made from a quote now keeps the quote's lines. Before, only the total was copied.
+- **Imports**: *Create missing related records* now only creates what the user may create in the admin.
+- For module authors: custom actions need the right to edit; mark those that only show or print with `#[AsAction(readOnly: true)]`. New admins stay closed to these roles until you add them to `access` in `config/packages/ajroud_admin.yaml`.
+- No migration.
+
 ### 0.22.0: local invoicing
 
 - **Decimals**: amounts are rounded to what their currency has. Dinars keep their 3 decimals (they were cut to 2), so the VAT of an existing dinar invoice can change by a few millimes. Euros and dollars do not change.

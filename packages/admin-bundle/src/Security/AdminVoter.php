@@ -14,7 +14,8 @@ use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 
 /**
  * Decides "ADMIN_<NAME>_<ACTION>" attributes (for example ADMIN_FEED_CATEGORY_EDIT): granted when the action is
- * enabled for that admin and the user has the admin's role (#[AsAdmin(role: …)], or ajroud_admin.role).
+ * enabled for that admin and the user has the admin's role (#[AsAdmin(role: …)], or ajroud_admin.role), or a role
+ * that ajroud_admin.access lets in. "ADMIN_<NAME>_RUN" is for the custom actions that change something.
  * Usable anywhere: is_granted('ADMIN_FEED_CATEGORY_NEW') in Twig, #[IsGranted] on your own controllers.
  *
  * @extends Voter<string, mixed>
@@ -23,7 +24,7 @@ use Symfony\Component\Security\Core\Authorization\Voter\Voter;
  */
 final class AdminVoter extends Voter
 {
-    /** @var array<string, array{string, Action}>|null attribute => [admin name, action] */
+    /** @var array<string, array{string, ?Action}>|null attribute => [admin name, action, null for RUN] */
     private ?array $attributes = null;
 
     public function __construct(
@@ -42,16 +43,19 @@ final class AdminVoter extends Voter
     {
         [$name, $action] = $this->map()[$attribute];
         $metadata = $this->registry->all()[$name];
-        if ($action !== Action::Index && !$this->registry->get($name)->isEnabled($action)) {
+        if ($action !== null && $action !== Action::Index && !$this->registry->get($name)->isEnabled($action)) {
             $vote?->addReason(\sprintf('The "%s" page is disabled for admin "%s".', $action->value, $name));
 
             return false;
         }
 
-        return $this->decisions->decide($token, [$metadata->role ?? $this->settings->role]);
+        return array_any(
+            [$metadata->role ?? $this->settings->role, ...$this->settings->rolesFor($name, $action)],
+            fn (string $role): bool => $this->decisions->decide($token, [$role]),
+        );
     }
 
-    /** @return array<string, array{string, Action}> */
+    /** @return array<string, array{string, ?Action}> */
     private function map(): array
     {
         if ($this->attributes === null) {
@@ -60,6 +64,7 @@ final class AdminVoter extends Voter
                 foreach (Action::cases() as $action) {
                     $this->attributes[$metadata->attribute($action)] = [$name, $action];
                 }
+                $this->attributes[$metadata->runAttribute()] = [$name, null];
             }
         }
 

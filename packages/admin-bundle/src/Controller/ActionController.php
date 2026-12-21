@@ -125,6 +125,9 @@ final readonly class ActionController
             return self::deleteSelectedAction();
         }
         $definition = $resource->metadata->action($name) ?? throw new NotFoundHttpException(\sprintf('Admin "%s" has no action "%s".', $resource->name(), $name));
+        if (!$definition->readOnly && !$this->authorization->isGranted($resource->metadata->runAttribute())) {
+            throw new AccessDeniedException(\sprintf('Action "%s" changes records of admin "%s", which this user may only see.', $name, $resource->name()));
+        }
         if ($definition->role !== null && !$this->authorization->isGranted($definition->role)) {
             throw new AccessDeniedException(\sprintf('Action "%s" needs %s.', $name, $definition->role));
         }

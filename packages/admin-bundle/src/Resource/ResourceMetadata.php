@@ -63,8 +63,14 @@ final readonly class ResourceMetadata
         return strtoupper('admin_' . str_replace('-', '_', $this->name) . '_' . $action->value);
     }
 
+    /** Security attribute checked for its custom actions, except the read-only ones: "ADMIN_FEED_CATEGORY_RUN". */
+    public function runAttribute(): string
+    {
+        return strtoupper('admin_' . str_replace('-', '_', $this->name) . '_run');
+    }
+
     /**
-     * @param array{name: string, entity: class-string, label: string, singular: string, icon: ?string, group: ?string, role: ?string, order: int, menu?: bool, serviceId: string, extensions?: list<string>, actions: list<array{name: string, method: string, scope: string, label: string, icon: ?string, confirm: bool, role: ?string, style: string, extension?: ?string}>} $data
+     * @param array{name: string, entity: class-string, label: string, singular: string, icon: ?string, group: ?string, role: ?string, order: int, menu?: bool, serviceId: string, extensions?: list<string>, actions: list<array{name: string, method: string, scope: string, label: string, icon: ?string, confirm: bool, role: ?string, style: string, extension?: ?string, readOnly?: bool}>} $data
      */
     public static function fromArray(array $data): self
     {

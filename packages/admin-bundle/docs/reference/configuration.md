@@ -20,6 +20,15 @@ ajroud_admin:
     # Role required to open the dashboard and every admin without its own role (#[AsAdmin(role: …)]).
     role:                 ROLE_ADMIN
 
+    # Roles that open some admins only: role => { view: [admin names], edit: [...], delete: [...] }. "edit" is seeing, creating, changing and running actions; "delete" is seeing and deleting. The other admins stay closed (see docs/how-to/restrict-access.md).
+    access:
+
+        # Prototype
+        role:
+            view:                 []
+            edit:                 []
+            delete:               []
+
     # Languages of the admin interface. The first one is the default. Arabic, Hebrew, Persian and Urdu switch the layout to right-to-left.
     locales:
 

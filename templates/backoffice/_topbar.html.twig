@@ -5,6 +5,7 @@
     {% if suite_demo %}
         <span class="badge text-bg-warning align-self-center" title="{{ 'demo.banner'|trans }}">{{ 'demo.badge'|trans }}</span>
     {% endif %}
+    {% if is_granted('ROLE_ADMIN') %}
     {% if backoffice_licence_warning() %}
         <a class="btn admin-icon-btn text-warning" href="{{ path('admin_licence') }}" title="{{ 'admin.licence.warning'|trans }}" aria-label="{{ 'admin.licence.warning'|trans }}">{{ admin_icon('bi:shield-exclamation') }}</a>
     {% endif %}
@@ -27,4 +28,5 @@
             <li><a class="dropdown-item" href="{{ path('notifications') }}">{{ 'admin.notifications.all'|trans }}</a></li>
         </ul>
     </details>
+    {% endif %}
 {% endblock %}

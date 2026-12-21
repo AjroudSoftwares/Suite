@@ -29,7 +29,7 @@ final class BackofficeMenuListener
         ] as [$label, $route, $icon]) {
             $event->addToSection('admin.group.settings', MenuItem::route($label, $route, icon: $icon)->withRole('ROLE_ADMIN'));
         }
-        $event->addToSection('admin.group.sales', MenuItem::route('admin.menu.pipeline', 'admin_pipeline', icon: 'bi:kanban')->withRole('ROLE_ADMIN'));
-        $event->addToSection('admin.group.billing', MenuItem::route('admin.menu.vat', 'admin_vat', icon: 'bi:percent')->withRole('ROLE_ADMIN'));
+        $event->addToSection('admin.group.sales', MenuItem::route('admin.menu.pipeline', 'admin_pipeline', icon: 'bi:kanban')->withRole('ADMIN_DEAL_INDEX'));
+        $event->addToSection('admin.group.billing', MenuItem::route('admin.menu.vat', 'admin_vat', icon: 'bi:percent')->withRole('ADMIN_EXPENSE_INDEX'));
     }
 }

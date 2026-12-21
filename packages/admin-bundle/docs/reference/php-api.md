@@ -132,7 +132,7 @@ The resolved `ajroud_admin` configuration (also `admin_settings()` in Twig). Inj
 
 | Member | Value |
 |---|---|
-| `title`, `role`, `locales`, `templatesDir`, `primaryColor` | The configuration values |
+| `title`, `role`, `access`, `locales`, `templatesDir`, `primaryColor` | The configuration values |
 | `defaultLocale()` | First configured locale |
 | `supportsLocale(string $locale)` | Whether the admin offers this language |
 | `isRtl(string $locale)` | `true` for Arabic, Persian, Hebrew, Urdu |

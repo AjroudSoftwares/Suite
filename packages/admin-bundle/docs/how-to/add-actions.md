@@ -111,6 +111,7 @@ Changes made to the records are saved after the method returns: no need to flush
 | `icon` | none | `prefix:name`; row buttons in the list show only the icon |
 | `confirm` | `false` | Ask before running (a dialog, or a page without JavaScript). Batch actions always ask, listing the records |
 | `role` | none | Role or security attribute needed on top of the admin's role |
+| `readOnly` | `false` | The action changes nothing (print, download): people who may only see the records can run it ([Restrict access](restrict-access.md)) |
 | `style` | `secondary` | Bootstrap color of the button (`primary`, `danger`…) |
 
 | `ActionResult::…` | Result |

@@ -74,7 +74,7 @@ An unknown rule or a bad argument is reported before anything runs.
 
 Except for *create*, tick the fields that find existing records (**Existing records are found by**: a reference, an email, a tax id…; text, number, choice and relation fields). A line with an empty key is rejected. An update changes only the fields that have a source, and needs the edit permission (`ADMIN_<NAME>_EDIT`).
 
-**Create missing related records** creates a related record that is not found (a supplier, a client…) through its admin's create form, with the one known field; without it the line is rejected.
+**Create missing related records** creates a related record that is not found (a supplier, a client…) through its admin's create form, with the one known field, when the user may create such records in their own admin; otherwise the line is rejected.
 
 ## 5. Documents with lines
 

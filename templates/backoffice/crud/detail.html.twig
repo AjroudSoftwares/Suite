@@ -3,5 +3,5 @@
 
 {% block content %}
     {{ parent() }}
-    {% if is_granted('ROLE_ADMIN') %}{{ include('backoffice/_attachments.html.twig', {record: entity}, with_context = false) }}{% endif %}
+    {{ include('backoffice/_attachments.html.twig', {record: entity}, with_context = false) }}
 {% endblock %}

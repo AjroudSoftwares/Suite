@@ -28,6 +28,7 @@ Admin generator for Symfony 8: Bootstrap 5.3, dark mode, right-to-left, multilin
 - [Import CSV files](how-to/import-csv.md): Let users create or update records from a CSV or Excel file with importable(), per-field rules, saved profiles and ready-made presets, a dry run, rejected lines to download and undo.
 - [Migrate from Sonata Admin](how-to/migrate-from-sonata.md): Replace SonataAdminBundle screen by screen - concept map, admin class translation, pages, dashboard blocks, routes, removal steps and deploy pitfalls.
 - [Override templates](how-to/override-templates.md): Change any part of the admin (layout, one page of one admin, how one field is displayed) by overriding one Twig block or one small template.
+- [Restrict access](how-to/restrict-access.md): Open only some admins to a role, to see, edit or delete, with the ajroud_admin.access setting; the rest stays closed.
 - [Translate fields](how-to/translate-fields.md): Edit translatable fields (Gedmo Translatable) as language tabs, choose the content languages, and use the rich-text editor.
 - [Upload images](how-to/upload-images.md): Add an image field (upload, replace, remove, thumbnail) and choose where files are stored with the FileStorage interface.
 

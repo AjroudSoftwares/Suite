@@ -359,10 +359,11 @@ body.admin { background: var(--admin-body-bg); font-size: .9375rem; }
 
 .admin-list-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; padding: .75rem 1rem; border-top: 1px solid var(--admin-border); font-size: .875rem; }
 
-.admin-detail-row { display: grid; grid-template-columns: minmax(8rem, 14rem) 1fr; gap: 1rem; padding: .875rem 1.25rem; border-bottom: 1px solid var(--admin-border); }
+.admin-detail-row { display: grid; grid-template-columns: minmax(8rem, 14rem) minmax(0, 1fr); gap: 1rem; padding: .875rem 1.25rem; border-bottom: 1px solid var(--admin-border); }
 .admin-detail-row:last-child { border-bottom: 0; }
 .admin-detail dt { color: var(--admin-muted); font-weight: 500; }
 .admin-detail dd { margin: 0; overflow-wrap: anywhere; }
+.admin-children { overflow-x: auto; }
 
 .admin-form .card-body { padding: 1.5rem; }
 .admin-form .mb-3:last-child { margin-bottom: 0 !important; }

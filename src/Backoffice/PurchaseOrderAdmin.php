@@ -49,7 +49,7 @@ final class PurchaseOrderAdmin extends Admin
         $config->defaultSort('date', 'DESC');
     }
 
-    #[AsAction(label: 'admin.action.print', icon: 'bi:printer')]
+    #[AsAction(label: 'admin.action.print', icon: 'bi:printer', readOnly: true)]
     public function print(PurchaseOrder $order): ActionResult
     {
         return ActionResult::redirect($this->urls->generate('admin_purchase_order_print', ['id' => $order->getId()]));

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Controller\Admin;
 
 use App\Entity\AbstractQuote;
+use App\Entity\CreditNote;
+use App\Entity\Invoice;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
@@ -33,15 +35,17 @@ final class DocumentController extends AbstractController
 
     private function find(string $id): AbstractQuote
     {
-        if (!$this->isGranted('ROLE_ADMIN') && !$this->isGranted('ROLE_FACTURATION')) {
-            throw $this->createAccessDeniedException();
-        }
         $document = Ulid::isValid($id) || preg_match('/^[0-9a-f-]{36}$/i', $id)
             ? $this->entityManager->find(AbstractQuote::class, Ulid::fromString($id))
             : null;
         if ($document === null) {
             throw $this->createNotFoundException();
         }
+        $this->denyAccessUnlessGranted(match (true) {
+            $document instanceof Invoice => 'ADMIN_INVOICE_DETAIL',
+            $document instanceof CreditNote => 'ADMIN_CREDIT_NOTE_DETAIL',
+            default => 'ADMIN_QUOTE_DETAIL',
+        });
 
         return $document;
     }

@@ -130,7 +130,8 @@ final class CrudExtension extends AbstractExtension
         $scope = ActionScope::from($scope);
         $actions = array_values(array_filter(
             $resource->metadata->actionsIn($scope),
-            fn (ActionMetadata $action): bool => $action->role === null || $this->authorization->isGranted($action->role),
+            fn (ActionMetadata $action): bool => ($action->readOnly || $this->authorization->isGranted($resource->metadata->runAttribute()))
+                && ($action->role === null || $this->authorization->isGranted($action->role)),
         ));
         if ($scope === ActionScope::Batch && $this->can($resource, Action::Delete->value)) {
             $actions[] = ActionController::deleteSelectedAction();

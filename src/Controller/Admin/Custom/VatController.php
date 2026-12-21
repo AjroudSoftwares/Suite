@@ -13,7 +13,7 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /** VAT of a month, quarter or year (VatSummary), to prepare the declaration with the accountant. */
-#[IsGranted('ROLE_ADMIN')]
+#[IsGranted('ADMIN_EXPENSE_INDEX')]
 final class VatController extends AbstractController
 {
     #[Route(path: '/admin/vat', name: 'admin_vat', methods: ['GET'])]

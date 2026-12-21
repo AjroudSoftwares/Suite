@@ -19,7 +19,7 @@ GET /admin/article/12/edit                   route ajroud_admin_article_edit {_a
   → firewall + access_control                (the app's security)
   → CrudController::edit                     one controller for every admin
       ResourceRegistry::get('article')       runs ArticleAdmin::fields() and configure() once per request
-      AdminVoter                             ADMIN_ARTICLE_EDIT: page enabled + the admin's role
+      AdminVoter                             ADMIN_ARTICLE_EDIT: page enabled + the admin's role or ajroud_admin.access
       ListQuery::find()                      Admin::query() scope applies: out of scope → 404
       CrudFormFactory                        one Symfony form type per field type
       TemplateResolver                       templates/admin/article/crud/form.html.twig → … → @AjroudAdmin/crud/form.html.twig

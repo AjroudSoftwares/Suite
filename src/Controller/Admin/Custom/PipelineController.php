@@ -17,7 +17,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
  * The sales pipeline as a board: open deals in their stage columns, won and lost ones of the last 90 days, totals and
  * weighted amounts per stage and currency; a deal moves to the previous or next stage with one click (POST + CSRF).
  */
-#[IsGranted('ROLE_ADMIN')]
+#[IsGranted('ADMIN_DEAL_INDEX')]
 final class PipelineController extends AbstractController
 {
     public const string CSRF_TOKEN_ID = 'pipeline';
@@ -48,6 +48,7 @@ final class PipelineController extends AbstractController
     }
 
     #[Route(path: '/admin/pipeline/{id}/move', name: 'admin_pipeline_move', methods: ['POST'], requirements: ['id' => '\d+'])]
+    #[IsGranted('ADMIN_DEAL_EDIT')]
     public function move(Deal $deal, Request $request, EntityManagerInterface $em): RedirectResponse
     {
         $stage = $request->request->getString('stage');

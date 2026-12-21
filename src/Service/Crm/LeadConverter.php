@@ -8,6 +8,7 @@ use App\Twig\PlainText;
 use App\Entity\AbstractProspect;
 use App\Entity\Client;
 use App\Entity\Contact;
+use App\Entity\DocumentLine;
 use App\Entity\Invoice;
 use App\Entity\Meeting;
 use App\Entity\Prospect;
@@ -77,6 +78,15 @@ final readonly class LeadConverter
             ->setDueDate(new DateTime('today +' . self::PAYMENT_DAYS . ' days'));
         foreach ($quote->getServices() as $service) {
             $invoice->addService($service);
+        }
+        foreach ($quote->getLines() as $line) {
+            $invoice->addLine((new DocumentLine())
+                ->setProduct($line->getProduct())
+                ->setPosition($line->getPosition())
+                ->setDescription($line->getDescription())
+                ->setQuantity($line->getQuantity())
+                ->setUnit($line->getUnit())
+                ->setUnitPrice($line->getUnitPrice()));
         }
         $invoice->setStartDate(new DateTime('today'));
         $invoice->setEndDate(new DateTime('today'));

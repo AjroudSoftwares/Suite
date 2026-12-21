@@ -16,8 +16,8 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
-/** Files kept with a record: added, opened and deleted from the record's page, by administrators only. */
-#[IsGranted('ROLE_ADMIN')]
+/** Files kept with a record: who may open the record's page opens them, who may change it adds and deletes them. */
+#[IsGranted('ROLE_USER')]
 #[Route(path: '/admin/attachments', name: 'admin_attachment_')]
 final class AttachmentController extends AbstractController
 {
@@ -31,6 +31,7 @@ final class AttachmentController extends AbstractController
     public function add(string $type, string $record, Request $request): Response
     {
         $this->assertValidCsrf($request);
+        $this->assertAllowed($type, change: true);
         $entity = $this->attachments->record($type, $record) ?? throw $this->createNotFoundException('No such record.');
         $files = array_filter($request->files->all('files'), static fn (mixed $file): bool => $file instanceof UploadedFile);
         $added = 0;
@@ -52,6 +53,7 @@ final class AttachmentController extends AbstractController
     #[Route(path: '/{id}', name: 'open', requirements: ['id' => '\d+'], methods: ['GET'])]
     public function open(Attachment $attachment): Response
     {
+        $this->assertAllowed($attachment->getRecordType());
         $stream = $this->attachments->read($attachment) ?? throw $this->createNotFoundException('File not found.');
 
         return new PrivateFileResponse($stream, $attachment->getName(), $attachment->getMimeType());
@@ -61,10 +63,18 @@ final class AttachmentController extends AbstractController
     public function delete(Attachment $attachment, Request $request): Response
     {
         $this->assertValidCsrf($request);
+        $this->assertAllowed($attachment->getRecordType(), change: true);
         $this->attachments->delete($attachment);
         $this->addFlash('success', 'admin.attachments.deleted');
 
         return $this->back($request);
+    }
+
+    private function assertAllowed(string $type, bool $change = false): void
+    {
+        if (!$this->attachments->isAllowed($type, $change)) {
+            throw $this->createAccessDeniedException();
+        }
     }
 
     /** The record's page, as posted by its form; only a path of this site. */

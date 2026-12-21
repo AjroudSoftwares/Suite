@@ -82,6 +82,18 @@ To run a public demo, set `SUITE_DEMO=1`. The data is then reset at each start a
 | Enterprise licence | `SUITE_LICENCE`, or paste it in Paramètres → Licence |
 | Data API token (scripts) | `CONTENT_API_TOKEN` (32+ random characters) + `CONTENT_API_USER` (an admin username) |
 
+## Your team
+
+Add people in *Users* and tick what they do. A user can have several roles.
+
+| Role | Works on | Only sees |
+|---|---|---|
+| Administrator | Everything, settings and users included | |
+| Sales | Requests, meetings, prospects, clients, deals, tasks, time, quotes | Invoices, price list |
+| Accountant | Invoices, credit notes, recurring invoices, payments, expenses, suppliers, purchase orders, clients, VAT and accounting journals | Prospects, quotes, price list, stock movements, time |
+
+Files attached to a record follow the record: who sees it opens them, who works on it adds and deletes them. To change what a role opens, or add your own, edit `access` in `config/packages/ajroud_admin.yaml` ([how it works](https://github.com/AjroudSoftwares/Suite/blob/main/packages/admin-bundle/docs/how-to/restrict-access.md)).
+
 ## Operate
 
 - **Health**: `GET /health` (database, disk, latest backup, storage).

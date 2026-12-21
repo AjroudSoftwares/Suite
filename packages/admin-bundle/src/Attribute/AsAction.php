@@ -25,6 +25,7 @@ final readonly class AsAction
      * @param bool        $confirm ask for confirmation on a page (or a dialog) before running; batch actions always ask
      * @param string|null $role    role or security attribute needed on top of the admin's role
      * @param string      $style   Bootstrap color of the button: primary, secondary, danger…
+     * @param bool        $readOnly it changes nothing (print, download): people who may only see the record can run it
      */
     public function __construct(
         public ActionScope $scope = ActionScope::Row,
@@ -33,6 +34,7 @@ final readonly class AsAction
         public bool $confirm = false,
         public ?string $role = null,
         public string $style = 'secondary',
+        public bool $readOnly = false,
     ) {
     }
 }

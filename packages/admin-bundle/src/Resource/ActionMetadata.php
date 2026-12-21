@@ -23,6 +23,8 @@ final readonly class ActionMetadata
         public string $style,
         /** service id of the admin extension declaring it, null for the admin's own actions */
         public ?string $extension = null,
+        /** #[AsAction(readOnly: true)]: it changes nothing, so seeing the record is enough to run it */
+        public bool $readOnly = false,
     ) {
     }
 
@@ -33,10 +35,10 @@ final readonly class ActionMetadata
     }
 
     /**
-     * @param array{name: string, method: string, scope: string, label: string, icon: ?string, confirm: bool, role: ?string, style: string, extension?: ?string} $data
+     * @param array{name: string, method: string, scope: string, label: string, icon: ?string, confirm: bool, role: ?string, style: string, extension?: ?string, readOnly?: bool} $data
      */
     public static function fromArray(array $data): self
     {
-        return new self($data['name'], $data['method'], ActionScope::from($data['scope']), $data['label'], $data['icon'], $data['confirm'], $data['role'], $data['style'], $data['extension'] ?? null);
+        return new self($data['name'], $data['method'], ActionScope::from($data['scope']), $data['label'], $data['icon'], $data['confirm'], $data['role'], $data['style'], $data['extension'] ?? null, $data['readOnly'] ?? false);
     }
 }
