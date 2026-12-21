@@ -31,9 +31,9 @@ class StaffRolesTest extends WebTestCase
         $this->browser = static::createClient();
         $this->em = static::getContainer()->get(EntityManagerInterface::class);
         $this->em->persist($client = (new Client())->setUsername('Roles Co')->setEmail('roles@example.com'));
-        $this->quote = (new Quote())->setDevise('EUR')->setTva(19)->setProspect($client);
+        $this->quote = (new Quote())->setDevise('EUR')->setTva(0.19)->setProspect($client);
         $this->quote->addLine((new DocumentLine())->setPosition(1)->setDescription('Audit')->setQuantity(2)->setUnit('day')->setUnitPrice(500));
-        $this->invoice = (new Invoice())->setDevise('EUR')->setTva(19)->setProspect($client);
+        $this->invoice = (new Invoice())->setDevise('EUR')->setTva(0.19)->setProspect($client);
         $this->invoice->addLine((new DocumentLine())->setPosition(1)->setDescription('Setup')->setQuantity(1)->setUnitPrice(300));
         $this->em->persist($this->quote);
         $this->em->persist($this->invoice);

@@ -23,6 +23,11 @@ With Claude Code, ask it to "upgrade the suite": the repository's `suite-upgrade
 
 ## Notes by version
 
+### 0.24.0: bank statements
+
+- With the `exchange` module (Enterprise): **Billing → Bank** imports the statement you download from your bank (CSV, Excel, OFX or CAMT.053). For each line it proposes the open invoice, the unpaid expense or the payment already typed in that fits best, by amount, number and name. You confirm; the payment is recorded and the invoice closed. Each line can be undone, and statements may overlap.
+- One migration, in the module (one new table). Until it runs, the page only says so.
+
 ### 0.23.0: access by role
 
 - Two new roles for your team, in the *Users* page: **Sales** (requests, clients, quotes, deals, tasks and time; sees invoices) and **Accountant** (invoices, payments, expenses, purchases, VAT; sees quotes). See Your team. Existing users keep what they have.
