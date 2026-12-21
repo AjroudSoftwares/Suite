@@ -1,16 +1,16 @@
 ---
 title: Home
 nav_order: 1
-description: Ajroud Suite, a company website and back office run with Claude. Quotes, invoices, CRM, purchases and stock, with every AI change reviewed.
+description: Ajroud Suite, the next-generation, AI-driven ERP and CRM. Quotes, invoices, sales pipeline, purchases, stock and a website, with every AI change reviewed.
 permalink: /
 ---
 
 # Ajroud Suite
 
-A company website and back office in one app, built to be run with AI agents such as Claude.
+The next-generation, AI-driven ERP and CRM for small companies: sales, billing, purchases, stock and a website in one app, run with the AI you already use.
 {: .fs-6 .fw-300 }
 
-Get started{: .btn .btn-primary .mr-2 } Connect Claude{: .btn .mr-2 } [Try the demo](https://demo.ajroudsoftwares.tn){: .btn }
+Get started{: .btn .btn-primary .mr-2 } Connect your AI{: .btn .mr-2 } [Try the demo](https://demo.ajroudsoftwares.tn){: .btn }
 
 ## What you get
 
@@ -21,12 +21,12 @@ Get started{: .btn .btn-primary .mr-2 } Connect Claude{: .btn .mr-2 } [Try the d
   - purchases: suppliers, expenses with receipts;
   - stock: products, stock movements;
   - files, logs, backups, migrations.
-- **Claude in the loop** (Enterprise): connect Claude in one minute. Then:
-  - Claude scans receipts and supplier invoices;
+- **Your AI in the loop** (Enterprise): connect Claude, ChatGPT, Microsoft Copilot, VS Code, Codex, Gemini CLI, Cursor or any MCP app. Then:
+  - it scans receipts and supplier invoices;
   - it drafts quotes, records payments from a bank statement, and finds anomalies;
   - every change it makes waits for your approval.
 
-  See Connect Claude and Billing with AI.
+  See Connect your AI and Billing with AI.
 - **Your data, always**: export everything in one zip, import CSV files, read everything through the data API. See Import and export.
 - **Easy to run**: one Docker command, or one click on Azure. PHP 8.5, Symfony 8, SQLite. No Node, no build step, no external database. See Get started.
 
@@ -36,7 +36,7 @@ Get started{: .btn .btn-primary .mr-2 } Connect Claude{: .btn .mr-2 } [Try the d
 |---|---|---|
 | Website, back office, CRM, quotes, invoices, purchases, stock | ✅ | ✅ |
 | Export everything, CSV import, data API (read) | ✅ | ✅ |
-| Data API writes, MCP server, Claude connector with review | | ✅ |
+| Data API writes, MCP server, AI connector (Claude, ChatGPT, Copilot, any MCP app) with review | | ✅ |
 | AI prompts (scan expenses, draft quotes, anomalies…) | | ✅ |
 | Client space, online quote acceptance | | ✅ |
 | Azure Blob uploads and off-site backups | | ✅ |

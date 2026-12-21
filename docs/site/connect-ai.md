@@ -1,16 +1,17 @@
 ---
-title: Connect Claude
+title: Connect your AI
+redirect_from: /connect-claude.html
 nav_order: 3
-description: Connect Claude (or any MCP client) to Ajroud Suite with OAuth, choose what it may read and change, and review every change it makes.
+description: Connect Claude, ChatGPT, Microsoft Copilot, VS Code, Codex, Gemini CLI, Cursor or any MCP app to Ajroud Suite, choose what it may read and change, and review every change it makes.
 ---
 
-# Connect Claude
+# Connect your AI
 {: .no_toc }
 
 Enterprise, `mcp` module
 {: .label .label-purple }
 
-Claude reads and changes your data through the suite's MCP server. This works the same with any [Model Context Protocol](https://modelcontextprotocol.io) client. You decide what it may touch, and every change it makes waits for an admin's approval.
+Your AI app reads and changes your data through the suite's MCP server. [Model Context Protocol](https://modelcontextprotocol.io) is an open standard, so you keep the assistant you already use and can change it later. You decide what it may touch, and every change it makes waits for an admin's approval.
 
 1. TOC
 {:toc}
@@ -38,30 +39,44 @@ Admin accounts and signatures are never more than *Read*. Nothing can be deleted
 
 ## 2. Add the connector
 
-The suite is its own OAuth 2.1 server, so all you need is the address. There is no token to copy.
+The suite is its own OAuth 2.1 server, so all you need is the address: `https://your-site.example/api/content/_mcp`. There is no token to copy. The site must be reachable over https; an app running on your own computer can also use `http://localhost`.
 
-- **Claude** (web, desktop, mobile): Settings → Connectors → *Add custom connector*, then paste `https://your-site.example/api/content/_mcp`.
-- **Claude Code**: `claude mcp add --transport http suite https://your-site.example/api/content/_mcp`
+| App | Where to add it |
+|---|---|
+| **Claude** (web, desktop, mobile) | Settings → Connectors → *Add custom connector*, paste the address |
+| **Claude Code** | `claude mcp add --transport http suite https://your-site.example/api/content/_mcp`, then `/mcp` to log in |
+| **ChatGPT** (web) | [Plugins](https://chatgpt.com/plugins) → **+** → *Add custom MCP server*, paste the address as *Server URL*, choose **OAuth**, then *Create as a plugin*. Install it, and type `@` in a conversation to use it. Your plan or workspace admin may restrict custom servers |
+| **Microsoft Copilot** ([Copilot Studio](https://learn.microsoft.com/en-us/microsoft-copilot-studio/mcp-add-existing-server-to-agent)) | your agent → Tools → *Add a tool* → Model Context Protocol, paste the address, authentication **OAuth 2.0**, type **Dynamic discovery** |
+| **VS Code** (GitHub Copilot) | Command Palette → *MCP: Add Server…* → *HTTP*, paste the address, then allow the login |
+| **Codex** | `codex mcp add suite --url https://your-site.example/api/content/_mcp`, then `codex mcp login suite` |
+| **Gemini CLI** | `gemini mcp add --transport http suite https://your-site.example/api/content/_mcp`, then `/mcp auth suite` |
+| **Cursor** | in `.cursor/mcp.json`: `{"mcpServers": {"suite": {"url": "https://your-site.example/api/content/_mcp"}}}`, then log in from its MCP settings |
 
-Claude opens your site's consent page. Log in as an admin, check the app's name and where it sends you back, then click **Approve**. From then on, Claude acts as you (you are recorded as the author of its changes), within the permissions above. To revoke a connection, use the same settings page.
+These menus change often: if one has moved, look for "custom connector" or "MCP server" in the app's own help.
+
+**Any other app** works if it supports remote MCP servers over *Streamable HTTP* and OAuth with *dynamic client registration*. An app that only accepts an API key can use the [token](#scripts-and-tokens) as a Bearer header.
+
+The app opens your site's consent page. Log in as an admin, check the app's name and where it sends you back, then click **Approve**. From then on, the app acts as you (you are recorded as the author of its changes), within the permissions above. To revoke a connection, use the same settings page.
+
+### Scripts and tokens
 
 For scripts, use the token instead: `Authorization: Bearer <CONTENT_API_TOKEN>`. The data API page shows how. Token writes are not reviewed and not limited by the permissions, so keep the token like a password.
 
-## 3. Review what Claude changes
+## 3. Review what the AI changes
 
-Whatever Claude creates or changes is saved at once, but marked **AI · to review**:
+Whatever the app creates or changes is saved at once, but marked **AI · to review**:
 
 - Lists and detail pages show the badge. The detail page shows each changed field, before → after, with **Approve** and **Reject**. A quote or invoice also shows the changes to its lines.
 - Paramètres → AI agents lists every pending change, with the same buttons.
 - A quote or invoice with pending changes **cannot be sent** to the client.
 - **Reject** undoes the change: an edit gets its previous values back, and a creation is deleted.
-- Claude is told that its changes await review. Successive edits of the same record make one review.
+- The app is told that its changes await review. Successive edits of the same record make one review.
 
 ## Ready-made prompts
 
-In Claude, the connector's menu offers these jobs. Each one uses the tools below, so its writes are reviewed like any other.
+The connector comes with these jobs. Claude lists them in the connector's menu; not every app shows MCP prompts, and there you just ask for the job in your own words. Each one uses the tools below, so its writes are reviewed like any other.
 
-| Prompt | What Claude does |
+| Prompt | What the AI does |
 |---|---|
 | `scan_expense` | reads attached receipts or supplier invoices (photo, screenshot, PDF), finds or creates the supplier, checks for duplicates, creates the expenses |
 | `record_payments` | reads a bank statement (screenshot, PDF, CSV), matches transfers to open invoices, records payments |

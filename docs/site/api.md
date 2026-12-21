@@ -15,7 +15,7 @@ Set two environment variables:
 - `CONTENT_API_TOKEN`: random, 32+ characters, e.g. `openssl rand -hex 32`;
 - `CONTENT_API_USER`: the admin the scripts act as, recorded as author.
 
-If either is empty, every call answers 401. The token reads personal and financial data, so keep it like the admin password. AI apps connect with OAuth instead (see Connect Claude), within the permissions set in the admin.
+If either is empty, every call answers 401. The token reads personal and financial data, so keep it like the admin password. AI apps connect with OAuth instead (see Connect your AI), within the permissions set in the admin.
 
 ```bash
 curl -H "Authorization: Bearer $CONTENT_API_TOKEN" https://your-site.example/api/content
@@ -51,4 +51,4 @@ The full reference, with every resource and field, is [docs/08-content-api.md](h
 
 ## MCP
 
-With the `mcp` module, the same API is an MCP server at `POST /api/content/_mcp`, under the same token or OAuth. Each tool call is a request to the API above, so the same rules apply. See Connect Claude.
+With the `mcp` module, the same API is an MCP server at `POST /api/content/_mcp`, under the same token or OAuth. Each tool call is a request to the API above, so the same rules apply. See Connect your AI.

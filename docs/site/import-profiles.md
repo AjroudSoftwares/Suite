@@ -8,7 +8,7 @@ description: The JSON format of import and export profiles, every transformation
 # Profile files
 {: .no_toc }
 
-A profile is a JSON file holding the settings of an import or an export. The profile bar of the import and export pages downloads and uploads them. A file put in `config/presets/` becomes a ready-made profile for everyone. Claude can write profiles too: in Enterprise it saves them with `build_import_profile`.
+A profile is a JSON file holding the settings of an import or an export. The profile bar of the import and export pages downloads and uploads them. A file put in `config/presets/` becomes a ready-made profile for everyone. An AI agent can write profiles too: in Enterprise it saves them with `build_import_profile`.
 
 1. TOC
 {:toc}
@@ -63,7 +63,7 @@ A profile is a JSON file holding the settings of an import or an export. The pro
 - **`createMissing`**: when a line points to a related record that does not exist (a supplier on an expense), create it instead of rejecting the line.
 - **`lines`** (documents with lines only): `{"field": "lines", "group": "Invoice number", "fields": { … }}`. It names the children field, the column that groups the rows of one document, and the line fields in the same format as `fields`.
 
-For the field names, download a profile saved on the import page, or look at the presets in `config/presets/`. Claude gets them from `describe_import`.
+For the field names, download a profile saved on the import page, or look at the presets in `config/presets/`. AI agents get them from `describe_import`.
 
 ## Rules
 

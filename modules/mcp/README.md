@@ -1,6 +1,6 @@
 # MCP server and data API writes (Enterprise)
 
-Lets AI agents (Claude Desktop, Claude Code, Cursor, any [Model Context Protocol](https://modelcontextprotocol.io) client) read and change the install's data: website content, requests, prospects, clients, quotes, invoices. The module also unlocks writing through the data API itself (`POST`/`PATCH`, read-only in the Community edition: `ApiWrites` provides `App\Api\ContentApiWrites`). The MCP server is a thin layer over the data API ([docs/08-content-api.md](../../docs/08-content-api.md)): same token, same resources, same validation, same write log.
+Lets AI agents (Claude, ChatGPT, Microsoft Copilot Studio, VS Code, Codex, Gemini CLI, Cursor, any [Model Context Protocol](https://modelcontextprotocol.io) client) read and change the install's data: website content, requests, prospects, clients, quotes, invoices. The module also unlocks writing through the data API itself (`POST`/`PATCH`, read-only in the Community edition: `ApiWrites` provides `App\Api\ContentApiWrites`). The MCP server is a thin layer over the data API ([docs/08-content-api.md](../../docs/08-content-api.md)): same token, same resources, same validation, same write log.
 
 ## Endpoint
 
@@ -45,9 +45,9 @@ To automate an install (deploy follow-ups, maintenance), `SUITE_MCP_OPS=1` adds 
 
 ## Prompts
 
-Ready-made jobs (`McpPrompts`, MCP `prompts/list` / `prompts/get`): Claude shows them in the connector's menu. Each one is a brief that works through the tools, so its writes await review like any other.
+Ready-made jobs (`McpPrompts`, MCP `prompts/list` / `prompts/get`): Claude shows them in the connector's menu; in apps without MCP prompts, the user just asks. Each one is a brief that works through the tools, so its writes await review like any other.
 
-| Prompt | Arguments | What Claude does |
+| Prompt | Arguments | What the AI does |
 |---|---|---|
 | `scan_expense` | – | reads attached receipts or supplier invoices (photo, screenshot, PDF), finds or creates the supplier, checks duplicates, creates expenses |
 | `record_payments` | – | reads a bank statement (screenshot, PDF, CSV), matches incoming transfers to open invoices, records payments |
@@ -64,12 +64,12 @@ Ready-made jobs (`McpPrompts`, MCP `prompts/list` / `prompts/get`): Claude shows
 | `vat_summary` | period | VAT collected minus VAT paid, by rate, for the accountant (read-only) |
 | `translate_content` | resource | fills missing fr/en/ar texts of services, articles, projects |
 
-## Connect an AI app with OAuth (Claude connectors)
+## Connect an AI app with OAuth
 
 The install is its own OAuth 2.1 authorization server, so an app connects with the MCP address alone, no token to copy:
 
 1. Paramètres → **AI agents** (`/admin/settings/agents`): choose what agents may do with each resource (*No access*, *Read*, *Read and change*; default: no access). It applies at once to every connected app. Read-only resources (admin accounts, signatures) never go above *Read*.
-2. In Claude (web, desktop, mobile): Settings → Connectors → Add custom connector, paste `https://your-site.example/api/content/_mcp`. Claude Code: `claude mcp add --transport http suite https://your-site.example/api/content/_mcp`.
+2. In Claude (web, desktop, mobile): Settings → Connectors → Add custom connector, paste `https://your-site.example/api/content/_mcp`. Claude Code: `claude mcp add --transport http suite https://your-site.example/api/content/_mcp`. The other apps (ChatGPT, Copilot Studio, VS Code, Codex, Gemini CLI, Cursor): docs/community/site/connect-ai.md.
 3. The app opens the site's consent page (`/oauth/authorize`): log in as an admin, check the app name and where it sends you back, *Approve*.
 4. The agent then acts as that admin (author of its changes), within the permissions. Revoke a connection on the same settings page.
 
@@ -78,8 +78,8 @@ How it works, for reviewers:
 | Step | Endpoint | Notes |
 |---|---|---|
 | Discovery | 401 from `/api/content/*` with `WWW-Authenticate: Bearer resource_metadata=…`; `/.well-known/oauth-protected-resource/api/content/_mcp` (RFC 9728); `/.well-known/oauth-authorization-server` (RFC 8414) | `OAuthMetadataController` |
-| Registration | `POST /oauth/register` (RFC 7591) | Open, grants nothing. Redirect URIs: https, or http on localhost. Clients nobody approved within a day are deleted |
-| Consent | `GET/POST /oauth/authorize` | `ROLE_ADMIN`, CSRF, exact redirect URI match, PKCE S256 required, code valid 5 minutes, once |
+| Registration | `POST /oauth/register` (RFC 7591) | Open, grants nothing. Up to 10 redirect URIs: https, http on localhost, or a known desktop app's scheme (`OAuthController::APP_SCHEMES`: Cursor, VS Code). Clients nobody approved within a day are deleted |
+| Consent | `GET/POST /oauth/authorize` | `ROLE_ADMIN`, CSRF, exact redirect URI match (only the port of a loopback address may differ, RFC 8252: VS Code and Codex pick a free one at login), PKCE S256 required, code valid 5 minutes, once |
 | Tokens | `POST /oauth/token` | `authorization_code` and `refresh_token`. Access token 1 hour, refresh token 30 days, both replaced at each refresh. Only SHA-256 hashes are stored (`mcp_grant`) |
 | Revocation | `POST /oauth/revoke` (RFC 7009), or *Revoke* in the admin | |
 

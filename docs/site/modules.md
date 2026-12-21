@@ -10,7 +10,7 @@ The Community edition is the whole app, free and MIT: website, back office, CRM,
 
 | Module | What it adds |
 |---|---|
-| `mcp` | Data API writes, the MCP server and the Claude connector (OAuth, permissions per resource), review of AI changes, AI prompts, anomaly checks |
+| `mcp` | Data API writes, the MCP server and the AI connector for Claude, ChatGPT, Copilot and any MCP app (OAuth, permissions per resource), review of AI changes, AI prompts, anomaly checks |
 | `portal` | Client space: clients log in and see their quotes and invoices; *Invite* on the client admin |
 | `billing-pro` | Online quote acceptance from the emailed link or the client space |
 | `cloud` | Uploads in Azure Blob storage, off-site database backups |

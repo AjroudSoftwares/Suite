@@ -23,6 +23,11 @@ With Claude Code, ask it to "upgrade the suite": the repository's `suite-upgrade
 
 ## Notes by version
 
+### 0.16.0: connect any AI app
+
+- The `mcp` module now accepts the login addresses of Cursor (its own `cursor://` scheme), VS Code and Codex (a local port picked at login), besides Claude and web apps such as ChatGPT and Copilot Studio. Steps for each app: Connect your AI.
+- No migration, and nothing to change: existing connections keep working.
+
 ### 0.15.0: a simple public site
 
 The public site is now simple on purpose: home, about, contact, privacy policy, a documentation link (`documentation` in the company profile, empty to hide it) and the login button, with a new light design. The services pages, meeting requests, articles, projects, announcements and the RSS reading space are gone from the Community edition.

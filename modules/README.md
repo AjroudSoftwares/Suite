@@ -7,7 +7,7 @@ Each module is a Symfony bundle the core never references (docs/10-editions-plan
 | [billing-pro](billing-pro/README.md) | Enterprise | Online quote acceptance (emailed link, client space); later reminders, recurring invoices, payments |
 | [cloud](cloud/README.md) | Enterprise | Azure Blob: uploads in Blob (`MEDIA_STORAGE=azure`), off-site database backups, `app:storage:copy` |
 | [exchange](exchange/README.md) | Enterprise | Scheduled exports: export profiles emailed or saved in Files (Azure Blob with cloud) daily, weekly or monthly, run history, incremental exports; accounting journals (sales, purchases, payments) with your account codes; large imports (up to 20,000 lines) in the background with progress |
-| [mcp](mcp/README.md) | Enterprise | Data API writes (read-only in Community) and the MCP server: AI agents (Claude Desktop, Claude Code, any MCP client) read and change data through the data API |
+| [mcp](mcp/README.md) | Enterprise | Data API writes (read-only in Community) and the MCP server: AI agents (Claude, ChatGPT, Copilot Studio, VS Code, Codex, any MCP client) read and change data through the data API |
 | [portal](portal/README.md) | Enterprise | Client space: clients log in, see their quotes and invoices; "Invite" on the client admin |
 
 ## Install an Enterprise module

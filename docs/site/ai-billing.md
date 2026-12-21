@@ -1,7 +1,7 @@
 ---
 title: Billing with AI
 nav_order: 4
-description: Scan receipts and supplier invoices, draft and edit quotes, record payments and detect anomalies with Claude, with a human approval step.
+description: Scan receipts and supplier invoices, draft and edit quotes, record payments and detect anomalies with your AI assistant, with a human approval step.
 ---
 
 # Billing with AI
@@ -10,14 +10,14 @@ description: Scan receipts and supplier invoices, draft and edit quotes, record 
 Enterprise, `mcp` module
 {: .label .label-purple }
 
-Once Claude is connected, you hand it the paperwork and approve what it enters. Some examples follow.
+Once your AI app is connected (Claude, ChatGPT, Copilot…), you hand it the paperwork and approve what it enters. Some examples follow.
 
 1. TOC
 {:toc}
 
 ## Scan receipts and supplier invoices
 
-Drop photos, screenshots or PDFs into Claude and pick the **scan_expense** prompt (or just ask). For each document, Claude:
+Drop photos, screenshots or PDFs into the conversation and pick the **scan_expense** prompt (or just ask). For each document, the AI:
 
 1. reads the supplier, reference, date, due date, amount before tax and VAT rate;
 2. finds the supplier, or creates it;
@@ -28,7 +28,7 @@ The expenses show up in the admin under **AI · to review**. Open one, compare i
 
 ## Draft a quote from an email
 
-Paste a client's email or brief and ask for a quote, or use **scan_to_document** or **draft_quote**. Claude finds or proposes the client, then picks lines from your products and services. It prices them from your price list and similar past quotes, and creates the quote with its lines. The total is computed from the lines.
+Paste a client's email or brief and ask for a quote, or use **scan_to_document** or **draft_quote**. The AI finds or proposes the client, then picks lines from your products and services. It prices them from your price list and similar past quotes, and creates the quote with its lines. The total is computed from the lines.
 
 A quote with pending AI changes cannot be sent. Review it, adjust it if needed, approve it, then send it as usual: PDF, or an email with a signed link.
 
@@ -38,11 +38,11 @@ A quote with pending AI changes cannot be sent. Review it, adjust it if needed, 
 
 ## Record payments from a bank statement
 
-Give Claude a statement (screenshot, PDF or CSV) with **record_payments**. It matches each incoming transfer to an open invoice by amount, client and reference, then records the payments. An invoice is marked paid once its payments and credit notes cover its total.
+Give it a statement (screenshot, PDF or CSV) with **record_payments**. It matches each incoming transfer to an open invoice by amount, client and reference, then records the payments. An invoice is marked paid once its payments and credit notes cover its total.
 
 ## Anomalies
 
-The **find_anomalies** tool runs fixed checks on your data, so Claude explains what it finds but never invents a finding. Each finding has a severity and a link to the record in the admin.
+The **find_anomalies** tool runs fixed checks on your data, so the AI explains what it finds but never invents a finding. Each finding has a severity and a link to the record in the admin.
 
 | Check | Finds |
 |---|---|
@@ -61,7 +61,7 @@ The **find_anomalies** tool runs fixed checks on your data, so Claude explains w
 | `overdue_task` | tasks past their due date |
 | `stale_review` | AI changes awaiting review for over 7 days |
 
-An agent only gets the checks over resources it may read. The others are listed as skipped. Ask "anything odd this month?" and Claude runs the checks, opens each record to confirm, and proposes fixes. Each fix is a change you review.
+An agent only gets the checks over resources it may read. The others are listed as skipped. Ask "anything odd this month?" and the AI runs the checks, opens each record to confirm, and proposes fixes. Each fix is a change you review.
 
 ## Month review and VAT
 

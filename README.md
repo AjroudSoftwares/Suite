@@ -1,12 +1,12 @@
 # Ajroud Suite
 
-A company website and back office in one app, built to be run and fed by AI agents.
+The next-generation, AI-driven ERP and CRM for small companies: sales, billing, purchases, stock and a company website in one app, run with the AI you already use.
 
 - **Public site** in French, English and Arabic (right-to-left included): a simple site of its own (home, about, contact form, documentation link, login), SEO and caching done. A module can replace its design or any page.
 - **Back office** (`/admin`): requests, meetings, prospects, clients, deals, tasks and time; quotes, invoices and credit notes with lines (PDF, emailed with a signed link), payments; suppliers and expenses; products and stock; news feeds, files, logs, backups, migrations.
 - **Your data, always**: export everything in one zip (database, JSON and CSV per resource, uploads), CSV import on business lists.
 - **Data API** for agents and scripts: read content and business data with a token (writing: Enterprise) ([docs/08-content-api.md](docs/08-content-api.md)).
-- **Claude in the loop** (Enterprise): connect Claude with OAuth; it scans receipts, drafts quotes, records payments and finds anomalies, and every change it makes awaits an admin's approval.
+- **Your AI in the loop** (Enterprise): connect Claude, ChatGPT, Microsoft Copilot, VS Code, Codex or any MCP app with OAuth; it scans receipts, drafts quotes, records payments and finds anomalies, and every change it makes awaits an admin's approval.
 - **AI-ready**: [AGENTS.md](AGENTS.md), [llms.txt](llms.txt) and Claude Code skills in `.claude/skills/` (install, content, upgrade, health).
 
 PHP 8.5 · Symfony 8 · SQLite · no Node, no build step. Documentation: https://docs.ajroudsoftwares.tn
@@ -32,7 +32,7 @@ On Azure (one App Service, data on its persistent storage): [![Deploy to Azure](
 | Client space (clients log in, see quotes and invoices) | | ✅ |
 | Online quote acceptance | | ✅ |
 | Azure Blob uploads and off-site backups | | ✅ |
-| MCP server and Claude connector (OAuth, per-resource access set in the admin, review of AI changes) | | ✅ |
+| MCP server and AI connector (Claude, ChatGPT, Copilot, any MCP app; OAuth, per-resource access set in the admin, review of AI changes) | | ✅ |
 | AI prompts (scan expenses, draft quotes, record payments…) and anomaly checks | | ✅ |
 | 24/7 support, included development days | | ✅ |
 

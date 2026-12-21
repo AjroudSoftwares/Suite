@@ -2,7 +2,7 @@
 title: Import and export
 nav_order: 5
 has_children: true
-description: Export all your data in one zip, import CSV files into the back office, import from Dolibarr or Invoice Ninja, or let Claude import a spreadsheet.
+description: Export all your data in one zip, import CSV files into the back office, import from Dolibarr or Invoice Ninja, or let your AI assistant import a spreadsheet.
 ---
 
 # Import and export
@@ -122,16 +122,16 @@ Enterprise
 
 Every entry balances. The account codes and journal codes are yours to set on the same page (the defaults follow the French and Tunisian charts: 411, 706, 44571, 401, 44566, 512…). Download a period as Excel or CSV, or pick a journal in a **scheduled export**: a monthly schedule sends last month's journal on the 1st.
 
-## With Claude
+## With your AI assistant
 
 Enterprise
 {: .label .label-purple }
 
-Give Claude a CSV or Excel sheet and pick the **import_data** prompt. It uses the same import engine as the admin:
+Give your connected AI app a CSV or Excel sheet and pick the **import_data** prompt. It uses the same import engine as the admin:
 
 - maps the columns to the fields, with the rules your file needs (dates, decimals, choices), or picks a saved profile or preset;
 - checks every line without saving and shows you what would be created, skipped or rejected, and why;
 - after your OK, imports up to 2,000 lines, skipping the records you already have;
-- offers to save the mapping as a profile, so next month you (or Claude) import the same kind of file in one step.
+- offers to save the mapping as a profile, so next month you (or the AI) import the same kind of file in one step.
 
-Claude only creates records this way, and each one awaits your review: a bad mapping is one *Reject* away, and the whole import can also be undone from the import page.
+The AI only creates records this way, and each one awaits your review: a bad mapping is one *Reject* away, and the whole import can also be undone from the import page.
