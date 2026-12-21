@@ -23,6 +23,15 @@ With Claude Code, ask it to "upgrade the suite": the repository's `suite-upgrade
 
 ## Notes by version
 
+### 0.26.0: client overview, notes, contact people, calendar
+
+- **A client's page** (and a prospect's) opens with what it was invoiced and still owes (overdue apart), its open quotes, the weighted pipeline, the time not invoiced yet and the next tasks, and ends with its history: documents, payments, deals, meetings and tasks done, newest first. Each part only for a role that may open those records.
+- **Notes** on every record's page: a call, what the client asked, a reminder for the team. Who may change the record writes them; the author or an administrator deletes them. They are in the data API (`note`), so an AI can read and add them, and they go with their record.
+- **Contact people** at a client or prospect: name, role, e-mail, phone, one marked main. When the client has no e-mail of its own, documents and reminders go to its main contact. In the data API as `contact_person`.
+- **Calendar** (Sales menu): meetings, tasks due, unpaid invoices due and expected deal closes, one month at a time; *Only mine* keeps your tasks and deals.
+- For module authors: a record's notes come with `App\Service\Notes`; staff roles see contact people (`contact-person` in `access`).
+- **Run the migration with the upgrade** (two new tables). Containers do it at start; without Docker, run `php bin/console app:migrate` right after `composer install`. Until it has run, pages show no notes and clients' pages an error.
+
 ### 0.25.0: dollars and four more languages
 
 - **Main currency** in Paramètres → Billing (dollar, euro, dinar, any other): new quotes, invoices, expenses, deals and purchase orders start with it, and the price list is in it. Until you choose one, it is the currency most of your quotes and invoices use. Currencies are now picked from a menu instead of typed. Amounts are never converted: when a purchase order is in another currency, type its prices.

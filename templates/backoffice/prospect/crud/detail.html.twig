@@ -1,0 +1,9 @@
+{#- A prospect's page: what it owes and has open, next tasks, then its fields and history (notes and files follow). -#}
+{% extends 'backoffice/crud/detail.html.twig' %}
+
+{% block detail_body %}
+    {% set overview = backoffice_client_overview(entity) %}
+    {{ include('backoffice/_client_overview.html.twig', {overview: overview, part: 'top'}, with_context = false) }}
+    {{ parent() }}
+    {{ include('backoffice/_client_overview.html.twig', {overview: overview, part: 'history'}, with_context = false) }}
+{% endblock %}

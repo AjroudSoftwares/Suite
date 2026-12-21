@@ -1,7 +1,8 @@
-{#- Every record's page: the bundle's, then the files kept with the record. -#}
+{#- Every record's page: the bundle's, then its notes and the files kept with it. -#}
 {% extends '@AjroudAdmin/crud/detail.html.twig' %}
 
 {% block content %}
     {{ parent() }}
+    {{ include('backoffice/_notes.html.twig', {record: entity}, with_context = false) }}
     {{ include('backoffice/_attachments.html.twig', {record: entity}, with_context = false) }}
 {% endblock %}

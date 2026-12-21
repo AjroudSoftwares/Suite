@@ -10,6 +10,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [Sem
 
 ### Fixed
 - Imports that create missing related records work without a session (a worker, an import resumed by a scheduled job).
+- The table of a `children` field on a detail page no longer breaks words letter by letter.
 
 ## 0.3.0 - 2026-12-19
 

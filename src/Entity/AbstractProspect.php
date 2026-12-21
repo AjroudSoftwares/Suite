@@ -48,6 +48,10 @@ abstract class AbstractProspect
      */
     #[ORM\OneToMany(mappedBy: 'prospect', targetEntity: AbstractQuote::class)]
     private Collection $quotes;
+    /** @var Collection<int, ContactPerson> */
+    #[ORM\OneToMany(mappedBy: 'prospect', targetEntity: ContactPerson::class, cascade: ['persist'], orphanRemoval: true)]
+    #[ORM\OrderBy(['main' => 'DESC', 'name' => 'ASC'])]
+    private Collection $people;
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $address = null;
     /** Tax registration number (matricule fiscal), printed on its quotes and invoices. */
@@ -61,6 +65,45 @@ abstract class AbstractProspect
         $this->meetings = new ArrayCollection();
         $this->services = new ArrayCollection();
         $this->quotes = new ArrayCollection();
+        $this->people = new ArrayCollection();
+    }
+
+    /** Where documents and reminders go: its own e-mail, else its main contact person's, else the first person's who has one. */
+    public function getRecipient(): ?string
+    {
+        if ((string) $this->email !== '') {
+            return $this->email;
+        }
+        foreach ($this->people as $person) {
+            if ((string) $person->getEmail() !== '') {
+                return $person->getEmail();
+            }
+        }
+
+        return null;
+    }
+
+    /** @return Collection<int, ContactPerson> */
+    public function getPeople(): Collection
+    {
+        return $this->people;
+    }
+
+    public function addPerson(ContactPerson $person): static
+    {
+        if (!$this->people->contains($person)) {
+            $this->people->add($person);
+            $person->setProspect($this);
+        }
+
+        return $this;
+    }
+
+    public function removePerson(ContactPerson $person): static
+    {
+        $this->people->removeElement($person);
+
+        return $this;
     }
 
     public function __toString(): string

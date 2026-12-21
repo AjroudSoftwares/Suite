@@ -256,6 +256,7 @@ admin:
     translations: "Traducciones"
     vat: "Resumen de IVA"
     pipeline: "Embudo de ventas"
+    calendar: "Calendario"
     my_space: "Mi espacio"
   notifications:
     title: "Notificaciones"
@@ -441,6 +442,44 @@ admin:
     save: "Guardar"
     saved: "Configuración guardada."
     invalid: "Introduzca un importe positivo y elija una moneda."
+  overview:
+    title: 'Resumen'
+    invoiced: 'Facturado'
+    due: 'Pendiente de cobro'
+    overdue: 'Vencido'
+    quoted: 'Presupuestos abiertos'
+    pipeline: 'Embudo (ponderado)'
+    hours: '%hours% h de tiempo facturable aún sin facturar'
+    tasks: 'Próximas tareas'
+    more_tasks: 'Y %count% más.'
+    history: 'Historial'
+    more: 'Solo se muestran los últimos %count% eventos.'
+    event:
+      client: 'Añadido como cliente'
+      prospect: 'Añadido como prospecto'
+      invoice_sent: 'Factura enviada'
+      invoice_draft: 'Factura en borrador'
+      credit_note_sent: 'Nota de crédito enviada'
+      credit_note_draft: 'Nota de crédito en borrador'
+      quote_sent: 'Presupuesto enviado'
+      quote_draft: 'Presupuesto en borrador'
+      quote_accepted: 'Presupuesto aceptado'
+      payment: 'Pago recibido'
+      deal: 'Oportunidad abierta'
+      deal_won: 'Oportunidad ganada'
+      deal_lost: 'Oportunidad perdida'
+      meeting: 'Reunión'
+      task_done: 'Tarea hecha'
+  notes:
+    title: "Notas"
+    new: "Nueva nota"
+    placeholder: "Una llamada, lo que pidió el cliente, un recordatorio para el equipo…"
+    add: "Añadir la nota"
+    none: "Aún no hay notas."
+    delete: "Eliminar la nota"
+    delete_confirm: "¿Eliminar esta nota?"
+    added: "Nota añadida."
+    deleted: "Nota eliminada."
   attachments:
     title: "Adjuntos"
     help: "Contratos, albaranes, PDF… Los ve quien pueda abrir este registro y se eliminan con él. %size% MB como máximo por archivo."
@@ -489,6 +528,8 @@ admin:
     attachment_one: "adjunto"
     purchase_order_line: "Líneas de pedido"
     purchase_order_line_one: "línea"
+    contact_person: "Personas de contacto"
+    contact_person_one: "persona de contacto"
     stock_movement: "Movimientos de stock"
     stock_movement_one: "movimiento de stock"
     payment: "Pagos"
@@ -573,6 +614,7 @@ admin:
     taxId: "Número de identificación fiscal"
     language: "Idioma"
     language_help: "El de sus documentos, recordatorios e invitaciones. Vacío: se elige al enviar."
+    people: "Personas de contacto"
     quotes: "Presupuestos y facturas"
     meetings: "Reuniones"
   client:
@@ -583,6 +625,7 @@ admin:
     taxId: "Número de identificación fiscal"
     language: "Idioma"
     language_help: "El de sus documentos, recordatorios e invitaciones. Vacío: se elige al enviar."
+    people: "Personas de contacto"
     quotes: "Presupuestos y facturas"
   supplier:
     name: "Nombre"
@@ -645,6 +688,14 @@ admin:
     received_part: "%reference% recibido en parte: %count% movimiento(s) de stock creado(s). El resto sigue pendiente."
     nothing_arrived: "Indique al menos una cantidad recibida."
     closed: "%reference% cerrado: ya no se espera el resto."
+  contact_person:
+    prospect: "Cliente o prospecto"
+    name: "Nombre"
+    role: "Cargo"
+    email: "Correo electrónico"
+    phone: "Teléfono"
+    main: "Contacto principal"
+    main_help: "Los documentos y recordatorios se le envían cuando el cliente no tiene correo propio."
   purchase_order_line:
     received: "Ya recibido"
     purchaseOrder: "Pedido"
@@ -734,6 +785,21 @@ admin:
     rate: "Tarifa por hora sin impuestos"
     amount: "Importe"
     invoice: "Factura"
+  calendar:
+    title: "Calendario"
+    previous: "Mes anterior"
+    next: "Mes siguiente"
+    today: "Hoy"
+    mine: "Solo los míos"
+    proposed: "propuesta"
+    help: "Reuniones, tareas que vencen, facturas impagadas que vencen y cierres previstos de oportunidades. En rojo, lo atrasado. «Solo los míos»: las tareas asignadas a usted y sus oportunidades."
+    kind:
+      meeting: "Reunión"
+      meeting_proposed: "Fecha de reunión propuesta"
+      task: "Tarea que vence"
+      task_done: "Tarea hecha"
+      invoice_due: "Factura que vence"
+      deal_close: "Cierre previsto de oportunidad"
   pipeline:
     title: "Embudo de ventas"
     list: "Lista"

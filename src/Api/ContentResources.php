@@ -9,12 +9,14 @@ use App\Entity\AbstractQuote;
 use App\Entity\Attachment;
 use App\Entity\Client;
 use App\Entity\Contact;
+use App\Entity\ContactPerson;
 use App\Entity\CreditNote;
 use App\Entity\Deal;
 use App\Entity\DocumentLine;
 use App\Entity\Expense;
 use App\Entity\Invoice;
 use App\Entity\Meeting;
+use App\Entity\Note;
 use App\Entity\Notification;
 use App\Entity\Payment;
 use App\Entity\Product;
@@ -77,6 +79,7 @@ final class ContentResources
         'meeting' => [Meeting::class, 'Meeting requests from a service page (admin: Meetings). Personal data', ['email'], false],
         'prospect' => [Prospect::class, 'Prospects (admin: Prospects). Personal data', ['username'], false],
         'client' => [Client::class, 'Clients (admin: Clients). Personal data', ['username'], false],
+        'contact_person' => [ContactPerson::class, 'People to talk to at a client or prospect (shown on its page): prospect (the client or prospect id), name, role, email, phone, main (who documents go to when the client has no email of its own). Personal data', ['prospect', 'name'], false],
         'quote' => [Quote::class, 'Quotes (admin: Quotes). Ids are ULIDs', [], false],
         'invoice' => [Invoice::class, 'Invoices (admin: Invoices). Ids are ULIDs. Leave stampDuty out: it is filled from the billing settings (0 = none). Seller details are printed from translations, not stored here', [], false],
         'document_line' => [DocumentLine::class, 'Lines of quotes and invoices: document (the quote or invoice id), description, quantity, unit, unitPrice before tax, position. Once a document has lines, its amount is their sum (set automatically)', ['document', 'description'], false],
@@ -92,6 +95,7 @@ final class ContentResources
         'task' => [Task::class, 'Tasks and follow-ups (admin: Tasks): call, email, meeting, to-do for a prospect or deal, dueAt, done', ['title'], false],
         'time_entry' => [TimeEntry::class, 'Time spent (admin: Time entries): date, hours, description, prospect, billable, hourly rate, invoice once billed', ['date', 'hours', 'description'], false],
         'attachment' => [Attachment::class, 'Files kept with a record (contracts, delivery notes, PDFs): recordType is a resource name of this API and recordId its id. Read-only: files are added and opened from the record\'s page in the admin', [], true],
+        'note' => [Note::class, 'Dated notes on a record (call summaries, what the client asked, reminders for the team), shown on its page in the admin: recordType is a resource name of this API (client, prospect, deal, invoice…), recordId its id, text plain text', ['recordType', 'recordId', 'text'], false],
         'signature' => [Signed::class, 'Signed invoice links (admin: invoice signature). Ids are ULIDs', [], true],
         'notification' => [Notification::class, 'Admin notifications (bell icon in the admin)', ['title'], false],
         'user' => [User::class, 'Admin accounts. Read-only; password and roles are never exposed', [], true],

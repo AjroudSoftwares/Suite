@@ -256,6 +256,7 @@ admin:
     translations: "Übersetzungen"
     vat: "MwSt.-Übersicht"
     pipeline: "Pipeline"
+    calendar: "Kalender"
     my_space: "Mein Bereich"
   notifications:
     title: "Benachrichtigungen"
@@ -441,6 +442,44 @@ admin:
     save: "Speichern"
     saved: "Einstellungen gespeichert."
     invalid: "Geben Sie einen positiven Betrag ein und wählen Sie eine Währung."
+  overview:
+    title: 'Übersicht'
+    invoiced: 'Fakturiert'
+    due: 'Noch offen'
+    overdue: 'Überfällig'
+    quoted: 'Offene Angebote'
+    pipeline: 'Pipeline (gewichtet)'
+    hours: '%hours% Std. abrechenbare Zeit noch nicht fakturiert'
+    tasks: 'Nächste Aufgaben'
+    more_tasks: 'Und %count% weitere.'
+    history: 'Verlauf'
+    more: 'Nur die letzten %count% Ereignisse werden angezeigt.'
+    event:
+      client: 'Als Kunde angelegt'
+      prospect: 'Als Interessent angelegt'
+      invoice_sent: 'Rechnung gesendet'
+      invoice_draft: 'Rechnungsentwurf'
+      credit_note_sent: 'Gutschrift gesendet'
+      credit_note_draft: 'Gutschriftentwurf'
+      quote_sent: 'Angebot gesendet'
+      quote_draft: 'Angebotsentwurf'
+      quote_accepted: 'Angebot angenommen'
+      payment: 'Zahlung erhalten'
+      deal: 'Verkaufschance eröffnet'
+      deal_won: 'Verkaufschance gewonnen'
+      deal_lost: 'Verkaufschance verloren'
+      meeting: 'Termin'
+      task_done: 'Aufgabe erledigt'
+  notes:
+    title: "Notizen"
+    new: "Neue Notiz"
+    placeholder: "Ein Anruf, was der Kunde wollte, eine Erinnerung fürs Team…"
+    add: "Notiz hinzufügen"
+    none: "Noch keine Notizen."
+    delete: "Notiz löschen"
+    delete_confirm: "Diese Notiz löschen?"
+    added: "Notiz hinzugefügt."
+    deleted: "Notiz gelöscht."
   attachments:
     title: "Anhänge"
     help: "Verträge, Lieferscheine, PDFs… Wer diesen Datensatz öffnen kann, sieht sie; sie werden mit ihm gelöscht. Höchstens %size% MB pro Datei."
@@ -489,6 +528,8 @@ admin:
     attachment_one: "Anhang"
     purchase_order_line: "Bestellzeilen"
     purchase_order_line_one: "Zeile"
+    contact_person: "Ansprechpartner"
+    contact_person_one: "Ansprechpartner"
     stock_movement: "Lagerbewegungen"
     stock_movement_one: "Lagerbewegung"
     payment: "Zahlungen"
@@ -573,6 +614,7 @@ admin:
     taxId: "Steuernummer"
     language: "Sprache"
     language_help: "Die seiner Dokumente, Erinnerungen und Einladungen. Leer: wird beim Senden gewählt."
+    people: "Ansprechpartner"
     quotes: "Angebote und Rechnungen"
     meetings: "Termine"
   client:
@@ -583,6 +625,7 @@ admin:
     taxId: "Steuernummer"
     language: "Sprache"
     language_help: "Die seiner Dokumente, Erinnerungen und Einladungen. Leer: wird beim Senden gewählt."
+    people: "Ansprechpartner"
     quotes: "Angebote und Rechnungen"
   supplier:
     name: "Name"
@@ -645,6 +688,14 @@ admin:
     received_part: "%reference% ist teilweise eingegangen: %count% Lagerbewegung(en) erstellt. Der Rest wird noch erwartet."
     nothing_arrived: "Geben Sie mindestens eine eingegangene Menge ein."
     closed: "%reference% ist geschlossen: Der Rest wird nicht mehr erwartet."
+  contact_person:
+    prospect: "Kunde oder Interessent"
+    name: "Name"
+    role: "Funktion"
+    email: "E-Mail"
+    phone: "Telefon"
+    main: "Hauptansprechpartner"
+    main_help: "Dokumente und Mahnungen gehen an diese Person, wenn der Kunde keine eigene E-Mail-Adresse hat."
   purchase_order_line:
     received: "Bereits erhalten"
     purchaseOrder: "Bestellung"
@@ -734,6 +785,21 @@ admin:
     rate: "Stundensatz netto"
     amount: "Betrag"
     invoice: "Rechnung"
+  calendar:
+    title: "Kalender"
+    previous: "Vorheriger Monat"
+    next: "Nächster Monat"
+    today: "Heute"
+    mine: "Nur meine"
+    proposed: "vorgeschlagen"
+    help: "Termine, fällige Aufgaben, fällige offene Rechnungen und erwartete Abschlüsse von Verkaufschancen. Überfälliges in Rot. „Nur meine“: die Ihnen zugewiesenen Aufgaben und Ihre Verkaufschancen."
+    kind:
+      meeting: "Termin"
+      meeting_proposed: "Vorgeschlagener Termin"
+      task: "Fällige Aufgabe"
+      task_done: "Erledigte Aufgabe"
+      invoice_due: "Fällige Rechnung"
+      deal_close: "Erwarteter Abschluss"
   pipeline:
     title: "Vertriebspipeline"
     list: "Liste"

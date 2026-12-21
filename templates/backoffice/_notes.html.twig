@@ -1,0 +1,38 @@
+{#- The notes kept on a record (NoteController): write, read, delete. Receives `record`. -#}
+{% trans_default_domain 'messages' %}
+{% set notes = backoffice_notes(record) %}
+{% if notes is not null %}
+    <section class="card admin-card mt-3" id="notes" aria-labelledby="notes-title">
+        <div class="card-body">
+            <h2 class="h6" id="notes-title">{{ admin_icon('bi:journal-text') }} {{ 'admin.notes.title'|trans }}{% if notes.notes %} ({{ notes.notes|length }}){% endif %}</h2>
+            {% if notes.changeable %}
+                <form class="mb-3" action="{{ path('admin_note_add', {type: notes.type, record: notes.id}) }}" method="post">
+                    <input type="hidden" name="_token" value="{{ csrf_token('admin_notes') }}">
+                    <input type="hidden" name="back" value="{{ app.request.requestUri }}#notes">
+                    <label class="visually-hidden" for="note-text">{{ 'admin.notes.new'|trans }}</label>
+                    <textarea class="form-control mb-2" id="note-text" name="text" rows="2" maxlength="10000" required dir="auto" placeholder="{{ 'admin.notes.placeholder'|trans }}"></textarea>
+                    <button type="submit" class="btn btn-outline-secondary">{{ admin_icon('bi:plus-lg') }}<span>{{ 'admin.notes.add'|trans }}</span></button>
+                </form>
+            {% endif %}
+            {% if notes.notes is empty %}
+                <p class="text-body-secondary mb-0">{{ 'admin.notes.none'|trans }}</p>
+            {% else %}
+                <ul class="list-group list-group-flush">
+                    {% for note in notes.notes %}
+                        <li class="list-group-item bg-transparent px-0 d-flex gap-2">
+                            <div class="flex-grow-1 text-break">
+                                <div dir="auto">{{ note.text|nl2br }}</div>
+                                <div class="small text-body-secondary">{{ admin_format_date(note.createdAt, true) }}{% if note.createdBy %} · {{ note.createdBy.userIdentifier }}{% endif %}</div>
+                            </div>
+                            {% if backoffice_note_deletable(note) %}<form action="{{ path('admin_note_delete', {id: note.id}) }}" method="post" onsubmit="return confirm('{{ 'admin.notes.delete_confirm'|trans|e('js') }}')">
+                                <input type="hidden" name="_token" value="{{ csrf_token('admin_notes') }}">
+                                <input type="hidden" name="back" value="{{ app.request.requestUri }}#notes">
+                                <button type="submit" class="btn admin-icon-btn" aria-label="{{ 'admin.notes.delete'|trans }}" title="{{ 'admin.notes.delete'|trans }}">{{ admin_icon('bi:trash') }}</button>
+                            </form>{% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        </div>
+    </section>
+{% endif %}

@@ -62,7 +62,7 @@ final readonly class DocumentSender
         if ($this->refusal($document) !== null) {
             return false;
         }
-        $email = $document->getProspect()?->getEmail();
+        $email = $document->getProspect()?->getRecipient();
         if ($email === null || $email === '') {
             return false;
         }

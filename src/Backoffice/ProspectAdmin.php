@@ -33,6 +33,7 @@ final class ProspectAdmin extends Admin
         $fields->textarea('address');
         $fields->text('taxId')->hideOnIndex();
         $fields->choice('language', $this->languages->choices())->hideOnIndex()->help('admin.client.language_help');
+        $fields->children('people');
         $fields->children('quotes');
         $fields->children('meetings');
     }

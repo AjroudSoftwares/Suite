@@ -7,7 +7,7 @@
 {% block confirm_message %}
     {% if action.name == 'send' and records|length == 1 %}
         {% set document = records|first %}
-        {% set email = document.prospect ? document.prospect.email : null %}
+        {% set email = document.prospect ? document.prospect.recipient : null %}
         {% if email %}
             <p>{{ 'admin.send.to'|trans({'%reference%': document.reference, '%name%': document.prospect.username, '%email%': email}) }}</p>
             <p>{{ 'admin.send.total'|trans({'%total%': document.total|format_currency(document.devise ?? 'EUR')}) }}</p>

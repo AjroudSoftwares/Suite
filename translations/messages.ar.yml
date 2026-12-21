@@ -256,6 +256,7 @@ admin:
     translations: "الترجمات"
     vat: "ملخص الأداء على القيمة المضافة"
     pipeline: "مسار المبيعات"
+    calendar: "التقويم"
     my_space: "مساحتي"
   notifications:
     title: "الإشعارات"
@@ -441,6 +442,44 @@ admin:
     save: "حفظ"
     saved: "تم حفظ الإعدادات."
     invalid: "أدخل مبلغًا موجبًا واختر عملة."
+  overview:
+    title: 'نظرة عامة'
+    invoiced: 'المفوتر'
+    due: 'المتبقي'
+    overdue: 'متأخر'
+    quoted: 'عروض أسعار مفتوحة'
+    pipeline: 'المسار (مرجّح)'
+    hours: '%hours% ساعة من الوقت القابل للفوترة لم تُفوتر بعد'
+    tasks: 'المهام القادمة'
+    more_tasks: 'و%count% أخرى.'
+    history: 'السجل'
+    more: 'تُعرض آخر %count% أحداث فقط.'
+    event:
+      client: 'أضيف كعميل'
+      prospect: 'أضيف كعميل محتمل'
+      invoice_sent: 'أُرسلت الفاتورة'
+      invoice_draft: 'مسودة فاتورة'
+      credit_note_sent: 'أُرسل الإشعار الدائن'
+      credit_note_draft: 'مسودة إشعار دائن'
+      quote_sent: 'أُرسل عرض السعر'
+      quote_draft: 'مسودة عرض سعر'
+      quote_accepted: 'قُبل عرض السعر'
+      payment: 'تم استلام دفعة'
+      deal: 'فُتحت صفقة'
+      deal_won: 'رُبحت الصفقة'
+      deal_lost: 'خُسرت الصفقة'
+      meeting: 'اجتماع'
+      task_done: 'أُنجزت المهمة'
+  notes:
+    title: "الملاحظات"
+    new: "ملاحظة جديدة"
+    placeholder: "مكالمة، ما طلبه العميل، تذكير للفريق…"
+    add: "إضافة الملاحظة"
+    none: "لا توجد ملاحظات بعد."
+    delete: "حذف الملاحظة"
+    delete_confirm: "حذف هذه الملاحظة؟"
+    added: "أضيفت الملاحظة."
+    deleted: "حُذفت الملاحظة."
   attachments:
     title: "المرفقات"
     help: "عقود، وصولات تسليم، ملفات PDF… يراها كل من يمكنه فتح هذا السجل، وتُحذف معه. الحد الأقصى %size% ميغابايت لكل ملف."
@@ -489,6 +528,8 @@ admin:
     attachment_one: "مرفق"
     purchase_order_line: "أسطر الطلب"
     purchase_order_line_one: "سطر"
+    contact_person: "جهات الاتصال"
+    contact_person_one: "جهة اتصال"
     stock_movement: "حركات المخزون"
     stock_movement_one: "حركة مخزون"
     payment: "الدفعات"
@@ -573,6 +614,7 @@ admin:
     taxId: "المعرّف الجبائي"
     language: "اللغة"
     language_help: "اللغة التي تُرسل بها مستنداته وتذكيراته ودعواته. فارغ: تُختار عند الإرسال."
+    people: "جهات الاتصال"
     quotes: "عروض الأسعار والفواتير"
     meetings: "المواعيد"
   client:
@@ -583,6 +625,7 @@ admin:
     taxId: "المعرّف الجبائي"
     language: "اللغة"
     language_help: "اللغة التي تُرسل بها مستنداته وتذكيراته ودعواته. فارغ: تُختار عند الإرسال."
+    people: "جهات الاتصال"
     quotes: "عروض الأسعار والفواتير"
   supplier:
     name: "الاسم"
@@ -645,6 +688,14 @@ admin:
     received_part: "تم استلام %reference% جزئيًا: أُنشئت %count% من حركات المخزون. الباقي ما زال منتظرًا."
     nothing_arrived: "أدخل كمية واصلة واحدة على الأقل."
     closed: "أُغلق %reference%: لم يعد الباقي منتظرًا."
+  contact_person:
+    prospect: "العميل أو العميل المحتمل"
+    name: "الاسم"
+    role: "الوظيفة"
+    email: "البريد الإلكتروني"
+    phone: "الهاتف"
+    main: "جهة الاتصال الرئيسية"
+    main_help: "تُرسل إليه المستندات والتذكيرات عندما لا يكون للعميل بريد إلكتروني."
   purchase_order_line:
     received: "المستلم سابقًا"
     purchaseOrder: "الطلب"
@@ -734,6 +785,21 @@ admin:
     rate: "سعر الساعة دون ضريبة"
     amount: "المبلغ"
     invoice: "الفاتورة"
+  calendar:
+    title: "التقويم"
+    previous: "الشهر السابق"
+    next: "الشهر التالي"
+    today: "اليوم"
+    mine: "الخاصة بي فقط"
+    proposed: "مقترح"
+    help: "الاجتماعات، المهام المستحقة، الفواتير غير المدفوعة المستحقة وتواريخ الإغلاق المتوقعة للصفقات. المتأخر بالأحمر. «الخاصة بي فقط»: المهام المسندة إليك والصفقات التي تملكها."
+    kind:
+      meeting: "اجتماع"
+      meeting_proposed: "موعد اجتماع مقترح"
+      task: "مهمة مستحقة"
+      task_done: "مهمة منجزة"
+      invoice_due: "فاتورة مستحقة"
+      deal_close: "إغلاق متوقع لصفقة"
   pipeline:
     title: "مسار المبيعات"
     list: "القائمة"

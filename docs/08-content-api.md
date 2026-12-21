@@ -164,6 +164,7 @@ Prospects (admin: Prospects). Personal data. Required to create: `username`.
 | `meetings` | (on the other table) | refs | id(s) of `meeting`, read-only |
 | `services` | `table prospect_service` | refs | id(s) of `service` |
 | `quotes` | (on the other table) | refs | id(s) of `quote` or `invoice` or `credit_note`, read-only |
+| `people` | (on the other table) | refs | id(s) of `contact_person`, read-only |
 | `createdBy` | `created_by_id` | ref | id(s) of `user`, read-only |
 | `modifiedBy` | `modified_by_id` | ref | id(s) of `user`, read-only |
 
@@ -184,6 +185,23 @@ Clients (admin: Clients). Personal data. Required to create: `username`.
 | `meetings` | (on the other table) | refs | id(s) of `meeting`, read-only |
 | `services` | `table prospect_service` | refs | id(s) of `service` |
 | `quotes` | (on the other table) | refs | id(s) of `quote` or `invoice` or `credit_note`, read-only |
+| `people` | (on the other table) | refs | id(s) of `contact_person`, read-only |
+| `createdBy` | `created_by_id` | ref | id(s) of `user`, read-only |
+| `modifiedBy` | `modified_by_id` | ref | id(s) of `user`, read-only |
+
+### `contact_person`: table `contact_person`
+People to talk to at a client or prospect (shown on its page): prospect (the client or prospect id), name, role, email, phone, main (who documents go to when the client has no email of its own). Personal data. Required to create: `prospect`, `name`.
+
+| Field | Column | Type | Notes |
+|---|---|---|---|
+| `name` | `name` | string (120) |  |
+| `role` | `role` | string (120) |  |
+| `email` | `email` | string (180) |  |
+| `phone` | `phone` | string (40) |  |
+| `main` | `main` | bool |  |
+| `createdAt` | `created_at` | datetime | read-only |
+| `updatedAt` | `updated_at` | datetime | read-only |
+| `prospect` | `prospect_id` | ref | id(s) of `prospect` or `client` |
 | `createdBy` | `created_by_id` | ref | id(s) of `user`, read-only |
 | `modifiedBy` | `modified_by_id` | ref | id(s) of `user`, read-only |
 
@@ -468,6 +486,19 @@ Files kept with a record (contracts, delivery notes, PDFs): recordType is a reso
 | `createdBy` | `created_by_id` | ref | id(s) of `user`, read-only |
 | `modifiedBy` | `modified_by_id` | ref | id(s) of `user`, read-only |
 
+### `note`: table `note`
+Dated notes on a record (call summaries, what the client asked, reminders for the team), shown on its page in the admin: recordType is a resource name of this API (client, prospect, deal, invoice…), recordId its id, text plain text. Required to create: `recordType`, `recordId`, `text`.
+
+| Field | Column | Type | Notes |
+|---|---|---|---|
+| `recordType` | `record_type` | string (50) |  |
+| `recordId` | `record_id` | string (36) |  |
+| `text` | `text` | text |  |
+| `createdAt` | `created_at` | datetime | read-only |
+| `updatedAt` | `updated_at` | datetime | read-only |
+| `createdBy` | `created_by_id` | ref | id(s) of `user`, read-only |
+| `modifiedBy` | `modified_by_id` | ref | id(s) of `user`, read-only |
+
 ### `signature`: table `signed` (read-only)
 Signed invoice links (admin: invoice signature). Ids are ULIDs.
 
@@ -530,8 +561,6 @@ Admin accounts. Read-only; password and roles are never exposed.
 | `isActive` | `is_active` | bool | read-only |
 | `createdAt` | `created_at` | datetime | read-only |
 | `updatedAt` | `updated_at` | datetime | read-only |
-| `feedCategories` | (on the other table) | refs | id(s) of `feed_category`, read-only |
-| `feedProviders` | (on the other table) | refs | id(s) of `feed_provider`, read-only |
 | `createdBy` | `created_by_id` | ref | id(s) of `user`, read-only |
 | `modifiedBy` | `modified_by_id` | ref | id(s) of `user`, read-only |
 

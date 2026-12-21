@@ -257,6 +257,7 @@ admin:
     translations: "Traductions"
     vat: "Synthèse TVA"
     pipeline: "Pipeline"
+    calendar: "Calendrier"
     my_space: "Mon espace"
   notifications:
     title: "Notifications"
@@ -442,6 +443,44 @@ admin:
     save: "Enregistrer"
     saved: "Réglages enregistrés."
     invalid: "Saisissez un montant positif et choisissez une devise."
+  overview:
+    title: 'Vue d''ensemble'
+    invoiced: 'Facturé'
+    due: 'Reste dû'
+    overdue: 'En retard'
+    quoted: 'Devis en cours'
+    pipeline: 'Pipeline (pondéré)'
+    hours: '%hours% h de temps facturable pas encore facturées'
+    tasks: 'Prochaines tâches'
+    more_tasks: 'Et %count% de plus.'
+    history: 'Historique'
+    more: 'Seuls les %count% derniers événements sont affichés.'
+    event:
+      client: 'Ajouté comme client'
+      prospect: 'Ajouté comme prospect'
+      invoice_sent: 'Facture envoyée'
+      invoice_draft: 'Facture en brouillon'
+      credit_note_sent: 'Avoir envoyé'
+      credit_note_draft: 'Avoir en brouillon'
+      quote_sent: 'Devis envoyé'
+      quote_draft: 'Devis en brouillon'
+      quote_accepted: 'Devis accepté'
+      payment: 'Paiement reçu'
+      deal: 'Opportunité ouverte'
+      deal_won: 'Opportunité gagnée'
+      deal_lost: 'Opportunité perdue'
+      meeting: 'Rendez-vous'
+      task_done: 'Tâche terminée'
+  notes:
+    title: "Notes"
+    new: "Nouvelle note"
+    placeholder: "Un appel, ce que le client a demandé, un rappel pour l'équipe…"
+    add: "Ajouter la note"
+    none: "Aucune note pour l'instant."
+    delete: "Supprimer la note"
+    delete_confirm: "Supprimer cette note ?"
+    added: "Note ajoutée."
+    deleted: "Note supprimée."
   attachments:
     title: "Pièces jointes"
     help: "Contrats, bons de livraison, PDF… Visibles par qui peut ouvrir cette fiche, supprimées avec elle. %size% Mo maximum par fichier."
@@ -490,6 +529,8 @@ admin:
     attachment_one: "pièce jointe"
     purchase_order_line: "Lignes de commande"
     purchase_order_line_one: "ligne"
+    contact_person: "Interlocuteurs"
+    contact_person_one: "interlocuteur"
     stock_movement: "Mouvements de stock"
     stock_movement_one: "mouvement de stock"
     payment: "Paiements"
@@ -574,6 +615,7 @@ admin:
     taxId: "Matricule fiscal"
     language: "Langue"
     language_help: "Celle de ses documents, relances et invitations. Vide : choisie à l'envoi."
+    people: "Interlocuteurs"
     quotes: "Devis et factures"
     meetings: "Rendez-vous"
   client:
@@ -584,6 +626,7 @@ admin:
     taxId: "Matricule fiscal"
     language: "Langue"
     language_help: "Celle de ses documents, relances et invitations. Vide : choisie à l'envoi."
+    people: "Interlocuteurs"
     quotes: "Devis et factures"
   supplier:
     name: "Nom"
@@ -646,6 +689,14 @@ admin:
     received_part: "%reference% est reçu en partie : %count% mouvement(s) de stock créé(s). Le reste est toujours attendu."
     nothing_arrived: "Indiquez au moins une quantité arrivée."
     closed: "%reference% est clos : le reste n'est plus attendu."
+  contact_person:
+    prospect: "Client ou prospect"
+    name: "Nom"
+    role: "Fonction"
+    email: "E-mail"
+    phone: "Téléphone"
+    main: "Interlocuteur principal"
+    main_help: "Les documents et relances lui sont envoyés quand le client n'a pas d'e-mail."
   purchase_order_line:
     received: "Déjà reçu"
     purchaseOrder: "Commande"
@@ -735,6 +786,21 @@ admin:
     rate: "Taux horaire HT"
     amount: "Montant"
     invoice: "Facture"
+  calendar:
+    title: "Calendrier"
+    previous: "Mois précédent"
+    next: "Mois suivant"
+    today: "Aujourd'hui"
+    mine: "Seulement les miens"
+    proposed: "proposé"
+    help: "Rendez-vous, tâches à échéance, factures impayées à échéance et clôtures prévues des opportunités. En rouge : ce qui est en retard. « Seulement les miens » : les tâches qui vous sont assignées et vos opportunités."
+    kind:
+      meeting: "Rendez-vous"
+      meeting_proposed: "Date de rendez-vous proposée"
+      task: "Tâche à échéance"
+      task_done: "Tâche terminée"
+      invoice_due: "Facture à échéance"
+      deal_close: "Clôture prévue de l'opportunité"
   pipeline:
     title: "Pipeline commercial"
     list: "Liste"

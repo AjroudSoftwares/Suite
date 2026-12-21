@@ -1,0 +1,51 @@
+{#- Calendar (CalendarController): one month, Monday first; each day lists its meetings, tasks, due invoices and deal closes. -#}
+{% extends admin_layout() %}
+
+{% block page_title %}{{ 'admin.calendar.title'|trans }}{% endblock %}
+
+{% block page_actions %}
+    {% set query = mine ? {mine: 1} : {} %}
+    <a class="btn btn-outline-secondary" href="{{ path('admin_calendar', query|merge({month: previous})) }}" aria-label="{{ 'admin.calendar.previous'|trans }}" title="{{ 'admin.calendar.previous'|trans }}">{{ admin_icon('bi:chevron-left', {class: 'admin-icon admin-flip-rtl'}) }}</a>
+    <a class="btn btn-outline-secondary" href="{{ path('admin_calendar', query) }}">{{ 'admin.calendar.today'|trans }}</a>
+    <a class="btn btn-outline-secondary" href="{{ path('admin_calendar', query|merge({month: next})) }}" aria-label="{{ 'admin.calendar.next'|trans }}" title="{{ 'admin.calendar.next'|trans }}">{{ admin_icon('bi:chevron-right', {class: 'admin-icon admin-flip-rtl'}) }}</a>
+    <a class="btn {{ mine ? 'btn-primary' : 'btn-outline-secondary' }}" href="{{ path('admin_calendar', {month: month|date('Y-m')}|merge(mine ? {} : {mine: 1})) }}" aria-pressed="{{ mine ? 'true' : 'false' }}">{{ admin_icon('bi:person') }}<span>{{ 'admin.calendar.mine'|trans }}</span></a>
+{% endblock %}
+
+{% block content %}
+    {% set today = 'now'|date('Y-m-d') %}
+    <h2 class="h5 mb-3">{{ month|format_date(pattern: 'LLLL y')|capitalize }}</h2>
+    <div class="table-responsive">
+        <table class="table table-bordered calendar-month mb-2" style="table-layout: fixed; min-inline-size: 44rem">
+            <thead>
+                <tr>
+                    {% for day in weeks|first %}<th scope="col" class="text-center small fw-semibold">{{ day|format_date(pattern: 'EEE') }}</th>{% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for week in weeks %}
+                    <tr>
+                        {% for day in week %}
+                            {% set key = day|date('Y-m-d') %}
+                            {% set outside = day|date('m') != month|date('m') %}
+                            <td class="align-top p-1{{ outside ? ' text-body-secondary bg-body-tertiary' : '' }}" style="block-size: 6.5rem">
+                                <div class="small {{ key == today ? 'badge text-bg-primary' : 'fw-semibold' }}">{% if key == today %}<span class="visually-hidden">{{ 'admin.calendar.today'|trans }}: </span>{% endif %}{{ day|date('j') }}</div>
+                                {% if not outside and days[key] is defined %}
+                                    <ul class="list-unstyled small mb-0">
+                                        {% for e in days[key] %}
+                                            <li class="text-truncate{{ e.late ? ' text-danger' : '' }}{{ e.kind == 'task_done' ? ' text-decoration-line-through text-body-secondary' : '' }}" title="{{ ('admin.calendar.kind.' ~ e.kind)|trans }}: {{ admin_record(e.record) }}">
+                                                {{ admin_icon({meeting: 'bi:calendar-event', meeting_proposed: 'bi:calendar-event', task: 'bi:check2-square', task_done: 'bi:check2-square', invoice_due: 'bi:receipt', deal_close: 'bi:funnel'}[e.kind], {class: 'admin-icon admin-icon-sm'}) }}
+                                                {% if e.date|date('H:i') != '00:00' %}{{ e.date|date('H:i') }}{% endif %}
+                                                <a class="{{ e.late ? 'link-danger' : '' }}" href="{{ admin_path(e.resource, 'detail', e.record) }}">{{ e.kind == 'meeting_proposed' ? '(' ~ 'admin.calendar.proposed'|trans ~ ') ' : '' }}{{ admin_record(e.record) }}</a>
+                                            </li>
+                                        {% endfor %}
+                                    </ul>
+                                {% endif %}
+                            </td>
+                        {% endfor %}
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <p class="form-text">{{ 'admin.calendar.help'|trans }}</p>
+{% endblock %}

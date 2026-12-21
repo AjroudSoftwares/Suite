@@ -10,11 +10,13 @@ use App\Entity\Attachment;
 use App\Entity\BillingSettings;
 use App\Entity\Client;
 use App\Entity\Contact;
+use App\Entity\ContactPerson;
 use App\Entity\CreditNote;
 use App\Entity\Deal;
 use App\Entity\DocumentLine;
 use App\Entity\Expense;
 use App\Entity\Invoice;
+use App\Entity\Note;
 use App\Entity\Payment;
 use App\Entity\Product;
 use App\Entity\Prospect;
@@ -41,7 +43,7 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 final readonly class DemoData
 {
     /** Business tables emptied by reset(), children first. */
-    private const array PURGE = [Attachment::class, Payment::class, StockMovement::class, TimeEntry::class, Task::class, Deal::class, DocumentLine::class, Signed::class, CreditNote::class, Invoice::class, Quote::class, PurchaseOrderLine::class, PurchaseOrder::class, Expense::class, Supplier::class, Product::class, Contact::class, AbstractProspect::class];
+    private const array PURGE = [Note::class, Attachment::class, Payment::class, StockMovement::class, TimeEntry::class, Task::class, Deal::class, DocumentLine::class, Signed::class, CreditNote::class, Invoice::class, Quote::class, PurchaseOrderLine::class, PurchaseOrder::class, Expense::class, Supplier::class, Product::class, Contact::class, ContactPerson::class, AbstractProspect::class];
 
     public const string LOGIN = 'demo';
 
@@ -76,9 +78,14 @@ final readonly class DemoData
         foreach ([['Clinique Les Jasmins', 'direction@jasmins.example', 'Sfax', '1023456/B/M/000'], ['Atlas Logistique', 'contact@atlas-logistique.example', 'Tunis, Lac 2', '1187654/K/M/000'], ['Hôtel Carthage Bay', 'gm@carthagebay.example', 'Gammarth', '0956321/T/M/000'], ['Medina Crafts', 'hello@medinacrafts.example', 'Nabeul', '1340987/P/M/000']] as [$name, $email, $city, $taxId]) {
             $this->em->persist($clients[] = (new Client())->setUsername($name)->setEmail($email)->setAddress($city)->setTaxId($taxId));
         }
+        // People to talk to at two clients.
+        $clients[0]->addPerson((new ContactPerson())->setName('Dr Leila Mansour')->setRole('Directrice')->setEmail('l.mansour@jasmins.example')->setMain(true));
+        $clients[0]->addPerson((new ContactPerson())->setName('Karim Trabelsi')->setRole('Responsable informatique')->setPhone('+216 74 000 000'));
+        $clients[2]->addPerson((new ContactPerson())->setName('Nadia Gharbi')->setRole('Comptable')->setEmail('compta@carthagebay.example')->setMain(true));
         // Tunisian invoices carry a stamp duty: each new one gets it from Paramètres → Billing.
         $this->em->persist(($this->em->getRepository(BillingSettings::class)->findOneBy([]) ?? new BillingSettings())->setStamp(1, 'TND'));
         $this->em->flush();
+        $this->em->persist((new Note())->setRecordType('client')->setRecordId((string) $clients[0]->getId())->setText("Appel avec Dr Mansour : elle veut étendre le portail patients à la clinique de Gabès au printemps.\nRelancer en mars avec un devis."));
         $prospects = [];
         foreach ([['École Horizon', 'info@horizon.example'], ['Startup Olive AI', 'founders@oliveai.example'], ['Pharmacie Centrale Sousse', 'pharma@centrale.example'], ['Cabinet Ben Salah Avocats', 'office@bensalah.example']] as [$name, $email]) {
             $this->em->persist($prospects[] = (new Prospect())->setUsername($name)->setEmail($email));

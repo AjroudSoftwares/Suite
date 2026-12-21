@@ -363,6 +363,8 @@ body.admin { background: var(--admin-body-bg); font-size: .9375rem; }
 .admin-detail-row:last-child { border-bottom: 0; }
 .admin-detail dt { color: var(--admin-muted); font-weight: 500; }
 .admin-detail dd { margin: 0; overflow-wrap: anywhere; }
+/* A table inside a value (children) wraps between words, not inside them. */
+.admin-detail dd table { overflow-wrap: normal; }
 .admin-children { overflow-x: auto; }
 
 .admin-form .card-body { padding: 1.5rem; }

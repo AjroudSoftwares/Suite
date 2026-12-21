@@ -35,7 +35,7 @@ final readonly class BillingActions
 
     public function send(AbstractQuote $document): ActionResult
     {
-        if ((string) $document->getProspect()?->getEmail() === '') {
+        if ((string) $document->getProspect()?->getRecipient() === '') {
             return ActionResult::error('admin.action.no_email');
         }
         $refusal = $this->sender->refusal($document);
@@ -44,7 +44,7 @@ final readonly class BillingActions
         }
 
         return $this->sender->send($document, $this->locale->chosen())
-            ? ActionResult::success('admin.action.sent', ['%reference%' => $document->getReference(), '%email%' => (string) $document->getProspect()?->getEmail()])
+            ? ActionResult::success('admin.action.sent', ['%reference%' => $document->getReference(), '%email%' => (string) $document->getProspect()?->getRecipient()])
             : ActionResult::error('admin.action.not_sent');
     }
 }

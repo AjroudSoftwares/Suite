@@ -1,0 +1,62 @@
+{#-
+    A client's or prospect's overview (App\Service\ClientOverview). Receives `overview` and `part`:
+    'top' (figures per currency, unbilled time, next tasks) or 'history' (what happened, newest first).
+-#}
+{% trans_default_domain 'messages' %}
+{% if part == 'top' and (overview.figures or overview.hours or overview.tasks) %}
+    <section class="mb-3" aria-labelledby="overview-title">
+        <h2 class="visually-hidden" id="overview-title">{{ 'admin.overview.title'|trans }}</h2>
+        {% for f in overview.figures %}
+            <div class="row g-3 mb-3">
+                {% for key in ['invoiced', 'due', 'overdue', 'quoted', 'pipeline'] %}
+                    {% if f[key] > 0 or key in ['invoiced', 'due'] %}
+                        <div class="col-6 col-lg">
+                            <div class="card admin-card h-100"><div class="card-body">
+                                <p class="small text-body-secondary mb-1">{{ ('admin.overview.' ~ key)|trans }}</p>
+                                <p class="admin-stat-value h4{{ key == 'overdue' ? ' text-danger' : '' }}">{{ admin_money_value(f[key], f.currency ?: null) }}</p>
+                            </div></div>
+                        </div>
+                    {% endif %}
+                {% endfor %}
+            </div>
+        {% endfor %}
+        {% if overview.hours or overview.tasks %}
+            <div class="card admin-card"><div class="card-body">
+                {% if overview.hours %}
+                    <p class="mb-2">{{ admin_icon('bi:stopwatch') }} {{ 'admin.overview.hours'|trans({'%hours%': admin_format_number(overview.hours, false)}) }}</p>
+                {% endif %}
+                {% if overview.tasks %}
+                    <h3 class="h6">{{ admin_icon('bi:check2-square') }} {{ 'admin.overview.tasks'|trans }}</h3>
+                    <ul class="list-unstyled mb-0">
+                        {% for task in overview.tasks|slice(0, 5) %}
+                            <li class="mb-1">
+                                <a href="{{ admin_path('task', 'detail', task) }}">{{ admin_record(task) }}</a>
+                                {% if task.dueAt %}<span class="small {{ task.overdue ? 'text-danger' : 'text-body-secondary' }}">· {{ admin_format_date(task.dueAt) }}</span>{% endif %}
+                            </li>
+                        {% endfor %}
+                    </ul>
+                    {% if overview.tasks|length > 5 %}<p class="small text-body-secondary mb-0 mt-1">{{ 'admin.overview.more_tasks'|trans({'%count%': overview.tasks|length - 5}) }}</p>{% endif %}
+                {% endif %}
+            </div></div>
+        {% endif %}
+    </section>
+{% elseif part == 'history' and overview.events %}
+    <section class="card admin-card mt-3" aria-labelledby="history-title">
+        <div class="card-body">
+            <h2 class="h6" id="history-title">{{ admin_icon('bi:clock-history') }} {{ 'admin.overview.history'|trans }}</h2>
+            <ol class="list-unstyled mb-0">
+                {% for e in overview.events %}
+                    <li class="d-flex gap-3 py-1 border-bottom">
+                        <span class="text-body-secondary small text-nowrap pt-1">{{ admin_format_date(e.date) }}</span>
+                        <span class="flex-grow-1">
+                            {{ ('admin.overview.event.' ~ e.kind)|trans }}:
+                            {% if admin_can(e.resource, 'detail') %}<a href="{{ admin_path(e.resource, 'detail', e.record) }}">{{ admin_record(e.record) }}</a>{% else %}{{ admin_record(e.record) }}{% endif %}
+                            {% if e.amount %}<span class="text-body-secondary">· {{ admin_money_value(e.amount, e.currency) }}</span>{% endif %}
+                        </span>
+                    </li>
+                {% endfor %}
+            </ol>
+            {% if overview.more %}<p class="small text-body-secondary mb-0 mt-2">{{ 'admin.overview.more'|trans({'%count%': constant('App\\Service\\ClientOverview::EVENTS')}) }}</p>{% endif %}
+        </div>
+    </section>
+{% endif %}

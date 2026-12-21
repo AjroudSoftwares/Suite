@@ -256,6 +256,7 @@ admin:
     translations: "Translations"
     vat: "VAT summary"
     pipeline: "Pipeline"
+    calendar: "Calendar"
     my_space: "My space"
   notifications:
     title: "Notifications"
@@ -441,6 +442,44 @@ admin:
     save: "Save"
     saved: "Settings saved."
     invalid: "Enter a positive amount and choose a currency."
+  overview:
+    title: 'Overview'
+    invoiced: 'Invoiced'
+    due: 'Still owed'
+    overdue: 'Overdue'
+    quoted: 'Open quotes'
+    pipeline: 'Pipeline (weighted)'
+    hours: '%hours% h of billable time not invoiced yet'
+    tasks: 'Next tasks'
+    more_tasks: 'And %count% more.'
+    history: 'History'
+    more: 'Only the latest %count% events are shown.'
+    event:
+      client: 'Added as a client'
+      prospect: 'Added as a prospect'
+      invoice_sent: 'Invoice sent'
+      invoice_draft: 'Invoice drafted'
+      credit_note_sent: 'Credit note sent'
+      credit_note_draft: 'Credit note drafted'
+      quote_sent: 'Quote sent'
+      quote_draft: 'Quote drafted'
+      quote_accepted: 'Quote accepted'
+      payment: 'Payment received'
+      deal: 'Deal opened'
+      deal_won: 'Deal won'
+      deal_lost: 'Deal lost'
+      meeting: 'Meeting'
+      task_done: 'Task done'
+  notes:
+    title: "Notes"
+    new: "New note"
+    placeholder: "A call, what the client asked, a reminder for the team…"
+    add: "Add the note"
+    none: "No notes yet."
+    delete: "Delete the note"
+    delete_confirm: "Delete this note?"
+    added: "Note added."
+    deleted: "Note deleted."
   attachments:
     title: "Attachments"
     help: "Contracts, delivery notes, PDFs… Whoever can open this record sees them, and they are deleted with it. %size% MB at most per file."
@@ -489,6 +528,8 @@ admin:
     attachment_one: "attachment"
     purchase_order_line: "Order lines"
     purchase_order_line_one: "line"
+    contact_person: "Contact people"
+    contact_person_one: "contact person"
     stock_movement: "Stock movements"
     stock_movement_one: "stock movement"
     payment: "Payments"
@@ -573,6 +614,7 @@ admin:
     taxId: "Tax number"
     language: "Language"
     language_help: "What its documents, reminders and invitations are sent in. Empty: chosen when sending."
+    people: "Contact people"
     quotes: "Quotes and invoices"
     meetings: "Meetings"
   client:
@@ -583,6 +625,7 @@ admin:
     taxId: "Tax number"
     language: "Language"
     language_help: "What its documents, reminders and invitations are sent in. Empty: chosen when sending."
+    people: "Contact people"
     quotes: "Quotes and invoices"
   supplier:
     name: "Name"
@@ -645,6 +688,14 @@ admin:
     received_part: "%reference% is partly received: %count% stock movement(s) created. The rest is still expected."
     nothing_arrived: "Enter at least one quantity that arrived."
     closed: "%reference% is closed: the rest is no longer expected."
+  contact_person:
+    prospect: "Client or prospect"
+    name: "Name"
+    role: "Role"
+    email: "E-mail"
+    phone: "Phone"
+    main: "Main contact"
+    main_help: "Documents and reminders go to them when the client has no e-mail of its own."
   purchase_order_line:
     received: "Already received"
     purchaseOrder: "Order"
@@ -734,6 +785,21 @@ admin:
     rate: "Hourly rate excl. tax"
     amount: "Amount"
     invoice: "Invoice"
+  calendar:
+    title: "Calendar"
+    previous: "Previous month"
+    next: "Next month"
+    today: "Today"
+    mine: "Only mine"
+    proposed: "proposed"
+    help: "Meetings, tasks due, unpaid invoices due and expected deal closes. Late ones are in red. “Only mine”: the tasks assigned to you and the deals you own."
+    kind:
+      meeting: "Meeting"
+      meeting_proposed: "Proposed meeting date"
+      task: "Task due"
+      task_done: "Task done"
+      invoice_due: "Invoice due"
+      deal_close: "Expected deal close"
   pipeline:
     title: "Sales pipeline"
     list: "List"
