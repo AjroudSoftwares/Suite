@@ -19,7 +19,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[ORM\Entity]
 #[ORM\Table(name: 'purchase_order')]
 #[ORM\HasLifecycleCallbacks]
-class PurchaseOrder implements \Stringable
+class PurchaseOrder implements \Stringable, HasCurrency
 {
     use TimestampableEntity;
     use UserTraitEntity;
@@ -66,8 +66,8 @@ class PurchaseOrder implements \Stringable
     private float $tva = 0;
 
     #[ORM\Column(length: 3, options: ['default' => 'TND'])]
-    #[Assert\Length(exactly: 3)]
-    private string $currency = 'TND';
+    #[Assert\Currency]
+    private ?string $currency = null;
 
     /** Printed on the order: delivery address, conditions… */
     #[ORM\Column(type: 'text', nullable: true)]
@@ -225,12 +225,17 @@ class PurchaseOrder implements \Stringable
 
     public function getCurrency(): string
     {
-        return $this->currency;
+        return $this->currency ?? '';
+    }
+
+    public function defaultCurrency(string $currency): void
+    {
+        $this->currency ??= $currency;
     }
 
     public function setCurrency(?string $currency): static
     {
-        $this->currency = strtoupper($currency ?? 'TND');
+        $this->currency = (string) $currency !== '' ? strtoupper((string) $currency) : null;
 
         return $this;
     }

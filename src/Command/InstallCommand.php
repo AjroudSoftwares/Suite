@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Command;
 
+use App\Accounting\MainCurrency;
 use App\Entity\Admin;
+use App\Entity\BillingSettings;
 use App\Kernel;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
@@ -17,6 +19,7 @@ use Symfony\Component\Console\Output\NullOutput;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\Intl\Currencies;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Yaml\Yaml;
 
@@ -38,6 +41,7 @@ final class InstallCommand extends Command
         private readonly array $company,
         #[Autowire('%kernel.environment%')]
         private readonly string $environment,
+        private readonly MainCurrency $currency,
     ) {
         parent::__construct();
     }
@@ -49,6 +53,7 @@ final class InstallCommand extends Command
             ->addOption('admin-email', null, InputOption::VALUE_REQUIRED, 'Email of the first admin')
             ->addOption('admin-password', null, InputOption::VALUE_REQUIRED, 'Password of the first admin (without it, every missing option is asked)')
             ->addOption('company', null, InputOption::VALUE_REQUIRED, 'Company name shown on the site, documents and emails')
+            ->addOption('currency', null, InputOption::VALUE_REQUIRED, 'Main currency, e.g. USD: what new documents start with (Paramètres → Billing)')
             ->addOption('website', null, InputOption::VALUE_REQUIRED, 'Public URL of the site, e.g. https://example.com')
             ->addOption('company-file', null, InputOption::VALUE_REQUIRED, 'Where to write the company profile (read after config/packages/company.yaml)', Kernel::LOCAL_COMPANY_FILE);
     }
@@ -86,6 +91,7 @@ final class InstallCommand extends Command
         $io->section('3. Company profile');
         $name = $this->option($input, $io, 'company', 'Company name', (string) ($this->company['name'] ?? ''));
         $website = rtrim($this->option($input, $io, 'website', 'Public URL of the site', (string) ($this->company['website'] ?? '')), '/');
+        $this->saveCurrency(strtoupper($this->option($input, $io, 'currency', 'Main currency (EUR, USD, TND…)', $this->currency->get())), $io);
         $file = $this->projectDir . '/' . ltrim((string) $input->getOption('company-file'), '/');
         $this->writeCompany($file, ['name' => $name, 'website' => $website] + $this->company);
         $io->writeln(\sprintf('Written to %s (logo and social links can be edited there).', $input->getOption('company-file')));
@@ -102,6 +108,17 @@ final class InstallCommand extends Command
         $io->success('Installed. Next: php bin/console cache:clear, then set MAILER_DSN, OWNER_EMAILS and ALERT_EMAIL_* (see .env).');
 
         return Command::SUCCESS;
+    }
+
+    private function saveCurrency(string $currency, SymfonyStyle $io): void
+    {
+        if (!Currencies::exists($currency)) {
+            $io->warning(\sprintf('"%s" is not a currency code: %s kept (Paramètres → Billing).', $currency, $this->currency->get()));
+        } elseif ($currency !== $this->currency->get()) {
+            $settings = $this->entityManager->getRepository(BillingSettings::class)->findOneBy([]) ?? new BillingSettings();
+            $this->entityManager->persist($settings->setCurrency($currency));
+            $this->entityManager->flush();
+        }
     }
 
     /** Creates every table on an empty database and records all migrations as executed. */

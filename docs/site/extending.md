@@ -18,7 +18,7 @@ modules/<name>/
   src/Entity/               Doctrine entities (mapped automatically)
   migrations/               run by app:migrate
   templates/                Twig namespace @<Name>
-  translations/             messages.{fr,en,ar}.yml, every key in all three
+  translations/             messages.<language>.yml: fr, en, ar, es, de, it, pt, every key in each
   tests/
 ```
 
@@ -61,7 +61,7 @@ Its documentation lives in its repository.
 
 - Public pages never touch the session or the logged-in user.
 - Every public page has a title, a meta description and one `<h1>`.
-- User-facing texts exist in French, English and Arabic.
+- User-facing texts exist in the seven languages (`TranslationsTest`).
 - CSS uses logical properties, because the site also renders right-to-left.
 - `composer check` must pass. It runs lints, PHPStan and PHPUnit, including the core alone without modules.
 

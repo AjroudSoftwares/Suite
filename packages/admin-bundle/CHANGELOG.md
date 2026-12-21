@@ -5,6 +5,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [Sem
 ## Unreleased
 
 ### Added
+- Interface in Spanish, German, Italian and Portuguese (add `es`, `de`, `it`, `pt` to `ajroud_admin.locales`); imports read yes and no in those languages too.
 - Access by role: `ajroud_admin.access` opens some admins to a role, to see, edit or delete (docs/how-to/restrict-access.md). Security attribute `ADMIN_<NAME>_RUN` for custom actions, and `#[AsAction(readOnly: true)]` for those that change nothing. Imports only create missing related records the user may create. Without `access`, nothing changes.
 
 ### Fixed

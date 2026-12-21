@@ -89,7 +89,7 @@ final class ContentApiController extends AbstractController
         return $this->json([
             'writable' => $this->writes !== null,
             'edition' => $this->writes?->providedBy() ?? 'Community: read-only (writes need the Enterprise edition)',
-            'locales' => ContentResources::LOCALES,
+            'locales' => $this->normalizer->locales,
             'defaultLocale' => ContentResources::DEFAULT_LOCALE,
             'resources' => $resources,
         ]);
@@ -171,7 +171,7 @@ final class ContentApiController extends AbstractController
                     throw new InvalidArgumentException(sprintf('"%s" is read-only.', $field));
                 }
                 if ($spec['translatable'] ?? false) {
-                    if (!is_array($value) || array_is_list($value) || array_diff(array_keys($value), ContentResources::LOCALES) !== []) {
+                    if (!is_array($value) || array_is_list($value) || array_diff(array_keys($value), $this->normalizer->locales) !== []) {
                         throw new InvalidArgumentException(sprintf('"%s" is translated: send {"fr": ..., "en": ..., "ar": ...} (any of them).', $field));
                     }
                     foreach ($value as $locale => $text) {

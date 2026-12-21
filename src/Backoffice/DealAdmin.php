@@ -14,13 +14,15 @@ use App\Entity\Deal;
 #[AsAdmin(Deal::class, label: 'admin.resource.deal', singular: 'admin.resource.deal_one', icon: 'bi:funnel', group: 'admin.group.sales', order: 34)]
 final class DealAdmin extends Admin
 {
+    use HasCurrencyField;
+
     public function fields(Fields $fields): void
     {
         $fields->text('title')->filterable();
         $fields->relation('prospect')->filterable();
         $fields->choice('stage', array_combine(Deal::STAGES, array_map(static fn (string $v): string => 'admin.deal.stage_' . $v, Deal::STAGES)))->filterable()->editableInList();
         $fields->money('amount', currencyField: 'currency');
-        $fields->text('currency')->hideOnIndex();
+        $this->currencyField($fields, 'currency')->hideOnIndex();
         $fields->integer('probability')->hideOnIndex();
         $fields->number('weightedAmount')->hideOnForm()->hideOnIndex();
         $fields->date('expectedClose')->filterable();

@@ -16,7 +16,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[ORM\Entity]
 #[ORM\Table(name: 'deal')]
 #[ORM\Index(name: 'idx_deal_stage', columns: ['stage'])]
-class Deal implements \Stringable
+class Deal implements \Stringable, HasCurrency
 {
     use TimestampableEntity;
     use UserTraitEntity;
@@ -50,8 +50,8 @@ class Deal implements \Stringable
     private ?float $amount = null;
 
     #[ORM\Column(length: 3, options: ['default' => 'TND'])]
-    #[Assert\Length(exactly: 3)]
-    private string $currency = 'TND';
+    #[Assert\Currency]
+    private ?string $currency = null;
 
     /** Percent; empty = the stage's usual value. */
     #[ORM\Column(nullable: true)]
@@ -136,12 +136,17 @@ class Deal implements \Stringable
 
     public function getCurrency(): string
     {
-        return $this->currency;
+        return $this->currency ?? '';
     }
 
-    public function setCurrency(string $currency): static
+    public function defaultCurrency(string $currency): void
     {
-        $this->currency = $currency;
+        $this->currency ??= $currency;
+    }
+
+    public function setCurrency(?string $currency): static
+    {
+        $this->currency = (string) $currency !== '' ? strtoupper((string) $currency) : null;
 
         return $this;
     }

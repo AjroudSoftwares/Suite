@@ -1,7 +1,7 @@
 # AGENTS.md — Ajroud Suite
 
 Instructions for AI agents (Claude Code, Codex, Cursor…) installing, running, configuring or extending an Ajroud Suite install.
-Ajroud Suite is a company website + back office in one Symfony app: public site in French, English and Arabic (services, articles, projects, contact form), admin at `/admin` (requests, meetings, prospects, clients, deals, tasks, time, quotes, invoices, credit notes, payments, suppliers, expenses, products and stock, news feeds, files, settings), a data API for agents, export of everything and CSV import.
+Ajroud Suite is a company website + back office in one Symfony app: public site in seven languages (fr, en, ar, es, de, it, pt) (services, articles, projects, contact form), admin at `/admin` (requests, meetings, prospects, clients, deals, tasks, time, quotes, invoices, credit notes, payments, suppliers, expenses, products and stock, news feeds, files, settings), a data API for agents, export of everything and CSV import.
 Documentation for people: https://docs.ajroudsoftwares.tn (source in `docs/site/`).
 Map of the docs for machines: [llms.txt](llms.txt). Ready-made Claude Code skills (install, content, upgrade, health): [docs/agents/skills/](docs/agents/skills/README.md). Project-specific rules of this repository's own site: [CLAUDE.md](CLAUDE.md).
 
@@ -44,8 +44,8 @@ On Azure: one App Service running the same image, data in `/home/data` ([deploy/
 | Licence check-in | Once a day the admin asks the licence server for the latest release (Paramètres → Licence, `bin/console suite:licence:check`). It sends the version; with a licence key also the key, the site address and the installed modules. `SUITE_LICENCE_CHECK=0` turns it off; a revoked licence only shows a warning |
 | Data API / MCP access | `CONTENT_API_TOKEN` (32+ random characters) + `CONTENT_API_USER` (an admin username) |
 | Uploads in Azure Blob (Enterprise `cloud`) | `MEDIA_STORAGE=azure` + the connection string in Paramètres |
-| Texts about the company (about page, privacy policy, SEO titles and descriptions, home hero, invoice seller details) | `company/translations/messages.{fr,en,ar}.yml` or `var/data/translations/` (Docker): any key there overrides `translations/`, whose generic texts use `%company%` (the profile's name) |
-| Product texts | `translations/messages.{fr,en,ar}.yml`: change all three files; never put the company's name in them |
+| Texts about the company (about page, privacy policy, SEO titles and descriptions, home hero, invoice seller details) | `company/translations/messages.<language>.yml` or `var/data/translations/` (Docker): any key there overrides `translations/`, whose generic texts use `%company%` (the profile's name) |
+| Product texts | `translations/messages.{fr,en,ar,es,de,it,pt}.yml`: change all seven files (`TranslationsTest`); never put the company's name in them |
 
 ## Change content
 

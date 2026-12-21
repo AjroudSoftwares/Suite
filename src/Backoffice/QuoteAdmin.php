@@ -17,6 +17,8 @@ use App\Service\Crm\LeadConverter;
 #[AsAdmin(Quote::class, label: 'admin.resource.quote', singular: 'admin.resource.quote_one', icon: 'bi:file-earmark-text', group: 'admin.group.billing', order: 40)]
 final class QuoteAdmin extends Admin
 {
+    use HasCurrencyField;
+
     public function __construct(
         private readonly BillingActions $billing,
         private readonly LeadConverter $converter,
@@ -31,7 +33,7 @@ final class QuoteAdmin extends Admin
         $fields->relation('services');
         $fields->money('amount', currencyField: 'devise')->help('admin.quote.amount_help');
         $fields->percent('tva');
-        $fields->text('devise');
+        $this->currencyField($fields, 'devise');
         $fields->children('lines');
         $fields->choice('status', BillingActions::STATUSES)->hideOnForm();
         $fields->dateTime('sentAt')->hideOnForm();

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\EventSubscriber;
 
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Event\ResponseEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
@@ -30,6 +31,11 @@ final class PublicCacheSubscriber implements EventSubscriberInterface
         return [KernelEvents::RESPONSE => 'makePublic'];
     }
 
+    public static function isPublicPage(Request $request): bool
+    {
+        return in_array($request->attributes->get('_route'), self::ROUTES, true) || $request->attributes->get('_public_cache') === true;
+    }
+
     public function makePublic(ResponseEvent $event): void
     {
         $request = $event->getRequest();
@@ -38,7 +44,7 @@ final class PublicCacheSubscriber implements EventSubscriberInterface
             !$event->isMainRequest()
             || !$request->isMethodCacheable()
             || $response->getStatusCode() !== Response::HTTP_OK
-            || (!in_array($request->attributes->get('_route'), self::ROUTES, true) && $request->attributes->get('_public_cache') !== true)
+            || !self::isPublicPage($request)
             // Arbitrary query strings would let anyone fill the cache with copies of the same page.
             || $request->getQueryString() !== null
         ) {

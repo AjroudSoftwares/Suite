@@ -10,7 +10,7 @@ Client space at `/{_locale}/portal`: a client (`App\Entity\Client`) logs in with
 | Signed "set your password" links, no stored token | `src/PortalLinks.php` |
 | "Invite" button on the client admin | `src/Admin/ClientPortalExtension.php` (`#[AsAdminExtension(ClientAdmin::class)]`) |
 | Pages | `templates/*.html.twig` (`@Portal/…`) |
-| Texts | `translations/messages.{fr,en,ar}.yml` (`portal.*`, `admin.action.invite*`) |
+| Texts | `translations/messages.<language>.yml` (`portal.*`, `admin.action.invite*`) |
 
 ## What it needs from the app
 

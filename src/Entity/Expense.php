@@ -17,7 +17,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[ORM\Entity]
 #[ORM\Table(name: 'expense')]
 #[ORM\Index(name: 'idx_expense_date', columns: ['date'])]
-class Expense implements \Stringable
+class Expense implements \Stringable, HasCurrency
 {
     use TimestampableEntity;
     use UserTraitEntity;
@@ -66,8 +66,8 @@ class Expense implements \Stringable
     private ?float $stampDuty = null;
 
     #[ORM\Column(length: 3, options: ['default' => 'TND'])]
-    #[Assert\Length(exactly: 3)]
-    private string $currency = 'TND';
+    #[Assert\Currency]
+    private ?string $currency = null;
 
     #[ORM\Column(type: 'date_immutable', nullable: true)]
     private ?\DateTimeImmutable $paidAt = null;
@@ -193,12 +193,17 @@ class Expense implements \Stringable
 
     public function getCurrency(): string
     {
-        return $this->currency;
+        return $this->currency ?? '';
+    }
+
+    public function defaultCurrency(string $currency): void
+    {
+        $this->currency ??= $currency;
     }
 
     public function setCurrency(?string $currency): self
     {
-        $this->currency = strtoupper($currency ?? 'TND');
+        $this->currency = (string) $currency !== '' ? strtoupper((string) $currency) : null;
 
         return $this;
     }

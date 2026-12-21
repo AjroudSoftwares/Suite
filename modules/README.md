@@ -35,7 +35,7 @@ modules/<name>/
   src/Entity/               mapped by Doctrine automatically (if present)
   migrations/               namespace AjroudSuite\<Name>\Migrations (if present), run by app:migrate
   templates/                Twig namespace @<Name>
-  translations/             messages.{fr,en,ar}.yml, every key in all three
+  translations/             messages.{fr,en,ar,es,de,it,pt}.yml, every key in each (TranslationsTest)
   tests/                    namespace AjroudSuite\<Name>\Tests, suite "modules" of phpunit.xml.dist
   README.md                 what it does, what it needs from the app, its extension points
   composer.json             package ajroud-suite/<name> (type symfony-bundle): makes it a sold module

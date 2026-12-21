@@ -44,7 +44,7 @@ class PurchaseOrderLine implements \Stringable
     #[Assert\Length(max: 20)]
     private ?string $unit = null;
 
-    /** Purchase price before tax, in the order's currency; empty = the product's purchase price. */
+    /** Purchase price before tax, in the order's currency; empty = the product's purchase price when the order is in the main currency (MainCurrencyListener). */
     #[ORM\Column(nullable: true)]
     #[Assert\PositiveOrZero]
     private ?float $unitPrice = null;
@@ -58,7 +58,6 @@ class PurchaseOrderLine implements \Stringable
         }
         $this->description = (string) $this->description !== '' ? $this->description : $this->product->getName();
         $this->unit ??= $this->product->getUnit();
-        $this->unitPrice ??= $this->product->getPurchasePrice();
     }
 
     public function __toString(): string

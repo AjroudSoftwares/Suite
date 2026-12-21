@@ -2,7 +2,7 @@
 
 The next-generation, AI-driven ERP and CRM for small companies: sales, billing, purchases, stock and a company website in one app, run with the AI you already use.
 
-- **Public site** in French, English and Arabic (right-to-left included): a simple site of its own (home, about, contact form, documentation link, login), SEO and caching done. A module can replace its design or any page.
+- **Public site** in English, French, Arabic (right-to-left), Spanish, German, Italian and Portuguese: a simple site of its own (home, about, contact form, documentation link, login), SEO and caching done. A module can replace its design or any page.
 - **Back office** (`/admin`): requests, meetings, prospects, clients, deals, tasks and time; quotes, invoices and credit notes with lines (PDF, emailed with a signed link), payments; suppliers and expenses; products and stock; news feeds, files, logs, backups, migrations.
 - **Your data, always**: export everything in one zip (database, JSON and CSV per resource, uploads), CSV import on business lists.
 - **Data API** for agents and scripts: read content and business data with a token (writing: Enterprise) ([docs/08-content-api.md](docs/08-content-api.md)).
@@ -45,7 +45,7 @@ composer install
 composer check      # lints, PHPStan, PHPUnit
 ```
 
-Contributions welcome: one pull request per change, `composer check` green, texts in all three languages.
+Contributions welcome: one pull request per change, `composer check` green, texts in all seven languages.
 
 ## License
 

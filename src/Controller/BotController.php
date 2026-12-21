@@ -7,6 +7,7 @@ namespace App\Controller;
 use App\Event\SitemapEvent;
 use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -17,9 +18,12 @@ class BotController extends AbstractController
     /** Indexable public pages (all of them take a `_locale` route parameter). */
     private const PAGES = ['main_index', 'main_aboutus', 'main_contact', 'main_terms'];
 
-    private const LOCALES = ['fr', 'en', 'ar'];
-
-    private const DEFAULT_LOCALE = 'fr';
+    /** @param non-empty-list<string> $siteLocales */
+    public function __construct(
+        #[Autowire('%app.site_locales%')]
+        private readonly array $siteLocales,
+    ) {
+    }
 
     #[Route('/sitemap.xml', name: 'sitemap_xml', defaults: ['_format' => 'xml'])]
     public function index(EventDispatcherInterface $dispatcher): Response
@@ -27,7 +31,7 @@ class BotController extends AbstractController
         $urls = [];
         foreach (self::PAGES as $route) {
             $alternates = [];
-            foreach (self::LOCALES as $locale) {
+            foreach ($this->siteLocales as $locale) {
                 $alternates[$locale] = $this->generateUrl($route, ['_locale' => $locale], UrlGeneratorInterface::ABSOLUTE_URL);
             }
             foreach ($alternates as $locale => $loc) {
@@ -45,7 +49,7 @@ class BotController extends AbstractController
         $response = new Response(
             $this->renderView('sitemap/index.xml.twig', [
                 'urls' => $urls,
-                'defaultLocale' => self::DEFAULT_LOCALE,
+                'defaultLocale' => $this->siteLocales[0],
             ]),
             Response::HTTP_OK
         );

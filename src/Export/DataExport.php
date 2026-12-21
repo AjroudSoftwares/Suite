@@ -92,7 +92,7 @@ final readonly class DataExport
         $columns = ['id'];
         foreach ($definition['fields'] as $field => $spec) {
             if ($spec['translatable'] ?? false) {
-                array_push($columns, ...array_map(static fn (string $locale): string => "$field.$locale", ContentResources::LOCALES));
+                array_push($columns, ...array_map(static fn (string $locale): string => "$field.$locale", $this->normalizer->locales));
             } else {
                 $columns[] = $field;
             }

@@ -1996,7 +1996,7 @@ Paths are relative to the prefix of the `ajroud_admin` route import (for example
 
 # Translation keys
 
-Domain `AjroudAdmin`. Shipped languages: `ar`, `en`, `fr`. Override a message by defining the same key in `translations/AjroudAdmin.<locale>.yaml` of your app. Generated from the English file.
+Domain `AjroudAdmin`. Shipped languages: `ar`, `de`, `en`, `es`, `fr`, `it`, `pt`. Override a message by defining the same key in `translations/AjroudAdmin.<locale>.yaml` of your app. Generated from the English file.
 
 | Key | English |
 |---|---|

@@ -14,7 +14,9 @@ ajroud_admin:
             edit: [client, supplier, invoice, credit-note, document-line, recurring-invoice, payment, expense, purchase-order, purchase-order-line]
             view: [prospect, quote, product, stock-movement, time-entry]
             delete: [document-line, purchase-order-line, payment, expense]
-    locales: [fr, en, ar]
+    locales: [fr, en, ar, es, de, it, pt]
+    # What the site's content is translated into: the languages of the public site.
+    content_locales: '%app.site_locales%'
     # templates/admin/ still belongs to Sonata until the switch (milestone M5).
     templates_dir: backoffice
     theme:

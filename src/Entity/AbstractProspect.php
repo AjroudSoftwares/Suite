@@ -53,6 +53,9 @@ abstract class AbstractProspect
     /** Tax registration number (matricule fiscal), printed on its quotes and invoices. */
     #[ORM\Column(length: 50, nullable: true)]
     private ?string $taxId = null;
+    /** What its documents, reminders and invitations are sent in ('de'); empty: chosen when sending. */
+    #[ORM\Column(length: 5, nullable: true)]
+    private ?string $language = null;
     public function __construct()
     {
         $this->meetings = new ArrayCollection();
@@ -78,6 +81,18 @@ abstract class AbstractProspect
     public function setTaxId(?string $taxId): static
     {
         $this->taxId = $taxId;
+
+        return $this;
+    }
+
+    public function getLanguage(): ?string
+    {
+        return $this->language;
+    }
+
+    public function setLanguage(?string $language): static
+    {
+        $this->language = $language !== '' ? $language : null;
 
         return $this;
     }

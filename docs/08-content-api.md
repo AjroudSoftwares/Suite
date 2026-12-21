@@ -158,6 +158,7 @@ Prospects (admin: Prospects). Personal data. Required to create: `username`.
 | `description` | `description` | text |  |
 | `address` | `address` | string (255) |  |
 | `taxId` | `tax_id` | string (50) |  |
+| `language` | `language` | string (5) |  |
 | `createdAt` | `created_at` | datetime | read-only |
 | `updatedAt` | `updated_at` | datetime | read-only |
 | `meetings` | (on the other table) | refs | id(s) of `meeting`, read-only |
@@ -176,6 +177,7 @@ Clients (admin: Clients). Personal data. Required to create: `username`.
 | `description` | `description` | text |  |
 | `address` | `address` | string (255) |  |
 | `taxId` | `tax_id` | string (50) |  |
+| `language` | `language` | string (5) |  |
 | `createdAt` | `created_at` | datetime | read-only |
 | `updatedAt` | `updated_at` | datetime | read-only |
 | `code` | `code` | string | read-only |
@@ -539,7 +541,7 @@ When asked to read or change data through the API:
 
 1. Read the token from `.env.local` (`PROD_CONTENT_API_TOKEN`) into a shell variable; never print it, never put it in a file, a commit or a message.
 2. `GET` the item(s) first. For a new item, `GET` the list to avoid duplicates.
-3. Show the user what will change (old → new, per language), and write all three languages unless told otherwise (follow `translations/` style: French default, Arabic right-to-left, no phone, email or address in public content). Don't repeat personal data in messages beyond what the task needs.
+3. Show the user what will change (old → new, per language), and write every language of the site (`locales` in `GET /api/content`) unless told otherwise (follow `translations/` style: French default, Arabic right-to-left, no phone, email or address in public content). Don't repeat personal data in messages beyond what the task needs.
 4. Write only after the user agreed to that change, with `PATCH` (only the fields that change) or `POST`.
 5. Check the response, then open the `url` (or the page listed above) and confirm the change is visible.
 6. Report what changed, with the ids. Nothing to commit: the data lives in the production database.

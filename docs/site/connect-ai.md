@@ -92,7 +92,7 @@ The connector comes with these jobs. Claude lists them in the connector's menu; 
 | `pipeline_review` | open deals by stage, weighted forecast, stuck deals, next steps as tasks |
 | `plan_follow_ups` | turns a meeting note, an email or overdue items into tasks |
 | `invoice_time` | turns the billable hours not invoiced yet into one draft invoice per client, with a line per entry |
-| `translate_content` | fills missing French, English or Arabic texts of services, articles, projects |
+| `translate_content` | fills the texts of services, articles and projects missing in one of the site's languages |
 
 ## Tools
 

@@ -1,7 +1,7 @@
 {#- Standalone on purpose: no base layout, session, app.user, database, CDN or JavaScript. When one of those is
     what failed, extending base.html.twig made the error page crash too (Symfony's bare fallback page). -#}
 {% if app.request.xmlHttpRequest %}{{ status_code }} {{ status_text }}{% else %}
-{%- set locales = ['fr', 'en', 'ar'] %}
+{%- set locales = site_locales %}
 {%- set segment = app.request.pathInfo|trim('/')|split('/')|first %}
 {%- set loc = segment in locales ? segment : app.request.getPreferredLanguage(locales) %}
 {%- set kind = status_code == 404 ? 'not_found' : (status_code in [401, 403] ? 'forbidden' : (status_code < 500 ? 'request' : 'server')) %}

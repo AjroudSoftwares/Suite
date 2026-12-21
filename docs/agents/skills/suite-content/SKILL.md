@@ -10,7 +10,7 @@ Fields and rules: `docs/08-content-api.md` (or `GET /api/content`, which lists e
 1. `SITE=$(grep '^SUITE_URL=' .env.local | cut -d= -f2-)`, `TOKEN=$(grep '^SUITE_API_TOKEN=' .env.local | cut -d= -f2-)`. If either is missing, explain how to set them (suite-install skill, "Agents"). Never print the token.
 2. `GET $SITE/api/content` once: if `writable` is false (Community edition, read-only API), read through the API and make the changes in the admin (`$SITE/admin`), or tell the user that writes need the Enterprise edition.
 3. Read first: `curl -s -H "Authorization: Bearer $TOKEN" "$SITE/api/content/<resource>[/<id>]"`.
-4. Show the planned change (old → new, per language; all three languages `fr`, `en`, `ar` unless told otherwise) and wait for the user's agreement.
+4. Show the planned change (old → new, per language; every language of the site, `locales` in `GET /api/content`, unless told otherwise) and wait for the user's agreement.
 5. Write the JSON body to a temporary file, then `PATCH` (only changed fields) or `POST` with `--data-binary @file -H 'Content-Type: application/json'`. Translated fields are `{"fr": …, "en": …, "ar": …}`.
 6. Check the answer (4xx messages say which field is wrong), then open the public page and confirm the new text is there.
 7. Report ids and changes.

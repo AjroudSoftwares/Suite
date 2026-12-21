@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Api;
 
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 use DateTimeInterface;
 use Doctrine\Common\Collections\Collection;
@@ -17,7 +18,7 @@ use Symfony\Component\PropertyAccess\PropertyAccessorInterface;
 use Symfony\Component\Uid\AbstractUid;
 
 /**
- * A record as the data API shows it (ContentResources fields): translatable fields as {fr, en, ar}, relations as
+ * A record as the data API shows it (ContentResources fields): translatable fields as {fr, en, …}, relations as
  * ids, dates in ATOM format, ULIDs in base 32. Shared by the API and the full export (DataExport).
  */
 final readonly class ContentNormalizer
@@ -28,7 +29,10 @@ final readonly class ContentNormalizer
         private EntityManagerInterface $entityManager,
         /** @var iterable<ApiResourceProvider> */
         #[AutowireIterator(ApiResourceProvider::TAG)]
-        private iterable $providers = [],
+        private iterable $providers,
+        /** @var list<string> */
+        #[Autowire('%app.site_locales%')]
+        public array $locales,
     ) {
         $this->accessor = PropertyAccess::createPropertyAccessor();
     }
@@ -51,7 +55,7 @@ final readonly class ContentNormalizer
             $value = $this->accessor->isReadable($entity, $field) ? $this->accessor->getValue($entity, $field) : null;
             if ($spec['translatable'] ?? false) {
                 $value = [ContentResources::DEFAULT_LOCALE => $value];
-                foreach (ContentResources::LOCALES as $locale) {
+                foreach ($this->locales as $locale) {
                     if ($locale !== ContentResources::DEFAULT_LOCALE) {
                         $value[$locale] = $translated[$locale][$field] ?? null;
                     }

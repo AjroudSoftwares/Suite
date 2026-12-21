@@ -30,7 +30,7 @@ security:
             entry_point: App\Security\ContentApiAuthenticator
         # Client space: clients only, its own session token, never the admin's.
         portal:
-            pattern: ^/(fr|en|ar)/portal
+            pattern: '^/[a-z]{2}/portal'
             lazy: true
             provider: client_provider
             login_throttling:
@@ -64,8 +64,8 @@ security:
                 target: /
     access_control:
          - { path: ^/api/content, roles: ROLE_ADMIN }
-         - { path: ^/(fr|en|ar)/portal/(login|password|forgot), roles: PUBLIC_ACCESS }
-         - { path: ^/(fr|en|ar)/portal, roles: ROLE_CLIENT }
+         - { path: '^/[a-z]{2}/portal/(login|password|forgot)', roles: PUBLIC_ACCESS }
+         - { path: '^/[a-z]{2}/portal', roles: ROLE_CLIENT }
          # The admin bundle and the settings pages check their own roles (ROLE_ADMIN, feeds: ROLE_PODCAST_USER).
          - { path: ^/admin, roles: ROLE_USER }
          - { path: ^/, roles: PUBLIC_ACCESS }

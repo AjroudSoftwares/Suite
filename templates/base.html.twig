@@ -35,7 +35,7 @@
     <link rel="icon" href="{{ asset(company.logo) }}">
 
     {#- Canonical + language alternates for every localized public route (main_* routes take _locale). #}
-    {% set seo_locales = {'fr': 'fr_FR', 'en': 'en_US', 'ar': 'ar_AR'} %}
+    {% set seo_locales = {'fr': 'fr_FR', 'en': 'en_US', 'ar': 'ar_AR', 'es': 'es_ES', 'de': 'de_DE', 'it': 'it_IT', 'pt': 'pt_BR'}|filter((v, k) => k in site_locales) %}
     {% set seo_route = app.current_route %}
     {% set seo_alternates = seo_alternates|default({}) %}
     {% if seo_alternates is empty and seo_route and seo_route starts with 'main_' %}
@@ -44,7 +44,7 @@
         {% endfor %}
     {% endif %}
     {% if seo_alternates is not empty %}
-        {% set seo_canonical = seo_alternates[app.locale] %}
+        {% set seo_canonical = seo_alternates[app.locale] ?? app.request.uri %}
         <link rel="canonical" href="{{ seo_canonical }}">
         {% for locale, href in seo_alternates %}
             <link rel="alternate" hreflang="{{ locale }}" href="{{ href }}">

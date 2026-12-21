@@ -83,6 +83,7 @@ final readonly class DemoData
         foreach ([['École Horizon', 'info@horizon.example'], ['Startup Olive AI', 'founders@oliveai.example'], ['Pharmacie Centrale Sousse', 'pharma@centrale.example'], ['Cabinet Ben Salah Avocats', 'office@bensalah.example']] as [$name, $email]) {
             $this->em->persist($prospects[] = (new Prospect())->setUsername($name)->setEmail($email));
         }
+        $prospects[1]->setLanguage('en'); // a client abroad, quoted in dollars
 
         // Price list and stock
         $products = [];
@@ -104,7 +105,7 @@ final readonly class DemoData
         $line = static fn (Product $product, float $quantity): DocumentLine => (new DocumentLine())->setProduct($product)->setDescription((string) $product->getName())->setUnit($product->getUnit())->setQuantity($quantity)->setUnitPrice($product->getUnitPrice());
         $quotes = [];
         foreach ([[$prospects[0], [[0, 12], [3, 2]], null], [$prospects[1], [[0, 25], [2, 1]], null], [$clients[2], [[1, 12], [2, 1]], $day(-5)], [$prospects[2], [[4, 6], [5, 30]], null]] as [$who, $items, $accepted]) {
-            $quote = (new Quote())->setProspect($who)->setTva(0.19)->setDevise('TND')->setSentAt($day(-12))->setAcceptedAt($accepted);
+            $quote = (new Quote())->setProspect($who)->setTva(0.19)->setDevise($who === $prospects[1] ? 'USD' : 'TND')->setSentAt($day(-12))->setAcceptedAt($accepted);
             foreach ($items as [$p, $q]) {
                 $quote->addLine($line($products[$p], $q));
             }
@@ -170,7 +171,7 @@ final readonly class DemoData
             ['Portail patients Jasmins', $clients[0], 'won', 7800, -20],
             ['Audit sécurité Pharmacie Centrale', $prospects[2], 'lead', 3200, 45],
         ] as [$title, $who, $stage, $amount, $close]) {
-            $this->em->persist($deals[] = (new Deal())->setTitle($title)->setProspect($who)->setStage($stage)->setAmount($amount)->setExpectedClose($day($close)));
+            $this->em->persist($deals[] = (new Deal())->setTitle($title)->setProspect($who)->setStage($stage)->setAmount($amount)->setCurrency($who === $prospects[1] ? 'USD' : 'TND')->setExpectedClose($day($close)));
         }
         $deals[1]->setQuote($quotes[0]);
         foreach ([

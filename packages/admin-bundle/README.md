@@ -5,7 +5,7 @@ A modern admin generator for Symfony 8, built to be easy to read, theme and exte
 - **Modern by default:** Bootstrap 5.3, dark mode, right-to-left layouts, keyboard and screen-reader friendly.
 - **No satellite bundles:** menu, dashboard and translations are built in. No Node, no Sass, no importmap entries: assets are served by AssetMapper.
 - **Templates you can change:** override one Twig block in one file of your app; the rest keeps getting updates.
-- **Multilingual:** interface in English, French and Arabic; translatable fields as language tabs (from 0.2).
+- **Multilingual:** interface in English, French, Arabic, Spanish, German, Italian and Portuguese; translatable fields as language tabs (from 0.2).
 - **Documented for people and AI agents:** every example is a tested file; `llms.txt` indexes every page.
 
 > **Status: 0.1 in development.** The layout, menu and dashboard shell are ready; CRUD pages arrive in the next milestone. Not for production use yet.

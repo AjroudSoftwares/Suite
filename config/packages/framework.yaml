@@ -16,7 +16,7 @@ framework:
         default_options:
             timeout: 5
             max_duration: 10
-    enabled_locales: [ 'en','fr','ar' ]
+    enabled_locales: [fr, en, ar, es, de, it, pt]
     # Enables session support. Note that the session will ONLY be started if you read or write from it.
     # Remove or comment this section to explicitly disable session support.
     session:

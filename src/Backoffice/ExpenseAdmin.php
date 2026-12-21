@@ -14,6 +14,8 @@ use App\Entity\Expense;
 #[AsAdmin(Expense::class, label: 'admin.resource.expense', singular: 'admin.resource.expense_one', icon: 'bi:wallet2', group: 'admin.group.purchases', order: 45)]
 final class ExpenseAdmin extends Admin
 {
+    use HasCurrencyField;
+
     public function fields(Fields $fields): void
     {
         $fields->date('date')->filterable();
@@ -24,7 +26,7 @@ final class ExpenseAdmin extends Admin
         $fields->percent('tva')->hideOnIndex();
         $fields->money('stampDuty', currencyField: 'currency')->hideOnIndex();
         $fields->money('total', currencyField: 'currency')->hideOnForm();
-        $fields->text('currency')->hideOnIndex();
+        $this->currencyField($fields, 'currency')->hideOnIndex();
         $fields->date('dueDate')->hideOnIndex();
         $fields->date('paidAt')->filterable();
         $fields->image('receipt', folder: 'expenses')->hideOnIndex();

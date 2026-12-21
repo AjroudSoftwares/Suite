@@ -4,7 +4,9 @@
 # Put parameters here that don't need to change on each machine where the app is deployed
 # https://symfony.com/doc/current/best_practices.html#use-parameters-for-application-configuration
 parameters:
-    app.locales: 'fr|en|ar'
+    # Languages of the product (admin, documents, client space): a route requirement. The public site's own list is
+    # app.site_locales (config/packages/company.yaml).
+    app.locales: 'fr|en|ar|es|de|it|pt'
     # Whose feeds /myspace shows to visitors, and to users who have none.
     app.default_feed_user: admin
     app.http_cache_dir: '%kernel.cache_dir%/http_cache'

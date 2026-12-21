@@ -9,6 +9,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Gedmo\Translatable\Entity\Repository\TranslationRepository;
 use Gedmo\Translatable\Entity\Translation;
 use RuntimeException;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * Services as CSV: id, then title and description in each locale. No header row.
@@ -16,12 +17,15 @@ use RuntimeException;
  */
 final readonly class ServiceCsv
 {
-    private const LOCALES = ['fr', 'en', 'ar'];
     private const DEFAULT_LOCALE = 'fr';
     private const FIELDS = ['title', 'description'];
 
-    public function __construct(private EntityManagerInterface $entityManager)
-    {
+    /** @param list<string> $locales */
+    public function __construct(
+        private EntityManagerInterface $entityManager,
+        #[Autowire('%app.site_locales%')]
+        private array $locales,
+    ) {
     }
 
     /** @param resource $output */
@@ -34,7 +38,7 @@ final readonly class ServiceCsv
             $service = $this->entityManager->getReference(Service::class, $base['id']) ?? throw new \LogicException('No service ' . $base['id']);
             $translated = $translations->findTranslations($service);
             $row = [$base['id']];
-            foreach (self::LOCALES as $locale) {
+            foreach ($this->locales as $locale) {
                 foreach (self::FIELDS as $field) {
                     $row[] = $translated[$locale][$field] ?? ($locale === self::DEFAULT_LOCALE ? (string) $base[$field] : '');
                 }
@@ -62,7 +66,7 @@ final readonly class ServiceCsv
             ++$result[$service->getId() === null ? 'created' : 'updated'];
             $this->entityManager->persist($service);
             $column = 1;
-            foreach (self::LOCALES as $locale) {
+            foreach ($this->locales as $locale) {
                 foreach (self::FIELDS as $field) {
                     $value = ($row[$column++] ?? '') ?: null;
                     if ($locale === self::DEFAULT_LOCALE) {

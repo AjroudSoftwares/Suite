@@ -23,6 +23,14 @@ With Claude Code, ask it to "upgrade the suite": the repository's `suite-upgrade
 
 ## Notes by version
 
+### 0.25.0: dollars and four more languages
+
+- **Main currency** in Paramètres → Billing (dollar, euro, dinar, any other): new quotes, invoices, expenses, deals and purchase orders start with it, and the price list is in it. Until you choose one, it is the currency most of your quotes and invoices use. Currencies are now picked from a menu instead of typed. Amounts are never converted: when a purchase order is in another currency, type its prices.
+- **Spanish, German, Italian and Portuguese**, next to English, French and Arabic: the admin, the public site, documents, emails and the client space. To keep fewer languages on your public site, set `app.site_locales` (First settings); your own texts in `var/data/translations/` need a file per language.
+- **A client's language**: set it on the client, and its documents, automatic reminders and invitations use it.
+- For module authors: the languages are in `%kernel.enabled_locales%` and `%app.site_locales%` (public site, an array); `ContentResources::LOCALES` and `EmailLocale::LOCALES` are gone.
+- **Run the migrations with the upgrade**: until they have run, the pages of clients, prospects and billing settings show an error. Containers do it at start. Without Docker, run `php bin/console app:migrate` right after `composer install`.
+
 ### 0.24.0: bank statements
 
 - With the `exchange` module (Enterprise): **Billing → Bank** imports the statement you download from your bank (CSV, Excel, OFX or CAMT.053). For each line it proposes the open invoice, the unpaid expense or the payment already typed in that fits best, by amount, number and name. You confirm; the payment is recorded and the invoice closed. Each line can be undone, and statements may overlap.

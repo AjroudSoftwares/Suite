@@ -15,6 +15,7 @@ use Doctrine\ORM\Mapping\DiscriminatorMap;
 use Doctrine\ORM\Mapping\InheritanceType;
 use Gedmo\Timestampable\Traits\TimestampableEntity;
 use Symfony\Bridge\Doctrine\Types\UlidType;
+use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Uid\Ulid;
 
 #[ORM\Entity]
@@ -24,7 +25,7 @@ use Symfony\Component\Uid\Ulid;
 #[InheritanceType('SINGLE_TABLE')]
 #[DiscriminatorColumn(name: 'discr', type: 'string')]
 #[DiscriminatorMap(['quote' => Quote::class, 'invoice' => Invoice::class, 'credit_note' => CreditNote::class])]
-abstract class AbstractQuote
+abstract class AbstractQuote implements HasCurrency
 {
     use TimestampableEntity;
     use UserTraitEntity;
@@ -45,7 +46,8 @@ abstract class AbstractQuote
     #[ORM\Column(nullable: true)]
     protected ?float $amount = null;
     #[ORM\Column(length: 255, nullable: true)]
-    protected ?string $devise = 'EUR';
+    #[Assert\Currency]
+    protected ?string $devise = null;
     #[ORM\ManyToOne(targetEntity: AbstractProspect::class, inversedBy: 'quotes')]
     protected ?AbstractProspect $prospect = null;
     /**
@@ -218,9 +220,14 @@ abstract class AbstractQuote
         return $this->devise;
     }
 
+    public function defaultCurrency(string $currency): void
+    {
+        $this->devise = (string) $this->devise !== '' ? $this->devise : $currency;
+    }
+
     public function setDevise(?string $devise): static
     {
-        $this->devise = $devise;
+        $this->devise = (string) $devise !== '' ? strtoupper((string) $devise) : null;
         return $this;
     }
 

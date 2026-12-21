@@ -19,8 +19,9 @@ final readonly class TranslationReport
         private EntityManagerInterface $entityManager,
         #[Autowire(service: 'stof_doctrine_extensions.listener.translatable')]
         private TranslatableListener $translatable,
-        #[Autowire('%app.locales%')]
-        private string $locales,
+        /** @var list<string> */
+        #[Autowire('%app.site_locales%')]
+        private array $locales,
         #[Autowire('%kernel.default_locale%')]
         private string $defaultLocale,
     ) {
@@ -58,7 +59,7 @@ final readonly class TranslationReport
                 $missing = [];
                 foreach ($fields as $field) {
                     $values = [$this->defaultLocale => $item[$field]];
-                    foreach (explode('|', $this->locales) as $locale) {
+                    foreach ($this->locales as $locale) {
                         if ($locale !== $this->defaultLocale) {
                             $values[$locale] = $translations[(string) $item['id']][$locale][$field] ?? null;
                         }

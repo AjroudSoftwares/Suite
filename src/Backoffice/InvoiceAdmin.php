@@ -18,6 +18,8 @@ use Doctrine\ORM\EntityManagerInterface;
 #[AsAdmin(Invoice::class, label: 'admin.resource.invoice', singular: 'admin.resource.invoice_one', icon: 'bi:receipt', group: 'admin.group.billing', order: 41)]
 final class InvoiceAdmin extends Admin
 {
+    use HasCurrencyField;
+
     public function __construct(private readonly BillingActions $billing, private readonly SalesActions $actions, private readonly EntityManagerInterface $em)
     {
     }
@@ -31,7 +33,7 @@ final class InvoiceAdmin extends Admin
         $fields->percent('tva');
         $fields->money('stampDuty', currencyField: 'devise')->hideOnIndex()->help('admin.invoice.stamp_help');
         $fields->money('total', currencyField: 'devise')->hideOnForm();
-        $fields->text('devise');
+        $this->currencyField($fields, 'devise');
         $fields->children('lines');
         $fields->date('startDate');
         $fields->date('endDate');

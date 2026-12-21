@@ -1,4 +1,4 @@
-{#- Paramètres → Billing (BillingSettingsController): the stamp duty of new invoices. -#}
+{#- Paramètres → Billing (BillingSettingsController): the main currency, the stamp duty of new invoices. -#}
 {% extends admin_layout() %}
 
 {% block page_title %}{{ 'admin.billing.title'|trans }}{% endblock %}
@@ -7,6 +7,13 @@
     <form method="post" class="card admin-card">
         <input type="hidden" name="_token" value="{{ csrf_token(token_id) }}">
         <div class="card-body">
+            <div class="mb-4">
+                <label class="form-label h6" for="currency">{{ 'admin.billing.main'|trans }}</label>
+                <select class="form-select w-auto" id="currency" name="currency" aria-describedby="currency-help">
+                    {% for code, label in currencies %}<option value="{{ code }}"{{ code == billing_settings.currency ? ' selected' }}>{{ label }}</option>{% endfor %}
+                </select>
+                <div class="form-text" id="currency-help">{{ 'admin.billing.main_help'|trans }}</div>
+            </div>
             <h2 class="h6">{{ 'admin.billing.stamp'|trans }}</h2>
             <p class="text-body-secondary" id="stamp-help">{{ 'admin.billing.stamp_help'|trans }}</p>
             <div class="row g-3">
@@ -16,7 +23,9 @@
                 </div>
                 <div class="col-sm-4 col-lg-3">
                     <label class="form-label" for="stamp-currency">{{ 'admin.billing.currency'|trans }}</label>
-                    <input class="form-control" id="stamp-currency" name="stamp_currency" maxlength="3" pattern="[A-Za-z]{3}" required value="{{ billing_settings.stampCurrency }}">
+                    <select class="form-select" id="stamp-currency" name="stamp_currency">
+                        {% for code, label in currencies %}<option value="{{ code }}"{{ code == billing_settings.stampCurrency ? ' selected' }}>{{ label }}</option>{% endfor %}
+                    </select>
                 </div>
             </div>
         </div>

@@ -33,34 +33,16 @@ invoice:
   email: ""
   mf: ""
 layout:
-  error_robot_verification: "Veuillez vérifier que vous n'êtes pas un robot"
-  success_message_received: "Nous avons reçu votre message, nous vous répondrons dans les plus brefs délais"
-  no_image_available: "No image available"
   company_name: "%company%"
   home: "Accueil"
   services: "Services"
   my_space: "Mon espace"
   about_us: "Qui sommes-nous"
-  quick_links: "Liens Rapides"
   our_services: "Nos services"
   contact_us: "Contactez-nous"
-  support: "Support"
   privacy_policy: "Politique de confidentialité"
-  working_hours: "Horaires Du Travail"
-  monday_friday: "Lundi - Vendredi"
-  saturday_sunday: "Samedi - Dimanche"
-  closed: "Fermé"
-  support_available: "Support Clients toujours disponible 24/7"
-  our_partners: "Nos Partenaires"
-  microsoft: "Microsoft"
-  cloudflare: "Cloudflare"
-  linkedin: "LinkedIn"
-  name: "Nom"
-  azure: "Azure"
   all_rights_reserved: "Tous les droits sont réservés"
   powered_by: "Propulsé par"
-  symfony: "Symfony 7"
-  azure_platform: "Azure"
   company_description: "%company% : qui nous sommes, notre documentation et comment nous joindre."
 services:
   others: "Nos autres services"
@@ -80,7 +62,6 @@ contact:
   optional: "facultatif"
   choose: "Choisir…"
   consent:
-    header: 'Avis de Conformité à la Collecte de Données'
     body: 'Nous respectons les réglementations en matière de protection des données, y compris le RGPD (Europe), la LPRPDE (Canada), le CCPA (États-Unis) et les lois de protection des données pertinentes pour la région EMEA. Vos informations personnelles sont collectées et traitées conformément à ces lois afin de garantir votre confidentialité et votre sécurité. En soumettant ce formulaire, vous consentez à la collecte et au traitement de vos informations personnelles.'
     link: 'Lire notre Politique de Confidentialité'
 lead:
@@ -98,12 +79,7 @@ lead:
 index:
   projects: "Nos projets"
   welcome: "Bienvenue chez"
-  explore: "Explorez"
   evolve_with_solutions: "Modernisez. Intégrez. Évoluez."
-  boost_with_ai: "Des workflows IA pour des opérations réelles"
-  need_expert: "Besoin d'un Expert? Nous sommes ici !"
-  copied_to_clipboard: "Copié en presse papier !"
-  contact_us: "Contactez-nous"
 aboutus:
   title: "Qui sommes-nous ?"
   company_name: "%company%"
@@ -136,18 +112,6 @@ form:
     contactus: "N'hésitez pas à nous contacter !"
     goodbye: 'Merci et à Bientôt'
     goodday: 'Bonjour '
-bot:
-  ask_service: "Bonjour! Comment pouvons-nous vous aider aujourd'hui?"
-  cloud_services: "Services Cloud"
-  support: "Support"
-  contact_sales: "Contacter les Ventes"
-  cloud_services_response: "Nous offrons une gamme de services cloud pour répondre à vos besoins."
-  support_response: "Notre équipe de support est là pour vous aider."
-  contact_sales_response: "Veuillez fournir vos coordonnées, et notre équipe de vente vous contactera."
-  placeholder_text: "Tapez votre message ici..."
-  intro_message: "Bonjour! Comment puis-je vous aider aujourd'hui?"
-  title: "Assistant %company%"
-  about_text: "Propulsé par %company%"
 seo:
   insights:
     title: "Articles | %company%"
@@ -427,7 +391,7 @@ admin:
     none: "Aucune facture, aucun avoir ni aucune dépense sur cette période."
   translations:
     title: "Traductions manquantes"
-    complete: "Tout le contenu existe dans les trois langues."
+    complete: "Tout le contenu existe dans toutes les langues."
     help: "Un contenu sans traduction n'apparaît pas dans cette langue sur le site (services, articles) ou s'affiche en français."
     type: "Type"
     content: "Contenu"
@@ -469,13 +433,15 @@ admin:
     uploaded: "Fichiers envoyés."
   billing:
     title: "Facturation"
+    main: "Devise principale"
+    main_help: "Les nouveaux devis, factures, dépenses, affaires et bons de commande commencent avec elle, et la liste de prix est dans cette devise. Les fiches existantes ne changent pas."
     stamp: "Timbre fiscal"
     stamp_help: "Taxe fixe ajoutée après la TVA à chaque nouvelle facture dans cette devise, par exemple 1 TND en Tunisie. Les factures existantes ne changent pas. 0 : aucun timbre."
     amount: "Montant par facture"
-    currency: "Devise"
+    currency: "Devise du timbre fiscal"
     save: "Enregistrer"
     saved: "Réglages enregistrés."
-    invalid: "Indiquez un montant positif et le code d'une devise (TND, EUR…)."
+    invalid: "Saisissez un montant positif et choisissez une devise."
   attachments:
     title: "Pièces jointes"
     help: "Contrats, bons de livraison, PDF… Visibles par qui peut ouvrir cette fiche, supprimées avec elle. %size% Mo maximum par fichier."
@@ -606,6 +572,8 @@ admin:
     description: "Description"
     address: "Adresse"
     taxId: "Matricule fiscal"
+    language: "Langue"
+    language_help: "Celle de ses documents, relances et invitations. Vide : choisie à l'envoi."
     quotes: "Devis et factures"
     meetings: "Rendez-vous"
   client:
@@ -614,6 +582,8 @@ admin:
     description: "Description"
     address: "Adresse"
     taxId: "Matricule fiscal"
+    language: "Langue"
+    language_help: "Celle de ses documents, relances et invitations. Vide : choisie à l'envoi."
     quotes: "Devis et factures"
   supplier:
     name: "Nom"
@@ -680,7 +650,7 @@ admin:
     received: "Déjà reçu"
     purchaseOrder: "Commande"
     product: "Produit"
-    product_help: "La description, l'unité et le prix d'achat laissés vides viennent du produit."
+    product_help: "La description, l'unité et le prix d'achat laissés vides viennent du produit (le prix, quand la commande est dans la devise principale)."
     description: "Description"
     quantity: "Quantité"
     unit: "Unité"

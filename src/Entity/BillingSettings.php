@@ -6,7 +6,7 @@ namespace App\Entity;
 
 use Doctrine\ORM\Mapping as ORM;
 
-/** Paramètres → Billing (one row): the stamp duty added to each new invoice in one currency; 0 = none. */
+/** Paramètres → Billing (one row): the main currency (read through App\Accounting\MainCurrency), and the stamp duty added to each new invoice in one currency; 0 = none. */
 #[ORM\Entity]
 #[ORM\Table(name: 'billing_settings')]
 class BillingSettings
@@ -22,9 +22,24 @@ class BillingSettings
     #[ORM\Column(length: 3, options: ['default' => 'TND'])]
     private string $stampCurrency = 'TND';
 
+    #[ORM\Column(length: 3, options: ['default' => 'TND'])]
+    private string $currency = 'TND';
+
     public function getId(): ?int
     {
         return $this->id;
+    }
+
+    public function getCurrency(): string
+    {
+        return $this->currency;
+    }
+
+    public function setCurrency(string $currency): static
+    {
+        $this->currency = strtoupper($currency);
+
+        return $this;
     }
 
     public function getStampDuty(): float

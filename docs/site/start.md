@@ -77,7 +77,10 @@ To run a public demo, set `SUITE_DEMO=1`. The data is then reset at each start a
 | What | Where |
 |---|---|
 | Company name, website, logo, social links | `var/data/company.yaml` (written by `suite:install`) |
-| Texts about your company (about page, privacy policy, SEO, invoice seller details) | `var/data/translations/messages.{fr,en,ar}.yml`: any key there overrides the defaults |
+| Texts about your company (about page, privacy policy, SEO, invoice seller details) | `var/data/translations/messages.<language>.yml`: any key there overrides the defaults |
+| Main currency (new documents, price list), stamp duty | Paramètres → Billing, or `suite:install --currency=USD` |
+| Languages of the public site | `app.site_locales` in `config/packages/company.yaml`, or under `parameters` in `var/data/company.yaml`; the first one is the default, and the language of payment reminders to clients without one |
+| Language of a client's documents, reminders and invitations | *Language* on the client; otherwise chosen when sending |
 | Emails | `MAILER_DSN` (e.g. `smtp://user:pass@host:587`), `MAILER_SENDER`; contact requests go to `OWNER_EMAILS` |
 | Enterprise licence | `SUITE_LICENCE`, or paste it in Paramètres → Licence |
 | Data API token (scripts) | `CONTENT_API_TOKEN` (32+ random characters) + `CONTENT_API_USER` (an admin username) |

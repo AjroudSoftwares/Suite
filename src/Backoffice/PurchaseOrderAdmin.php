@@ -22,6 +22,8 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 #[AsAdmin(PurchaseOrder::class, label: 'admin.resource.purchase_order', singular: 'admin.resource.purchase_order_one', icon: 'bi:cart', group: 'admin.group.purchases', order: 43)]
 final class PurchaseOrderAdmin extends Admin
 {
+    use HasCurrencyField;
+
     public function __construct(private readonly PurchaseOrders $orders, private readonly SalesActions $actions, private readonly UrlGeneratorInterface $urls, private readonly PurchaseOrderSender $sender, private readonly EmailLocale $locale, private readonly RequestStack $requests, private readonly EventDispatcherInterface $dispatcher)
     {
     }
@@ -34,7 +36,7 @@ final class PurchaseOrderAdmin extends Admin
         $fields->date('date')->filterable();
         $fields->date('expectedDate');
         $fields->percent('tva')->hideOnIndex();
-        $fields->text('currency')->hideOnIndex();
+        $this->currencyField($fields, 'currency')->hideOnIndex();
         $fields->textarea('notes')->hideOnIndex()->help('admin.purchase_order.notes_help');
         $fields->children('lines');
         $fields->money('amount', currencyField: 'currency')->hideOnForm();

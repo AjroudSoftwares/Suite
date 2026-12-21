@@ -3,6 +3,8 @@ twig:
         - 'bootstrap_5_layout.html.twig'
     globals:
         # SUITE_DEMO=1 on the public demo: banner, demo login on the login page (suite:demo:load).
+        # Languages of the public site (config/packages/company.yaml); app.enabled_locales has all the product's.
+        site_locales: '%app.site_locales%'
         suite_demo: '%env(bool:default::SUITE_DEMO)%'
 when@test:
     twig:

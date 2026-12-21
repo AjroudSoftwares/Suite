@@ -17,6 +17,10 @@ use App\Entity\Client;
 #[AsAdmin(Client::class, label: 'admin.resource.client', singular: 'admin.resource.client_one', icon: 'bi:person-check', group: 'admin.group.sales', order: 33)]
 final class ClientAdmin extends Admin
 {
+    public function __construct(private readonly EmailLocale $languages)
+    {
+    }
+
     public function fields(Fields $fields): void
     {
         $fields->id();
@@ -25,6 +29,7 @@ final class ClientAdmin extends Admin
         $fields->textarea('description');
         $fields->textarea('address');
         $fields->text('taxId')->hideOnIndex();
+        $fields->choice('language', $this->languages->choices())->hideOnIndex()->help('admin.client.language_help');
         $fields->children('quotes');
     }
 

@@ -63,7 +63,7 @@ Ready-made jobs (`McpPrompts`, MCP `prompts/list` / `prompts/get`): Claude shows
 | `qualify_leads` | – | ranks new contact and meeting requests, proposes prospects, drafts replies |
 | `vat_summary` | period | VAT collected minus VAT paid, by rate, for the accountant (read-only) |
 | `invoice_time` | client | billable hours not invoiced yet become one draft invoice per client, a line per entry, each entry linked to its invoice |
-| `translate_content` | resource | fills missing fr/en/ar texts of services, articles, projects |
+| `translate_content` | resource | fills the texts of services, articles, projects missing in one of the site's languages |
 
 ## Connect an AI app with OAuth
 

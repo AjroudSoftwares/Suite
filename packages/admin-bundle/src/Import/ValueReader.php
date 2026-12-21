@@ -16,7 +16,7 @@ use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 
 /**
  * Turns an import cell into the value the admin's form expects, leniently: dates as 2026-12-31, 31/12/2026 or an Excel
- * serial number, decimal commas, yes/no in English, French or Arabic, choices by value or label, related records by
+ * serial number, decimal commas, yes/no in the languages of the interface, choices by value or label, related records by
  * id, by a chosen field (`find:email`) or by their first text field, created when missing if asked
  * and if the user may create them in their own admin.
  *
@@ -24,8 +24,8 @@ use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
  */
 final readonly class ValueReader
 {
-    private const array TRUE = ['1', 'yes', 'y', 'true', 'oui', 'o', 'vrai', 'x', 'نعم'];
-    private const array FALSE = ['0', 'no', 'n', 'false', 'non', 'faux', 'لا'];
+    private const array TRUE = ['1', 'yes', 'y', 'true', 'oui', 'o', 'vrai', 'x', 'نعم', 'si', 'ja', 'sim', 'wahr', 'vero', 'verdadero', 'verdadeiro'];
+    private const array FALSE = ['0', 'no', 'n', 'false', 'non', 'faux', 'لا', 'nein', 'nao', 'falsch', 'falso'];
 
     public function __construct(
         private ListQuery $lists,

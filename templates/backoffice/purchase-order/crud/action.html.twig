@@ -25,7 +25,7 @@
 {% block confirm_fields %}
     {% if action.name == 'send' %}
         <select name="locale" class="form-select w-auto" aria-label="{{ 'admin.send.language'|trans }}">
-            {% for locale in ['fr', 'en', 'ar'] %}<option value="{{ locale }}">{{ admin_locale_name(locale) }}</option>{% endfor %}
+            {% for locale in app.enabled_locales %}<option value="{{ locale }}"{{ locale == app.request.locale ? ' selected' }}>{{ admin_locale_name(locale) }}</option>{% endfor %}
         </select>
     {% elseif action.name == 'receive' and order and not order.received %}
         <div class="table-responsive w-100">

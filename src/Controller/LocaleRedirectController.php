@@ -41,7 +41,8 @@ final class LocaleRedirectController extends AbstractController
 
     private function negotiated(Request $request, string $path): Response
     {
-        $locales = explode('|', (string) $this->getParameter('app.locales'));
+        /** @var non-empty-list<string> $locales */
+        $locales = $this->getParameter('app.site_locales');
         $locale = $request->cookies->getString(self::COOKIE);
         if (!in_array($locale, $locales, true)) {
             $locale = $request->getPreferredLanguage($locales) ?? $locales[0];

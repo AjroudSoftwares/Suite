@@ -33,34 +33,16 @@ invoice:
   email: ""
   mf: ""
 layout:
-  error_robot_verification: "Please verify that you are not a robot"
-  success_message_received: "We have received your message, we will respond as soon as possible"
-  no_image_available: "No image available"
   company_name: "%company%"
   home: "Home"
   services: "Services"
   my_space: "My Space"
   about_us: "About Us"
-  quick_links: "Quick Links"
   our_services: "Our Services"
   contact_us: "Contact Us"
-  support: "Support"
   privacy_policy: "Privacy Policy"
-  working_hours: "Working Hours"
-  monday_friday: "Monday - Friday"
-  saturday_sunday: "Saturday - Sunday"
-  closed: "Closed"
-  support_available: "Customer Support always available 24/7"
-  our_partners: "Our Partners"
-  microsoft: "Microsoft"
-  cloudflare: "Cloudflare"
-  linkedin: "LinkedIn"
-  name: "Name"
-  azure: "Azure"
   all_rights_reserved: "All rights reserved"
   powered_by: "Powered By"
-  symfony: "Symfony 7"
-  azure_platform: "Azure"
   company_description: "%company%: who we are, our documentation and how to reach us."
 services:
   others: "Our other services"
@@ -80,7 +62,6 @@ contact:
   optional: "optional"
   choose: "Choose…"
   consent:
-    header: 'Data Collection Compliance Notice'
     body: ' We comply with data protection regulations, including GDPR (Europe), PIPEDA (Canada), CCPA (USA), and relevant EMEA data protection laws. Your personal information is collected and processed in accordance with these laws to ensure your privacy and security. By submitting this form, you consent to the collection and processing of your personal information.'
     link: 'Read our Privacy Policy'
 lead:
@@ -98,12 +79,7 @@ lead:
 index:
   projects: "Our Projects"
   welcome: "Welcome to"
-  explore: "Explore"
   evolve_with_solutions: "Modernize. Integrate. Scale."
-  boost_with_ai: "AI workflows for real operations"
-  need_expert: "Need an Expert? We are here!"
-  copied_to_clipboard: "Copied to clipboard!"
-  contact_us: "Contact Us"
 aboutus:
   title: "Who Are We?"
   company_name: "%company%"
@@ -135,18 +111,6 @@ form:
     contactus: "Feel free to contact us!"
     goodbye: 'Thank you and see you soon'
     goodday: 'Greetings '
-bot:
-  ask_service: "Hello! How can we assist you today?"
-  cloud_services: "Cloud Services"
-  support: "Support"
-  contact_sales: "Contact Sales"
-  cloud_services_response: "We offer a range of cloud services to meet your needs."
-  support_response: "Our support team is here to help you."
-  contact_sales_response: "Please provide your contact details, and our sales team will reach out to you."
-  placeholder_text: "Type your message here..."
-  intro_message: "Hello! How can I help you today?"
-  title: "%company% assistant"
-  about_text: "Powered by %company%"
 seo:
   insights:
     title: "Insights | %company%"
@@ -426,7 +390,7 @@ admin:
     none: "No invoice, credit note or expense in this period."
   translations:
     title: "Missing translations"
-    complete: "All content exists in the three languages."
+    complete: "All content exists in every language."
     help: "Content without a translation does not show in that language on the site (services, articles) or shows in French."
     type: "Type"
     content: "Content"
@@ -468,13 +432,15 @@ admin:
     uploaded: "Files uploaded."
   billing:
     title: "Billing"
+    main: "Main currency"
+    main_help: "New quotes, invoices, expenses, deals and purchase orders start with it, and the price list is in this currency. Existing records do not change."
     stamp: "Stamp duty"
     stamp_help: "Fixed tax added after VAT to each new invoice in this currency, for example 1 TND in Tunisia. Existing invoices do not change. 0: no stamp duty."
     amount: "Amount per invoice"
-    currency: "Currency"
+    currency: "Stamp duty currency"
     save: "Save"
     saved: "Settings saved."
-    invalid: "Enter a positive amount and a currency code (TND, EUR…)."
+    invalid: "Enter a positive amount and choose a currency."
   attachments:
     title: "Attachments"
     help: "Contracts, delivery notes, PDFs… Whoever can open this record sees them, and they are deleted with it. %size% MB at most per file."
@@ -605,6 +571,8 @@ admin:
     description: "Description"
     address: "Address"
     taxId: "Tax number"
+    language: "Language"
+    language_help: "What its documents, reminders and invitations are sent in. Empty: chosen when sending."
     quotes: "Quotes and invoices"
     meetings: "Meetings"
   client:
@@ -613,6 +581,8 @@ admin:
     description: "Description"
     address: "Address"
     taxId: "Tax number"
+    language: "Language"
+    language_help: "What its documents, reminders and invitations are sent in. Empty: chosen when sending."
     quotes: "Quotes and invoices"
   supplier:
     name: "Name"
@@ -679,7 +649,7 @@ admin:
     received: "Already received"
     purchaseOrder: "Order"
     product: "Product"
-    product_help: "A description, unit or purchase price left empty comes from the product."
+    product_help: "A description, unit or purchase price left empty comes from the product (the price, when the order is in the main currency)."
     description: "Description"
     quantity: "Quantity"
     unit: "Unit"

@@ -28,8 +28,10 @@
 {% block confirm_fields %}
     {% if action.name in ['send', 'invite'] %}
         <select name="locale" class="form-select w-auto" aria-label="{{ 'admin.send.language'|trans }}">
-            {% for locale in ['fr', 'en', 'ar'] %}
-                <option value="{{ locale }}">{{ admin_locale_name(locale) }}</option>
+            {% set reader = records|length == 1 ? (action.name == 'invite' ? records|first : (records|first).prospect) : null %}
+            {% set chosen = reader and reader.language ? reader.language : app.request.locale %}
+            {% for locale in app.enabled_locales %}
+                <option value="{{ locale }}"{{ locale == chosen ? ' selected' }}>{{ admin_locale_name(locale) }}</option>
             {% endfor %}
         </select>
     {% endif %}

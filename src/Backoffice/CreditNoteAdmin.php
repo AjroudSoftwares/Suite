@@ -16,6 +16,8 @@ use App\Entity\CreditNote;
 #[AsAdmin(CreditNote::class, label: 'admin.resource.credit_note', singular: 'admin.resource.credit_note_one', icon: 'bi:receipt-cutoff', group: 'admin.group.billing', order: 42)]
 final class CreditNoteAdmin extends Admin
 {
+    use HasCurrencyField;
+
     public function __construct(private readonly BillingActions $billing)
     {
     }
@@ -27,7 +29,7 @@ final class CreditNoteAdmin extends Admin
         $fields->relation('prospect')->filterable();
         $fields->money('amount', currencyField: 'devise')->help('admin.credit_note.amount_help');
         $fields->percent('tva');
-        $fields->text('devise');
+        $this->currencyField($fields, 'devise');
         $fields->textarea('reason')->hideOnIndex();
         $fields->children('lines');
         $fields->dateTime('createdAt')->hideOnForm()->hideOnIndex();

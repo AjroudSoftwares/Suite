@@ -50,7 +50,7 @@ use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
  */
 final class ContentResources
 {
-    public const LOCALES = ['fr', 'en', 'ar'];
+    /** Of the content's own columns; its translations are in the site's languages (%app.site_locales%). */
     public const DEFAULT_LOCALE = 'fr';
 
 

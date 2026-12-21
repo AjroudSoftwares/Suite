@@ -50,7 +50,7 @@ class LocalInvoicingTest extends WebTestCase
         $this->assertNotNull($form);
         $this->browser->submit($form, ['stamp_duty' => '-1', 'stamp_currency' => 'TND']);
         $this->assertNull($this->em->getRepository(BillingSettings::class)->findOneBy([]), 'refused');
-        $this->browser->submit($form, ['stamp_duty' => '1.000', 'stamp_currency' => 'tnd']);
+        $this->browser->submit($form, ['stamp_duty' => '1.000', 'stamp_currency' => 'TND']);
         $this->assertResponseRedirects('/admin/settings/billing');
 
         $this->em->persist($client = (new Client())->setUsername('Stamp Co')->setEmail('stamp@example.tn')->setTaxId('1234567/A/M/000'));

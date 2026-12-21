@@ -7,6 +7,7 @@ namespace App\Backoffice;
 use AjroudSoftwares\AdminBundle\Dashboard\ChartData;
 use AjroudSoftwares\AdminBundle\Dashboard\DashboardBuilder;
 use AjroudSoftwares\AdminBundle\Dashboard\DashboardInterface;
+use App\Accounting\MainCurrency;
 use App\Accounting\VatSummary;
 use App\Entity\Expense;
 use App\Entity\Invoice;
@@ -29,6 +30,7 @@ final readonly class Dashboard implements DashboardInterface
         private VatSummary $vat,
         private UrlGeneratorInterface $urls,
         private TranslatorInterface $translator,
+        private MainCurrency $currency,
     ) {
     }
 
@@ -97,13 +99,13 @@ final readonly class Dashboard implements DashboardInterface
         return $chart;
     }
 
-    /** The currency most invoices use (EUR without invoices). */
+    /** The currency most invoices use (the main one without invoices). */
     private function mainCurrency(): string
     {
         $row = $this->em->createQuery('SELECT i.devise AS currency, COUNT(i.id) AS n FROM ' . Invoice::class . ' i WHERE i.devise IS NOT NULL GROUP BY i.devise ORDER BY n DESC')
             ->setMaxResults(1)->getOneOrNullResult();
 
-        return \is_array($row) && \is_string($row['currency']) && $row['currency'] !== '' ? $row['currency'] : 'EUR';
+        return \is_array($row) && \is_string($row['currency']) && $row['currency'] !== '' ? $row['currency'] : $this->currency->get();
     }
 
     /** Payments received (with tax) between two dates, on invoices in that currency. */
