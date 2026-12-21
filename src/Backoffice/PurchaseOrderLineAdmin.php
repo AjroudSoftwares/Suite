@@ -19,6 +19,7 @@ final class PurchaseOrderLineAdmin extends Admin
         $fields->relation('product')->help('admin.purchase_order_line.product_help');
         $fields->textarea('description')->showOnIndex();
         $fields->number('quantity');
+        $fields->number('received')->hideOnForm();
         $fields->text('unit');
         $fields->number('unitPrice');
         $fields->number('total')->hideOnForm();

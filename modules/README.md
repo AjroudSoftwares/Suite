@@ -62,7 +62,7 @@ A module never edits core files: it listens or implements. Event listeners are c
 | Run scheduled work (every hour) | listen to `App\Event\TickEvent` (`app:tick`, WebJob `tick` / Docker loop): `$event->now`, `$event->report('…')`; catch your own errors (example: `modules/exchange/src/TickListener.php`) |
 | React to a new contact or meeting request | `App\Event\ContactReceivedEvent` (saved; runs during the visitor's request, keep it quick) |
 | React to an accepted quote | `App\Event\QuoteAcceptedEvent` (dispatched by billing-pro) |
-| Stop a quote or invoice from being emailed | `App\Event\DocumentSendingEvent::refuse('translation.key')`: the admin sees the reason |
+| Stop a quote or invoice from being emailed, or a purchase order from being emailed, received or invoiced | `App\Event\DocumentSendingEvent::refuse('translation.key')`: the admin sees the reason |
 | Keep a time entry off an invoice | `App\Event\TimeBillingEvent::refuse()`, asked by `billing-pro` for each entry |
 | Add actions to the client's document page | `App\Event\DocumentPageEvent` |
 | Provide a core feature | implement its interface: `App\Api\ContentApiWrites`, `App\Api\AgentAccess`, `App\Storage\CloudStorage`, `App\Backup\OffsiteBackups` |

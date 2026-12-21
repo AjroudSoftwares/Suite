@@ -8,6 +8,7 @@ use App\Api\ContentNormalizer;
 use App\Api\ContentResources;
 use App\Backup\DatabaseBackup;
 use App\Storage\Storages;
+use Doctrine\DBAL\Exception\InvalidFieldNameException;
 use Doctrine\DBAL\Exception\TableNotFoundException;
 use Doctrine\ORM\EntityManagerInterface;
 use League\Flysystem\FilesystemException;
@@ -125,7 +126,7 @@ final readonly class DataExport
     {
         try {
             return $this->entityManager->getRepository($class)->findBy([], ['id' => 'ASC'], self::PAGE, $offset);
-        } catch (TableNotFoundException) {
+        } catch (TableNotFoundException | InvalidFieldNameException) {
             return []; // its migration has not run yet
         }
     }

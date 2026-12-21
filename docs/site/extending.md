@@ -37,7 +37,7 @@ Every class of `src/` is a service (autowired, autoconfigured), except entities 
 | Add a public page | a route with `defaults: ['_public_cache' => true]`, without touching the session or the logged-in user; list it in the sitemap with `App\Event\SitemapEvent` |
 | React to a contact or meeting request | `App\Event\ContactReceivedEvent` |
 | React to an accepted quote | `App\Event\QuoteAcceptedEvent` |
-| Stop a quote or invoice from being sent | `App\Event\DocumentSendingEvent::refuse('translation.key')` |
+| Stop a quote, invoice or purchase order from being sent | `App\Event\DocumentSendingEvent::refuse('translation.key')` |
 | Add actions to the client's document page | `App\Event\DocumentPageEvent` |
 | React to data API writes | `App\Event\ContentWrittenEvent` |
 | Add demo data | `App\Event\DemoDataEvent` |

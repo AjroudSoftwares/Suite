@@ -354,7 +354,7 @@ Stock movements (admin: Stock movements): product (id), date, quantity positive 
 | `modifiedBy` | `modified_by_id` | ref | id(s) of `user`, read-only |
 
 ### `purchase_order`: table `purchase_order`
-Purchase orders (admin: Purchase orders): supplier (id), date and expectedDate as YYYY-MM-DD, tva as a rate, notes printed on the order; lines through purchase_order_line. Leave status to draft, ordered or cancelled: receiving, which adds the products to the stock, and recording the supplier invoice are buttons in the admin. Required to create: `supplier`.
+Purchase orders (admin: Purchase orders): supplier (id), date and expectedDate as YYYY-MM-DD, tva as a rate, notes printed on the order; lines through purchase_order_line. Leave status to draft, ordered or cancelled: sending, receiving (which adds the products to the stock) and recording the supplier invoice are buttons in the admin. Required to create: `supplier`.
 
 | Field | Column | Type | Notes |
 |---|---|---|---|
@@ -362,7 +362,8 @@ Purchase orders (admin: Purchase orders): supplier (id), date and expectedDate a
 | `status` | `status` | string (20) |  |
 | `date` | `date` | date |  |
 | `expectedDate` | `expected_date` | date |  |
-| `receivedAt` | `received_at` | date |  |
+| `receivedAt` | `received_at` | date | read-only |
+| `sentAt` | `sent_at` | datetime | read-only |
 | `tva` | `tva` | number |  |
 | `currency` | `currency` | string (3) |  |
 | `notes` | `notes` | text |  |
@@ -381,6 +382,7 @@ Lines of purchase orders: purchaseOrder (id), product (id) or description, quant
 |---|---|---|---|
 | `description` | `description` | text |  |
 | `quantity` | `quantity` | number |  |
+| `received` | `received` | number | read-only |
 | `unit` | `unit` | string (20) |  |
 | `unitPrice` | `unit_price` | number |  |
 | `purchaseOrder` | `purchase_order_id` | ref | id(s) of `purchase_order` |

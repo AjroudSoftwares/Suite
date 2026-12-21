@@ -11,14 +11,18 @@ use AjroudSoftwares\AdminBundle\Config\AdminConfig;
 use AjroudSoftwares\AdminBundle\Field\Fields;
 use AjroudSoftwares\AdminBundle\Resource\Admin;
 use App\Entity\PurchaseOrder;
+use App\Event\DocumentSendingEvent;
 use App\Service\Purchases\PurchaseOrders;
+use App\Service\Purchases\PurchaseOrderSender;
+use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 
 /** Purchase orders: numbered on creation (BC-0001…), printed for the supplier, received into the stock, then invoiced (expense). */
 #[AsAdmin(PurchaseOrder::class, label: 'admin.resource.purchase_order', singular: 'admin.resource.purchase_order_one', icon: 'bi:cart', group: 'admin.group.purchases', order: 43)]
 final class PurchaseOrderAdmin extends Admin
 {
-    public function __construct(private readonly PurchaseOrders $orders, private readonly SalesActions $actions, private readonly UrlGeneratorInterface $urls)
+    public function __construct(private readonly PurchaseOrders $orders, private readonly SalesActions $actions, private readonly UrlGeneratorInterface $urls, private readonly PurchaseOrderSender $sender, private readonly EmailLocale $locale, private readonly RequestStack $requests, private readonly EventDispatcherInterface $dispatcher)
     {
     }
 
@@ -35,6 +39,7 @@ final class PurchaseOrderAdmin extends Admin
         $fields->children('lines');
         $fields->money('amount', currencyField: 'currency')->hideOnForm();
         $fields->money('total', currencyField: 'currency')->hideOnForm();
+        $fields->dateTime('sentAt')->hideOnForm()->hideOnIndex();
         $fields->date('receivedAt')->hideOnForm()->hideOnIndex();
         $fields->relation('expense')->hideOnForm()->hideOnIndex();
     }
@@ -50,10 +55,30 @@ final class PurchaseOrderAdmin extends Admin
         return ActionResult::redirect($this->urls->generate('admin_purchase_order_print', ['id' => $order->getId()]));
     }
 
-    #[AsAction(label: 'admin.purchase_order.mark_ordered', icon: 'bi:send', confirm: true)]
+    #[AsAction(label: 'admin.purchase_order.send', icon: 'bi:send', confirm: true)]
+    public function send(PurchaseOrder $order): ActionResult
+    {
+        if ($refused = $this->refusal($order)) {
+            return $refused;
+        }
+        if ($order->getLines()->isEmpty()) {
+            return ActionResult::error('admin.purchase_order.no_lines');
+        }
+        $email = (string) $order->getSupplier()?->getEmail();
+        if ($email === '') {
+            return ActionResult::error('admin.action.no_email');
+        }
+
+        return $this->sender->send($order, $this->locale->chosen())
+            ? ActionResult::success('admin.action.sent', ['%reference%' => $order->getReference(), '%email%' => $email])
+            : ActionResult::error('admin.action.not_sent');
+    }
+
+    /** For an order placed by phone or on the supplier's site. */
+    #[AsAction(label: 'admin.purchase_order.mark_ordered', icon: 'bi:check2', confirm: true)]
     public function ordered(PurchaseOrder $order): ActionResult
     {
-        if ($order->isReceived()) {
+        if ($order->isReceived() || $order->hasReceipts()) {
             return ActionResult::error('admin.purchase_order.already_received');
         }
         $order->setStatus('ordered');
@@ -70,13 +95,24 @@ final class PurchaseOrderAdmin extends Admin
         if ($order->getLines()->isEmpty()) {
             return ActionResult::error('admin.purchase_order.no_lines');
         }
+        if ($refused = $this->refusal($order)) {
+            return $refused;
+        }
+        $quantities = array_map(floatval(...), $this->requests->getCurrentRequest()?->request->all('received') ?? []);
+        if (array_filter($quantities, static fn (float $quantity): bool => $quantity > 0) === []) {
+            return ActionResult::error('admin.purchase_order.nothing_arrived');
+        }
+        $movements = $this->orders->receive($order, $quantities);
 
-        return ActionResult::success('admin.purchase_order.received', ['%reference%' => $order->getReference(), '%count%' => (string) $this->orders->receive($order)]);
+        return ActionResult::success($order->getStatus() === 'received' ? 'admin.purchase_order.received' : 'admin.purchase_order.received_part', ['%reference%' => $order->getReference(), '%count%' => (string) $movements]);
     }
 
     #[AsAction(label: 'admin.purchase_order.record_invoice', icon: 'bi:wallet2')]
     public function recordInvoice(PurchaseOrder $order): ActionResult
     {
+        if ($refused = $this->refusal($order)) {
+            return $refused;
+        }
         $expense = $this->orders->recordInvoice($order);
 
         return $this->actions->openConverted($expense, (string) $expense->getId());
@@ -88,8 +124,16 @@ final class PurchaseOrderAdmin extends Admin
         if ($order->isReceived()) {
             return ActionResult::error('admin.purchase_order.already_received');
         }
-        $order->setStatus('cancelled');
+        $this->orders->cancel($order);
 
-        return ActionResult::success('admin.purchase_order.cancelled', ['%reference%' => $order->getReference()]);
+        return ActionResult::success($order->getStatus() === 'received' ? 'admin.purchase_order.closed' : 'admin.purchase_order.cancelled', ['%reference%' => $order->getReference()]);
+    }
+
+    /** A module may hold the order back, e.g. mcp while an AI's changes await review. */
+    private function refusal(PurchaseOrder $order): ?ActionResult
+    {
+        $refusal = $this->dispatcher->dispatch(new DocumentSendingEvent($order))->refusal();
+
+        return $refusal !== null ? ActionResult::error($refusal[0], $refusal[1]) : null;
     }
 }

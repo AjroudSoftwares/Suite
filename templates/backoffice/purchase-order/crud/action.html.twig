@@ -1,0 +1,52 @@
+{#-
+    Confirmations of the purchase order actions: Send (recipient, language) and Receive (the quantity that arrived on
+    each line, everything still expected by default; read by PurchaseOrderAdmin::receive()).
+-#}
+{% extends '@AjroudAdmin/crud/action.html.twig' %}
+
+{% set order = records|length == 1 ? records|first : null %}
+
+{% block confirm_message %}
+    {% if action.name == 'send' and order %}
+        {% if order.supplier.email %}
+            <p>{{ 'admin.send.to'|trans({'%reference%': order.reference, '%name%': order.supplier.name, '%email%': order.supplier.email}) }}</p>
+            <p>{{ 'admin.send.total'|trans({'%total%': order.total|format_currency(order.currency)}) }}</p>
+            {% if order.sentAt %}<p class="text-warning-emphasis">{{ 'admin.send.already_sent'|trans({'%date%': order.sentAt|format_datetime('short', 'short')}) }}</p>{% endif %}
+        {% else %}
+            <p class="text-danger">{{ 'admin.action.no_email'|trans }}</p>
+        {% endif %}
+    {% elseif action.name == 'receive' and order and not order.received %}
+        <p>{{ 'admin.purchase_order.receive_help'|trans({'%reference%': order.reference}) }}</p>
+    {% else %}
+        {{ parent() }}
+    {% endif %}
+{% endblock %}
+
+{% block confirm_fields %}
+    {% if action.name == 'send' %}
+        <select name="locale" class="form-select w-auto" aria-label="{{ 'admin.send.language'|trans }}">
+            {% for locale in ['fr', 'en', 'ar'] %}<option value="{{ locale }}">{{ admin_locale_name(locale) }}</option>{% endfor %}
+        </select>
+    {% elseif action.name == 'receive' and order and not order.received %}
+        <div class="table-responsive w-100">
+            <table class="table align-middle">
+                <thead><tr>
+                    <th>{{ 'admin.purchase_order_line.description'|trans }}</th>
+                    <th class="text-end">{{ 'admin.purchase_order_line.quantity'|trans }}</th>
+                    <th class="text-end">{{ 'admin.purchase_order_line.received'|trans }}</th>
+                    <th>{{ 'admin.purchase_order.arrived'|trans }}</th>
+                </tr></thead>
+                <tbody>
+                {% for line in order.lines %}
+                    <tr>
+                        <td>{{ line }}</td>
+                        <td class="text-end">{{ line.quantity|format_number }}{{ line.unit ? ' ' ~ line.unit }}</td>
+                        <td class="text-end">{{ line.received|format_number }}</td>
+                        <td><input type="number" name="received[{{ line.id }}]" value="{{ line.remaining }}" min="0" max="{{ line.remaining }}" step="any" class="form-control" style="max-width: 9rem" aria-label="{{ 'admin.purchase_order.arrived'|trans }}: {{ line }}"></td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+{% endblock %}

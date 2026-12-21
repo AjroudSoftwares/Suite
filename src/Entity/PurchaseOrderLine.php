@@ -35,6 +35,10 @@ class PurchaseOrderLine implements \Stringable
     #[Assert\Positive]
     private float $quantity = 1;
 
+    /** How much of the quantity arrived so far (PurchaseOrders::receive()). */
+    #[ORM\Column(options: ['default' => 0])]
+    private float $received = 0;
+
     /** Free text: "pièce", "licence"… */
     #[ORM\Column(length: 20, nullable: true)]
     #[Assert\Length(max: 20)]
@@ -113,6 +117,24 @@ class PurchaseOrderLine implements \Stringable
         $this->quantity = $quantity ?? 0;
 
         return $this;
+    }
+
+    public function getReceived(): float
+    {
+        return $this->received;
+    }
+
+    public function setReceived(float $received): static
+    {
+        $this->received = $received;
+
+        return $this;
+    }
+
+    /** Still expected. */
+    public function getRemaining(): float
+    {
+        return max(0, round($this->quantity - $this->received, 3));
     }
 
     public function getUnit(): ?string

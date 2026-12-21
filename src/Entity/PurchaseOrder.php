@@ -24,7 +24,7 @@ class PurchaseOrder implements \Stringable
     use TimestampableEntity;
     use UserTraitEntity;
 
-    public const array STATUSES = ['draft', 'ordered', 'received', 'cancelled'];
+    public const array STATUSES = ['draft', 'ordered', 'partial', 'received', 'cancelled'];
 
     #[ORM\Id]
     #[ORM\GeneratedValue]
@@ -40,7 +40,7 @@ class PurchaseOrder implements \Stringable
     #[Assert\NotNull]
     private ?Supplier $supplier = null;
 
-    /** Changed by the admin's buttons; "received" is what added the products to the stock. */
+    /** Changed by the admin's buttons. "partial": some of it arrived; "received": nothing more is expected. */
     #[ORM\Column(length: 20, options: ['default' => 'draft'])]
     #[Assert\Choice(choices: self::STATUSES)]
     private string $status = 'draft';
@@ -52,8 +52,13 @@ class PurchaseOrder implements \Stringable
     #[ORM\Column(type: 'date_immutable', nullable: true)]
     private ?\DateTimeImmutable $expectedDate = null;
 
+    /** When nothing more was expected: everything arrived, or the rest was given up. */
     #[ORM\Column(type: 'date_immutable', nullable: true)]
     private ?\DateTimeImmutable $receivedAt = null;
+
+    /** When it was last emailed to the supplier. */
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $sentAt = null;
 
     /** VAT rate (0.19 = 19 %). */
     #[ORM\Column(options: ['default' => 0])]
@@ -179,11 +184,29 @@ class PurchaseOrder implements \Stringable
         return $this->receivedAt;
     }
 
-    /** Set once, when the products enter the stock (PurchaseOrders::receive()). */
-    public function receive(\DateTimeImmutable $date): static
+    /** Nothing more is expected (PurchaseOrders). */
+    public function complete(\DateTimeImmutable $date): static
     {
         $this->receivedAt = $date;
         $this->status = 'received';
+
+        return $this;
+    }
+
+    /** At least one line arrived, in part or in full. */
+    public function hasReceipts(): bool
+    {
+        return $this->lines->exists(static fn (int $i, PurchaseOrderLine $line): bool => $line->getReceived() > 0);
+    }
+
+    public function getSentAt(): ?\DateTimeImmutable
+    {
+        return $this->sentAt;
+    }
+
+    public function setSentAt(?\DateTimeImmutable $sentAt): static
+    {
+        $this->sentAt = $sentAt;
 
         return $this;
     }

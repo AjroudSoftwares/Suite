@@ -66,6 +66,7 @@ The **find_anomalies** tool runs fixed checks on your data, so the AI explains w
 | `stale_deal` | open deals past their expected close |
 | `overdue_task` | tasks past their due date |
 | `unbilled_time` | billable time over 30 days old that is on no invoice |
+| `late_delivery` | purchase order not fully received after its expected date |
 | `stale_review` | AI changes awaiting review for over 7 days |
 
 An agent only gets the checks over resources it may read. The others are listed as skipped. Ask "anything odd this month?" and the AI runs the checks, opens each record to confirm, and proposes fixes. Each fix is a change you review.

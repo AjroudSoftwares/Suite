@@ -23,6 +23,13 @@ With Claude Code, ask it to "upgrade the suite": the repository's `suite-upgrade
 
 ## Notes by version
 
+### 0.20.0: send orders, partial deliveries
+
+- Purchase orders: **Send to the supplier** emails a private link (valid 60 days) to view and print the order. **Receive** now asks what arrived on each line, so a delivery can come in several parts; cancelling a partly received order closes it.
+- With the `mcp` module, an order an AI created or changed cannot be sent, received or invoiced before you approve the change, and `find_anomalies` reports late deliveries.
+- For module authors: `DocumentSendingEvent::$document` can now also be a `PurchaseOrder`.
+- One migration (two columns). Until it runs, only the purchase order pages do not work.
+
 ### 0.19.0: purchase orders
 
 - *Purchases → Purchase orders*: order from a supplier with lines from your products (their purchase price is filled in), print the order or save it as PDF, then **Receive** adds the products to the stock and **Record the supplier's invoice** creates the expense.

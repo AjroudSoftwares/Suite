@@ -10,5 +10,5 @@ namespace App;
  */
 final class Suite
 {
-    public const string VERSION = '0.19.0';
+    public const string VERSION = '0.20.0';
 }

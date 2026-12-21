@@ -14,9 +14,12 @@ use App\Entity\Supplier;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Mime\Email;
 
 class PurchaseOrderTest extends WebTestCase
 {
+    private const string CANCEL = 'Annuler (ou clore) la commande';
+
     private KernelBrowser $browser;
     private EntityManagerInterface $em;
 
@@ -29,7 +32,7 @@ class PurchaseOrderTest extends WebTestCase
 
     public function testFromTheOrderToTheStockAndTheExpense(): void
     {
-        $this->em->persist($supplier = (new Supplier())->setName('Parts Ltd')->setAddress('1 Dock Road'));
+        $this->em->persist($supplier = (new Supplier())->setName('Parts Ltd')->setEmail('orders@parts.example')->setAddress('1 Dock Road'));
         $this->em->persist($router = (new Product())->setName('Router')->setType('product')->setUnit('pc')->setUnitPrice(320)->setPurchasePrice(210)->setStockTracked(true));
         $this->em->persist($order = (new PurchaseOrder())->setSupplier($supplier)->setTva(0.19)->setNotes('Deliver before noon')
             ->addLine((new PurchaseOrderLine())->setProduct($router)->setQuantity(3))
@@ -53,11 +56,11 @@ class PurchaseOrderTest extends WebTestCase
 
         $this->press($id, 'ordered', 'Marquer comme commandé');
         $this->assertSame('ordered', $this->order($id)->getStatus());
-        $this->press($id, 'receive', 'Réceptionner');
+        $this->press($id, 'receive', 'Réceptionner'); // everything, as proposed
         $this->assertSame('received', $this->order($id)->getStatus());
         $this->assertSame(3.0, $this->em->find(Product::class, $router->getId())->getStock());
         $this->press($id, 'receive', 'Réceptionner');
-        $this->press($id, 'cancel', 'Annuler la commande');
+        $this->press($id, 'cancel', self::CANCEL);
         $this->assertSame('received', $this->order($id)->getStatus());
         $this->assertSame(1, $this->em->getRepository(StockMovement::class)->count(['reference' => $order->getReference()]), 'received once');
 
@@ -74,6 +77,62 @@ class PurchaseOrderTest extends WebTestCase
         $this->assertSame(0, $this->em->getRepository(Expense::class)->count(['supplier' => $supplier->getId()]));
     }
 
+    public function testAPartialDeliveryLeavesTheRestExpected(): void
+    {
+        $this->em->persist($supplier = (new Supplier())->setName('Slow Ltd'));
+        $this->em->persist($cable = (new Product())->setName('Cable')->setType('product')->setUnitPrice(5)->setPurchasePrice(2)->setStockTracked(true));
+        $this->em->persist($order = (new PurchaseOrder())->setSupplier($supplier)->addLine($line = (new PurchaseOrderLine())->setProduct($cable)->setQuantity(10)));
+        $this->em->flush();
+        [$id, $field] = [(int) $order->getId(), 'received[' . $line->getId() . ']'];
+        $stock = fn (): float => (float) $this->em->find(Product::class, $cable->getId())?->getStock();
+
+        $this->press($id, 'receive', 'Réceptionner', [$field => '0']);
+        $this->assertSame('draft', $this->order($id)->getStatus(), 'nothing arrived');
+        $this->press($id, 'receive', 'Réceptionner', [$field => '4']);
+        $this->assertSame('partial', $this->order($id)->getStatus());
+        $this->assertSame([4.0, 6.0], [$stock(), $this->order($id)->getLines()[0]->getRemaining()]);
+        $this->press($id, 'ordered', 'Marquer comme commandé');
+        $this->assertSame('partial', $this->order($id)->getStatus());
+        $this->press($id, 'receive', 'Réceptionner', [$field => '50']);
+        $this->assertSame('received', $this->order($id)->getStatus());
+        $this->assertSame(10.0, $stock(), 'never more than ordered');
+
+        $supplier = $this->em->find(Supplier::class, $supplier->getId());
+        $this->em->persist($second = (new PurchaseOrder())->setSupplier($supplier)->addLine($line = (new PurchaseOrderLine())->setDescription('Desk')->setQuantity(2)->setUnitPrice(90)));
+        $this->em->flush();
+        $id = (int) $second->getId();
+        $this->press($id, 'receive', 'Réceptionner', ['received[' . $line->getId() . ']' => '1']);
+        $this->press($id, 'cancel', self::CANCEL);
+        $this->assertTrue($this->order($id)->isReceived(), 'closed: the rest is given up');
+    }
+
+    public function testSentToTheSupplierAsASignedLink(): void
+    {
+        $this->em->persist($supplier = (new Supplier())->setName('Parts Ltd')->setEmail('orders@parts.example'));
+        $this->em->persist($order = (new PurchaseOrder())->setSupplier($supplier)->setCurrency('EUR')->addLine((new PurchaseOrderLine())->setDescription('Screen')->setQuantity(2)->setUnitPrice(150)));
+        $this->em->flush();
+        $id = (int) $order->getId();
+
+        $crawler = $this->browser->request('GET', "/admin/purchase-order/action/send?id=$id");
+        $this->assertSelectorTextContains('.admin-confirm', 'orders@parts.example');
+        $this->browser->submit($crawler->selectButton('Envoyer au fournisseur')->form(['locale' => 'en']));
+        $email = $this->getMailerMessage();
+        $this->assertInstanceOf(Email::class, $email);
+        $this->assertSame('Purchase order ' . $order->getReference(), $email->getSubject());
+        $this->assertSame('orders@parts.example', $email->getTo()[0]->getAddress());
+        $this->assertSame(1, preg_match('#href="(http://localhost/en/purchase-order/[^"]+)"#', (string) $email->getHtmlBody(), $match));
+        $this->assertSame('ordered', $this->order($id)->getStatus());
+        $this->assertNotNull($this->order($id)->getSentAt());
+
+        $this->browser->restart();
+        $this->browser->request('GET', html_entity_decode($match[1]));
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorTextContains('main', 'Screen');
+        $this->assertSame('noindex', $this->browser->getResponse()->headers->get('X-Robots-Tag'));
+        $this->browser->request('GET', "/en/purchase-order/$id");
+        $this->assertResponseStatusCodeSame(403, 'only with the signature');
+    }
+
     public function testAnOrderWithoutLinesIsNotReceived(): void
     {
         $this->em->persist($supplier = (new Supplier())->setName('Empty Ltd'));
@@ -84,11 +143,12 @@ class PurchaseOrderTest extends WebTestCase
         $this->assertSame('draft', $this->order((int) $order->getId())->getStatus());
     }
 
-    private function press(int $id, string $action, string $button): void
+    /** @param array<string, string> $fields */
+    private function press(int $id, string $action, string $button, array $fields = []): void
     {
         $crawler = $this->browser->request('GET', "/admin/purchase-order/action/$action?id=$id");
         $this->assertResponseIsSuccessful();
-        $this->browser->submit($crawler->selectButton($button)->form());
+        $this->browser->submit($crawler->selectButton($button)->form($fields));
         $this->assertResponseRedirects();
     }
 
