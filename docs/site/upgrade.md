@@ -23,6 +23,12 @@ With Claude Code, ask it to "upgrade the suite": the repository's `suite-upgrade
 
 ## Notes by version
 
+### 0.19.0: purchase orders
+
+- *Purchases → Purchase orders*: order from a supplier with lines from your products (their purchase price is filled in), print the order or save it as PDF, then **Receive** adds the products to the stock and **Record the supplier's invoice** creates the expense.
+- In the data API as `purchase_order` and `purchase_order_line`. AI apps can prepare orders, reviewed like the rest; receiving is a button in the admin.
+- One migration (two new tables). Until it runs, only the purchase order pages do not work.
+
 ### 0.18.0: records stay linked
 
 - The database now refuses to delete a record that others need, such as a client with quotes or invoices, or a supplier with expenses; the admin says so. Deleting anything else applies its rule: an invoice's payments go with it, a client's tasks stay without a client.

@@ -1,0 +1,75 @@
+{#- A purchase order to print or save as PDF (PurchaseOrderController). Same look as document.html.twig. -#}
+<!DOCTYPE html>
+<html lang="{{ app.request.locale }}"{{ app.request.locale == 'ar' ? ' dir="rtl"' }}>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    {# The browser suggests the title as file name when saving as PDF. #}
+    <title>{{ 'admin.purchase_order.print_title'|trans }} {{ order.reference }} - {{ order.supplier }}</title>
+    <style>
+        body { margin: 0; background: #f3f5f8; color: #1d2433; font: 15px/1.5 system-ui, "Segoe UI", Tahoma, sans-serif; }
+        main { max-width: 800px; margin: 24px auto; padding: 32px; background: #fff; border-radius: 8px; }
+        header, .parties { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 24px; margin-bottom: 28px; }
+        h1 { margin: 0 0 8px; font-size: 24px; }
+        h2 { margin: 0 0 6px; font-size: 13px; text-transform: uppercase; color: #5b6577; }
+        p { margin: 0 0 4px; }
+        .meta { text-align: end; }
+        .scroll { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 10px 8px; border-bottom: 1px solid #dfe4ec; text-align: start; vertical-align: top; }
+        .num { text-align: end; white-space: nowrap; }
+        tfoot td { border: 0; padding-block: 4px; }
+        .notes { margin-top: 28px; }
+        button { display: block; margin: 0 auto 32px; padding: 10px 24px; border: 0; border-radius: 6px; background: #0b5ed7; color: #fff; font: inherit; cursor: pointer; }
+        @page { size: A4; margin: 14mm; }
+        @media print { body { background: #fff; } main { margin: 0; padding: 0; max-width: none; } button { display: none; } }
+    </style>
+</head>
+<body>
+<main>
+    <header>
+        <div>
+            <h2>{{ company.name }}</h2>
+            {# Buyer details: the same texts as our invoices (company/translations) #}
+            <p>{{ ['invoice.address', 'invoice.phone', 'invoice.email', 'invoice.mf']|map(key => key|trans|e)|filter(line => line)|join('<br>')|raw }}</p>
+        </div>
+        <div class="meta">
+            <h1>{{ 'admin.purchase_order.print_title'|trans }}</h1>
+            <p><strong>{{ order.reference }}</strong></p>
+            <p>{{ 'admin.purchase_order.date'|trans }} : {{ order.date|format_date }}</p>
+            {% if order.expectedDate %}<p>{{ 'admin.purchase_order.expectedDate'|trans }} : {{ order.expectedDate|format_date }}</p>{% endif %}
+        </div>
+    </header>
+    <section class="parties">
+        <div>
+            <h2>{{ 'admin.purchase_order.supplier'|trans }}</h2>
+            <p><strong>{{ order.supplier }}</strong></p>
+            {% for line in [order.supplier.address, order.supplier.email, order.supplier.phone, order.supplier.taxId]|filter(line => line) %}<p>{{ line|nl2br }}</p>{% endfor %}
+        </div>
+    </section>
+    <div class="scroll">
+        <table>
+            <thead><tr><th>{{ 'invoice.payment_description'|trans }}</th><th class="num">{{ 'invoice.quantity'|trans }}</th><th class="num">{{ 'invoice.unit_price'|trans }}</th><th class="num">{{ 'invoice.payment_total'|trans }}</th></tr></thead>
+            <tbody>
+            {% for line in order.lines %}
+                <tr>
+                    <td>{{ line.description|nl2br }}{% if line.product and line.product.sku %} <small>({{ line.product.sku }})</small>{% endif %}</td>
+                    <td class="num">{{ line.quantity|format_number({max_fraction_digit: 2}) }}{{ line.unit ? ' ' ~ line.unit }}</td>
+                    <td class="num">{{ (line.unitPrice ?? 0)|format_currency(order.currency) }}</td>
+                    <td class="num">{{ line.total|format_currency(order.currency) }}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+            <tfoot>
+                <tr><td colspan="3" class="num">{{ 'invoice.subtotal'|trans }}</td><td class="num">{{ order.amount|format_currency(order.currency) }}</td></tr>
+                <tr><td colspan="3" class="num">{{ 'invoice.vat'|trans }} ({{ order.tva|format_percent_number({max_fraction_digit: 2}) }})</td><td class="num">{{ order.taxAmount|format_currency(order.currency) }}</td></tr>
+                <tr><td colspan="3" class="num"><strong>{{ 'admin.purchase_order.total'|trans }}</strong></td><td class="num"><strong>{{ order.total|format_currency(order.currency) }}</strong></td></tr>
+            </tfoot>
+        </table>
+    </div>
+    {% if order.notes %}<section class="notes"><h2>{{ 'admin.purchase_order.notes'|trans }}</h2><p>{{ order.notes|nl2br }}</p></section>{% endif %}
+</main>
+<button type="button" onclick="window.print()">{{ 'admin.action.print'|trans }}</button>
+</body>
+</html>

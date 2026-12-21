@@ -8,6 +8,7 @@ use App\Api\ContentNormalizer;
 use App\Api\ContentResources;
 use App\Backup\DatabaseBackup;
 use App\Storage\Storages;
+use Doctrine\DBAL\Exception\TableNotFoundException;
 use Doctrine\ORM\EntityManagerInterface;
 use League\Flysystem\FilesystemException;
 use League\Flysystem\FilesystemOperator;
@@ -99,9 +100,8 @@ final readonly class DataExport
         fputcsv($csvOut, $columns, escape: '');
         fwrite($jsonOut, '[');
 
-        $repository = $this->entityManager->getRepository($definition['class']);
         $count = 0;
-        for ($offset = 0; ($records = $repository->findBy([], ['id' => 'ASC'], self::PAGE, $offset)) !== []; $offset += self::PAGE) {
+        for ($offset = 0; ($records = $this->page($definition['class'], $offset)) !== []; $offset += self::PAGE) {
             foreach ($records as $record) {
                 $data = $this->normalizer->normalize($definition, $record);
                 fwrite($jsonOut, ($count++ > 0 ? ',' : '') . "\n" . json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
@@ -114,6 +114,20 @@ final readonly class DataExport
         fclose($csvOut);
 
         return [$json, $csv, $count];
+    }
+
+    /**
+     * @param class-string $class
+     *
+     * @return list<object>
+     */
+    private function page(string $class, int $offset): array
+    {
+        try {
+            return $this->entityManager->getRepository($class)->findBy([], ['id' => 'ASC'], self::PAGE, $offset);
+        } catch (TableNotFoundException) {
+            return []; // its migration has not run yet
+        }
     }
 
     /** @param array<string, mixed> $data */

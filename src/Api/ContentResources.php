@@ -18,6 +18,8 @@ use App\Entity\Notification;
 use App\Entity\Payment;
 use App\Entity\Product;
 use App\Entity\Prospect;
+use App\Entity\PurchaseOrder;
+use App\Entity\PurchaseOrderLine;
 use App\Entity\Quote;
 use App\Entity\Service;
 use App\Entity\Signed;
@@ -62,6 +64,7 @@ final class ContentResources
         Expense::class => ['category' => Expense::CATEGORIES],
         Product::class => ['type' => Product::TYPES],
         StockMovement::class => ['reason' => StockMovement::REASONS],
+        PurchaseOrder::class => ['status' => PurchaseOrder::STATUSES],
         Payment::class => ['method' => Payment::METHODS],
         Deal::class => ['stage' => Deal::STAGES],
         Task::class => ['type' => Task::TYPES],
@@ -82,6 +85,8 @@ final class ContentResources
         'supplier' => [Supplier::class, 'Suppliers (admin: Suppliers): who the company buys from; expenses point to them', ['name'], false],
         'product' => [Product::class, 'Products and services sold, the price list (admin: Products): unitPrice before tax, tva as a rate. stock is computed from stock movements', ['name'], false],
         'stock_movement' => [StockMovement::class, 'Stock movements (admin: Stock movements): product (id), date, quantity positive in / negative out, reason', ['product', 'date', 'quantity'], false],
+        'purchase_order' => [PurchaseOrder::class, 'Purchase orders (admin: Purchase orders): supplier (id), date and expectedDate as YYYY-MM-DD, tva as a rate, notes printed on the order; lines through purchase_order_line. Leave status to draft, ordered or cancelled: receiving, which adds the products to the stock, and recording the supplier invoice are buttons in the admin', ['supplier'], false],
+        'purchase_order_line' => [PurchaseOrderLine::class, 'Lines of purchase orders: purchaseOrder (id), product (id) or description, quantity, unit, unitPrice before tax. With a product, an empty description, unit and price are filled from it', ['purchaseOrder', 'quantity'], false],
         'deal' => [Deal::class, 'Deals, the sales pipeline (admin: Deals): prospect, stage, amount before tax, probability in percent, expectedClose', ['title'], false],
         'task' => [Task::class, 'Tasks and follow-ups (admin: Tasks): call, email, meeting, to-do for a prospect or deal, dueAt, done', ['title'], false],
         'time_entry' => [TimeEntry::class, 'Time spent (admin: Time entries): date, hours, description, prospect, billable, hourly rate, invoice once billed', ['date', 'hours', 'description'], false],

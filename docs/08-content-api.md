@@ -353,6 +353,39 @@ Stock movements (admin: Stock movements): product (id), date, quantity positive 
 | `createdBy` | `created_by_id` | ref | id(s) of `user`, read-only |
 | `modifiedBy` | `modified_by_id` | ref | id(s) of `user`, read-only |
 
+### `purchase_order`: table `purchase_order`
+Purchase orders (admin: Purchase orders): supplier (id), date and expectedDate as YYYY-MM-DD, tva as a rate, notes printed on the order; lines through purchase_order_line. Leave status to draft, ordered or cancelled: receiving, which adds the products to the stock, and recording the supplier invoice are buttons in the admin. Required to create: `supplier`.
+
+| Field | Column | Type | Notes |
+|---|---|---|---|
+| `number` | `number` | int |  |
+| `status` | `status` | string (20) |  |
+| `date` | `date` | date |  |
+| `expectedDate` | `expected_date` | date |  |
+| `receivedAt` | `received_at` | date |  |
+| `tva` | `tva` | number |  |
+| `currency` | `currency` | string (3) |  |
+| `notes` | `notes` | text |  |
+| `createdAt` | `created_at` | datetime | read-only |
+| `updatedAt` | `updated_at` | datetime | read-only |
+| `supplier` | `supplier_id` | ref | id(s) of `supplier` |
+| `expense` | `expense_id` | ref | id(s) of `expense` |
+| `lines` | (on the other table) | refs | id(s) of `purchase_order_line`, read-only |
+| `createdBy` | `created_by_id` | ref | id(s) of `user`, read-only |
+| `modifiedBy` | `modified_by_id` | ref | id(s) of `user`, read-only |
+
+### `purchase_order_line`: table `purchase_order_line`
+Lines of purchase orders: purchaseOrder (id), product (id) or description, quantity, unit, unitPrice before tax. With a product, an empty description, unit and price are filled from it. Required to create: `purchaseOrder`, `quantity`.
+
+| Field | Column | Type | Notes |
+|---|---|---|---|
+| `description` | `description` | text |  |
+| `quantity` | `quantity` | number |  |
+| `unit` | `unit` | string (20) |  |
+| `unitPrice` | `unit_price` | number |  |
+| `purchaseOrder` | `purchase_order_id` | ref | id(s) of `purchase_order` |
+| `product` | `product_id` | ref | id(s) of `product` |
+
 ### `deal`: table `deal`
 Deals, the sales pipeline (admin: Deals): prospect, stage, amount before tax, probability in percent, expectedClose. Required to create: `title`.
 

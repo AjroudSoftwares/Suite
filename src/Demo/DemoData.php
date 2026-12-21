@@ -16,6 +16,8 @@ use App\Entity\Invoice;
 use App\Entity\Payment;
 use App\Entity\Product;
 use App\Entity\Prospect;
+use App\Entity\PurchaseOrder;
+use App\Entity\PurchaseOrderLine;
 use App\Entity\Quote;
 use App\Entity\Signed;
 use App\Entity\StockMovement;
@@ -37,7 +39,7 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 final readonly class DemoData
 {
     /** Business tables emptied by reset(), children first. */
-    private const array PURGE = [Payment::class, StockMovement::class, TimeEntry::class, Task::class, Deal::class, DocumentLine::class, Signed::class, CreditNote::class, Invoice::class, Quote::class, Expense::class, Supplier::class, Product::class, Contact::class, AbstractProspect::class];
+    private const array PURGE = [Payment::class, StockMovement::class, TimeEntry::class, Task::class, Deal::class, DocumentLine::class, Signed::class, CreditNote::class, Invoice::class, Quote::class, PurchaseOrderLine::class, PurchaseOrder::class, Expense::class, Supplier::class, Product::class, Contact::class, AbstractProspect::class];
 
     public const string LOGIN = 'demo';
 
@@ -148,6 +150,12 @@ final readonly class DemoData
             $this->em->persist((new Expense())->setSupplier($suppliers[$s])->setReference($reference)->setCategory($category)->setDate($day($when))->setDueDate($day($when + 30))->setAmount($amount)->setTva($tva)->setCurrency('TND')->setPaidAt($paid ? $day($when + 2) : null)->setReceipt($receipt));
         }
 
+        // Purchase orders: one expected, one late
+        $this->em->persist($suppliers[] = (new Supplier())->setName('Mega Distribution IT')->setEmail('commandes@megadist.example')->setTaxId('0987654C'));
+        foreach ([[4, 10, -4, 6], [5, 25, -20, -2]] as [$p, $quantity, $when, $expected]) {
+            $this->em->persist((new PurchaseOrder())->setSupplier($suppliers[5])->setStatus('ordered')->setDate($day($when))->setExpectedDate($day($expected))->setTva(0.19)->addLine((new PurchaseOrderLine())->setProduct($products[$p])->setQuantity($quantity)));
+        }
+
         // Pipeline, tasks, time
         $deals = [];
         foreach ([
@@ -178,7 +186,7 @@ final readonly class DemoData
         }
         $this->em->flush();
 
-        $records = ['clients' => \count($clients) + \count($prospects), 'products' => \count($products), 'quotes' => \count($quotes), 'invoices' => \count($invoices), 'suppliers' => \count($suppliers), 'expenses' => 7, 'deals' => \count($deals), 'tasks' => 4, 'time entries' => 4];
+        $records = ['clients' => \count($clients) + \count($prospects), 'products' => \count($products), 'quotes' => \count($quotes), 'invoices' => \count($invoices), 'suppliers' => \count($suppliers), 'expenses' => 7, 'purchase orders' => 2, 'deals' => \count($deals), 'tasks' => 4, 'time entries' => 5];
         $this->dispatcher->dispatch(new DemoDataEvent(['quote' => $quotes, 'invoice' => $invoices, 'expense' => $this->em->getRepository(Expense::class)->findBy([], ['id' => 'DESC'], 2), 'deal' => $deals]));
 
         return $records;
