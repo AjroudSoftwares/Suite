@@ -6,6 +6,7 @@ namespace App\Demo;
 
 use App\Entity\AbstractProspect;
 use App\Entity\Admin;
+use App\Entity\Attachment;
 use App\Entity\Client;
 use App\Entity\Contact;
 use App\Entity\CreditNote;
@@ -39,7 +40,7 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 final readonly class DemoData
 {
     /** Business tables emptied by reset(), children first. */
-    private const array PURGE = [Payment::class, StockMovement::class, TimeEntry::class, Task::class, Deal::class, DocumentLine::class, Signed::class, CreditNote::class, Invoice::class, Quote::class, PurchaseOrderLine::class, PurchaseOrder::class, Expense::class, Supplier::class, Product::class, Contact::class, AbstractProspect::class];
+    private const array PURGE = [Attachment::class, Payment::class, StockMovement::class, TimeEntry::class, Task::class, Deal::class, DocumentLine::class, Signed::class, CreditNote::class, Invoice::class, Quote::class, PurchaseOrderLine::class, PurchaseOrder::class, Expense::class, Supplier::class, Product::class, Contact::class, AbstractProspect::class];
 
     public const string LOGIN = 'demo';
 

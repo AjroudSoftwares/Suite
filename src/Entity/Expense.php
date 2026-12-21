@@ -67,7 +67,7 @@ class Expense implements \Stringable
     #[ORM\Column(type: 'date_immutable', nullable: true)]
     private ?\DateTimeImmutable $paidAt = null;
 
-    /** Photo or screenshot of the original (stored through App\Storage\Storages). */
+    /** Photo or screenshot of the original: a key of the private files (App\Backoffice\MediaStorage). */
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $receipt = null;
 

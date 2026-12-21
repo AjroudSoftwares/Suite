@@ -6,6 +6,7 @@ namespace App\Api;
 
 use App\Entity\AbstractProspect;
 use App\Entity\AbstractQuote;
+use App\Entity\Attachment;
 use App\Entity\Client;
 use App\Entity\Contact;
 use App\Entity\CreditNote;
@@ -53,8 +54,8 @@ final class ContentResources
     public const DEFAULT_LOCALE = 'fr';
 
 
-    /** Never exposed, not even read: credentials and permissions. */
-    private const HIDDEN = [User::class => ['password', 'roles'], Client::class => ['password']];
+    /** Never exposed, not even read: credentials, permissions, places in the storage. */
+    private const HIDDEN = [User::class => ['password', 'roles'], Client::class => ['password'], Attachment::class => ['path']];
 
     /** Values set by the application (listeners, setters, uploads): returned, never written. */
     private const DERIVED = [Product::class => ['stock'], Deal::class => ['closedAt'], Task::class => ['doneAt'], Expense::class => ['receipt'], PurchaseOrder::class => ['receivedAt', 'sentAt'], PurchaseOrderLine::class => ['received']];
@@ -90,6 +91,7 @@ final class ContentResources
         'deal' => [Deal::class, 'Deals, the sales pipeline (admin: Deals): prospect, stage, amount before tax, probability in percent, expectedClose', ['title'], false],
         'task' => [Task::class, 'Tasks and follow-ups (admin: Tasks): call, email, meeting, to-do for a prospect or deal, dueAt, done', ['title'], false],
         'time_entry' => [TimeEntry::class, 'Time spent (admin: Time entries): date, hours, description, prospect, billable, hourly rate, invoice once billed', ['date', 'hours', 'description'], false],
+        'attachment' => [Attachment::class, 'Files kept with a record (contracts, delivery notes, PDFs): recordType is a resource name of this API and recordId its id. Read-only: files are added and opened from the record\'s page in the admin', [], true],
         'signature' => [Signed::class, 'Signed invoice links (admin: invoice signature). Ids are ULIDs', [], true],
         'notification' => [Notification::class, 'Admin notifications (bell icon in the admin)', ['title'], false],
         'user' => [User::class, 'Admin accounts. Read-only; password and roles are never exposed', [], true],

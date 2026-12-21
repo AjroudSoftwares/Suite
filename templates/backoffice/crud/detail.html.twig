@@ -1,0 +1,7 @@
+{#- Every record's page: the bundle's, then the files kept with the record. -#}
+{% extends '@AjroudAdmin/crud/detail.html.twig' %}
+
+{% block content %}
+    {{ parent() }}
+    {% if is_granted('ROLE_ADMIN') %}{{ include('backoffice/_attachments.html.twig', {record: entity}, with_context = false) }}{% endif %}
+{% endblock %}

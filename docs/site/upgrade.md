@@ -23,6 +23,13 @@ With Claude Code, ask it to "upgrade the suite": the repository's `suite-upgrade
 
 ## Notes by version
 
+### 0.21.0: attachments
+
+- Every record's page (client, invoice, expense, purchase order…) has an **Attachments** card: contracts, delivery notes, PDFs, up to 20 MB per file. Only administrators can open them. They are deleted with the record.
+- They are stored with the private files (`LOCAL_FILES_DIR`, or Azure Blob with the `cloud` module) and included in *Export everything*. The data API lists them as `attachment`, read-only, without the files.
+- **Privacy fix**: photos of receipts on expenses used to be stored with the site's public images, so someone who guessed the address could open them. New ones are private, and the hourly job (`app:tick`) moves the old ones. Run `php bin/console app:tick` to move them right after upgrading.
+- One migration (one new table). Until it runs, the card does not appear.
+
 ### 0.20.0: send orders, partial deliveries
 
 - Purchase orders: **Send to the supplier** emails a private link (valid 60 days) to view and print the order. **Receive** now asks what arrived on each line, so a delivery can come in several parts; cancelling a partly received order closes it.

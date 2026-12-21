@@ -18,8 +18,9 @@ Get started{: .btn .btn-primary .mr-2 } Connect your AI{: .btn .mr-2 } [Try the 
 - **Back office** (`/admin`):
   - sales: requests, prospects, clients, deals on a pipeline board, tasks, time tracking;
   - billing: quotes, invoices (recurring too), credit notes, payments, a VAT summary per month, quarter or year;
-  - purchases: suppliers, expenses with receipts;
+  - purchases: suppliers, purchase orders, expenses with receipts;
   - stock: products, stock movements;
+  - private files attached to any record;
   - files, logs, backups, migrations.
 - **Your AI in the loop** (Enterprise): connect Claude, ChatGPT, Microsoft Copilot, VS Code, Codex, Gemini CLI, Cursor or any MCP app. Then:
   - it scans receipts and supplier invoices;

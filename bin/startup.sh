@@ -20,7 +20,8 @@ rm -rf "$root/var/cache"
 
 # Public demo: an App Service whose name contains "demo" (config/demo_env.php gives it its settings). Its data lives
 # in /home/data, owned by the PHP-FPM user; the first start installs it and loads the demo company, in the
-# background so the site comes up (about a minute of errors meanwhile); later starts run pending migrations. The first admin's password is in
+# background so the site comes up (about a minute of errors meanwhile); later starts run pending migrations and
+# reload the demo company. The first admin's password is in
 # /home/data/.admin-password (root only); visitors log in as demo / demo. SUITE_DEMO=0 turns all this off.
 site_name=$(printf '%s' "${WEBSITE_SITE_NAME:-}" | tr '[:upper:]' '[:lower:]')
 case "$site_name" in *demo*) demo=${SUITE_DEMO:-1} ;; *) demo=0 ;; esac
@@ -42,8 +43,9 @@ if [ "$demo" = 1 ]; then
                 && php bin/console suite:demo:load --reset --no-interaction"
         ) > "$data/install.log" 2>&1 &
     else
-        # Each deploy: pending migrations at once (app:migrate backs up first), so the demo never waits for a click.
-        ( cd "$root" && su -s /bin/sh nobody -c "php bin/console app:migrate --no-interaction" ) > "$data/migrate.log" 2>&1 &
+        # Each start: pending migrations (app:migrate backs up first), then fresh demo data, so a release's new examples
+        # show at once and not after the nightly reset.
+        ( cd "$root" && su -s /bin/sh nobody -c "php bin/console app:migrate --no-interaction && php bin/console suite:demo:load --reset --no-interaction" ) > "$data/migrate.log" 2>&1 &
     fi
 fi
 

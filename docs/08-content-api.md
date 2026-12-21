@@ -447,6 +447,21 @@ Time spent (admin: Time entries): date, hours, description, prospect, billable, 
 | `createdBy` | `created_by_id` | ref | id(s) of `user`, read-only |
 | `modifiedBy` | `modified_by_id` | ref | id(s) of `user`, read-only |
 
+### `attachment`: table `attachment` (read-only)
+Files kept with a record (contracts, delivery notes, PDFs): recordType is a resource name of this API and recordId its id. Read-only: files are added and opened from the record's page in the admin.
+
+| Field | Column | Type | Notes |
+|---|---|---|---|
+| `recordType` | `record_type` | string (50) | read-only |
+| `recordId` | `record_id` | string (36) | read-only |
+| `name` | `name` | string (255) | read-only |
+| `mimeType` | `mime_type` | string (100) | read-only |
+| `size` | `size` | int | read-only |
+| `createdAt` | `created_at` | datetime | read-only |
+| `updatedAt` | `updated_at` | datetime | read-only |
+| `createdBy` | `created_by_id` | ref | id(s) of `user`, read-only |
+| `modifiedBy` | `modified_by_id` | ref | id(s) of `user`, read-only |
+
 ### `signature`: table `signed` (read-only)
 Signed invoice links (admin: invoice signature). Ids are ULIDs.
 

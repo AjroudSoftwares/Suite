@@ -42,6 +42,7 @@ Every class of `src/` is a service (autowired, autoconfigured), except entities 
 | React to data API writes | `App\Event\ContentWrittenEvent` |
 | Add demo data | `App\Event\DemoDataEvent` |
 | Provide a core feature | implement `App\Api\ContentApiWrites`, `App\Api\AgentAccess`, `App\Storage\CloudStorage` or `App\Backup\OffsiteBackups` |
+| Let a module's records have attachments | nothing to do once they are in the data API (`App\Api\ApiResourceProvider`); a template of your own that replaces `crud/detail.html.twig` includes `backoffice/_attachments.html.twig` |
 | Show a hint when a module is installed | `suite_has_module('name')` in Twig |
 
 `tests/Application/ExtensionPointsTest.php` shows each event in use. The full rules are in [modules/README.md](https://github.com/AjroudSoftwares/Suite/blob/main/modules/README.md).

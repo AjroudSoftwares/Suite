@@ -6,7 +6,7 @@ description: Read and write Ajroud Suite data over HTTP with a token, from scrip
 
 # Data API
 
-Every resource of the suite can be read over HTTP. This covers the service catalogue, requests, prospects, clients, quotes, invoices and their lines, credit notes, payments, suppliers, purchase orders, expenses, products, stock, deals, tasks and time. Writing needs the Enterprise `mcp` module. In Community, writes answer 403.
+Every resource of the suite can be read over HTTP. This covers the service catalogue, requests, prospects, clients, quotes, invoices and their lines, credit notes, payments, suppliers, purchase orders, expenses, products, stock, deals, tasks, time and the list of attached files. Writing needs the Enterprise `mcp` module. In Community, writes answer 403.
 
 ## Access
 

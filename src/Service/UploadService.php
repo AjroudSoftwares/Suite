@@ -71,6 +71,39 @@ final readonly class UploadService
         $this->storages->files()->delete(self::plainName($name));
     }
 
+    /** Stores a file only administrators may open, under a name nobody can guess. @return string its key, for readPrivate() */
+    public function storePrivate(UploadedFile $file, string $folder): string
+    {
+        $key = self::privateKey($folder, $file->guessExtension() ?? 'bin');
+        $this->put($this->storages->files(), $key, $file);
+
+        return $key;
+    }
+
+    public static function privateKey(string $folder, string $extension): string
+    {
+        return \sprintf('%s/%s.%s', $folder, bin2hex(random_bytes(16)), strtolower($extension));
+    }
+
+    /** @return resource|null null when the file is gone from the storage */
+    public function readPrivate(string $key)
+    {
+        try {
+            return $this->storages->files()->readStream($key);
+        } catch (FilesystemException) {
+            return null;
+        }
+    }
+
+    public function deletePrivate(string $key): void
+    {
+        try {
+            $this->storages->files()->delete($key);
+        } catch (FilesystemException) {
+            // already gone
+        }
+    }
+
     /** @return string key relative to public/, as stored in the database */
     public function uploadImage(UploadedFile $file, string $folder = 'projects'): string
     {

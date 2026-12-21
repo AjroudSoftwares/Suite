@@ -1,0 +1,42 @@
+{#- The files kept with a record (AttachmentController): list, add, delete. Receives `record`. -#}
+{% trans_default_domain 'messages' %}
+{% set attachments = backoffice_attachments(record) %}
+{% if attachments is not null %}
+    <section class="card admin-card mt-3" id="attachments" aria-labelledby="attachments-title">
+        <div class="card-body">
+            <h2 class="h6" id="attachments-title">{{ admin_icon('bi:paperclip') }} {{ 'admin.attachments.title'|trans }}{% if attachments.files %} ({{ attachments.files|length }}){% endif %}</h2>
+            {% if attachments.files is empty %}
+                <p class="text-body-secondary">{{ 'admin.attachments.none'|trans }}</p>
+            {% else %}
+                <ul class="list-group list-group-flush mb-3">
+                    {% for file in attachments.files %}
+                        <li class="list-group-item bg-transparent px-0 d-flex align-items-center gap-2">
+                            <div class="flex-grow-1 text-break">
+                                <a href="{{ path('admin_attachment_open', {id: file.id}) }}" target="_blank" rel="noopener" dir="auto">{{ file.name }}</a>
+                                <div class="small text-body-secondary">{{ file.size < 1000000 ? (file.size / 1000)|round(0, 'ceil') ~ ' KB' : (file.size / 1000000)|format_number({fraction_digit: 1}) ~ ' MB' }} · {{ admin_format_date(file.createdAt) }}{% if file.createdBy %} · {{ file.createdBy.userIdentifier }}{% endif %}</div>
+                            </div>
+                            <form action="{{ path('admin_attachment_delete', {id: file.id}) }}" method="post" onsubmit="return confirm('{{ 'admin.files.delete_confirm'|trans|e('js') }}')">
+                                <input type="hidden" name="_token" value="{{ csrf_token('admin_attachments') }}">
+                                <input type="hidden" name="back" value="{{ app.request.requestUri }}">
+                                <button type="submit" class="btn admin-icon-btn" aria-label="{{ 'admin.files.delete'|trans }}: {{ file.name }}" title="{{ 'admin.files.delete'|trans }}">{{ admin_icon('bi:trash') }}</button>
+                            </form>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+            {% if suite_demo %}
+                <p class="small text-body-secondary mb-0">{{ 'admin.attachments.demo'|trans }}</p>
+            {% else %}
+                <form class="d-flex flex-wrap gap-2" action="{{ path('admin_attachment_add', {type: attachments.type, record: attachments.id}) }}" method="post" enctype="multipart/form-data">
+                    <input type="hidden" name="_token" value="{{ csrf_token('admin_attachments') }}">
+                    <input type="hidden" name="back" value="{{ app.request.requestUri }}">
+                    <div class="flex-grow-1">
+                        <input type="file" class="form-control" name="files[]" multiple required aria-label="{{ 'admin.attachments.choose'|trans }}" aria-describedby="attachments-help">
+                    </div>
+                    <button type="submit" class="btn btn-outline-secondary">{{ admin_icon('bi:upload') }}<span>{{ 'admin.attachments.add'|trans }}</span></button>
+                    <div class="form-text w-100 mt-0" id="attachments-help">{{ 'admin.attachments.help'|trans({'%size%': constant('App\\Service\\Attachments::MAX_BYTES') / 1024 / 1024}) }}</div>
+                </form>
+            {% endif %}
+        </div>
+    </section>
+{% endif %}
