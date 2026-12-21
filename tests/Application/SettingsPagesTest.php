@@ -156,6 +156,12 @@ class SettingsPagesTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         $this->assertSelectorExists('.admin-card'); // off-site status: modules/cloud/tests
         $this->assertSelectorExists('a[href="/admin/settings/backups"]'); // menu entry
+        $this->assertSelectorNotExists('#broken-links');
+
+        $this->em->getConnection()->executeStatement('PRAGMA defer_foreign_keys = ON'); // until the test's rollback: such a link can no longer be saved
+        $this->em->getConnection()->executeStatement("INSERT INTO task (title, type, due_at, created_by_id, created_at, updated_at) VALUES ('Orphan', 'call', '2026-12-01 10:00:00', 999999, '2026-12-01 10:00:00', '2026-12-01 10:00:00')");
+        $this->browser->request('GET', '/admin/settings/backups');
+        $this->assertSelectorTextContains('#broken-links', 'task.created_by_id');
 
         $this->browser->request('POST', '/admin/settings/backups/run', ['_token' => 'wrong']);
         $this->assertResponseStatusCodeSame(403);

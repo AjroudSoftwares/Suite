@@ -4,7 +4,7 @@
   "minimum-stability": "stable",
   "prefer-stable": true,
   "provide": {
-    "ajroud-suite/core": "0.17.0"
+    "ajroud-suite/core": "0.18.0"
   },
   "require": {
     "php": ">=8.5",

@@ -10,7 +10,7 @@ Billing extras on top of Community billing (quotes, invoices, numbering, printin
 | Accept endpoint `POST /{_locale}/document/{id}/accept` (route `quote_accept`), signed URL = credential, valid 1 day, returns to the page it came from | `src/Controller/AcceptanceController.php` |
 | Records the acceptance once, admin notification + email to `OWNER_EMAILS` | `src/QuoteAcceptance.php` |
 | Automatic payment reminders, opt-in (Paramètres → Payment reminders, route `billing_reminders`): on each `TickEvent`, a sent unpaid invoice N days past due (steps, default 7, 21, 45; each step valid 7 days) is sent again with the core reminder wording, once per step | `src/PaymentReminders.php`, `src/Controller/RemindersController.php`, `src/Entity/`, `migrations/` (tables `billing_reminder`, `billing_reminder_settings`) |
-| "Invoice the time" on the selected time entries (batch) or on a client (all their unbilled time): one draft invoice per client, a line per entry (hours × hourly rate), VAT rate and currency of the client's latest invoice, due in 30 days. Entries get their `invoice`, so they are billed once; deleting the invoice frees them | `src/TimeInvoicing.php`, `src/Admin/`, `src/EventListener/FreeTimeOfDeletedInvoice.php` |
+| "Invoice the time" on the selected time entries (batch) or on a client (all their unbilled time): one draft invoice per client, a line per entry (hours × hourly rate), VAT rate and currency of the client's latest invoice, due in 30 days. Entries get their `invoice`, so they are billed once; deleting the invoice frees them (`ON DELETE SET NULL`) | `src/TimeInvoicing.php`, `src/Admin/` |
 
 Without this module the quote page is read-only (Community): `DocumentPageEvent` has no listener and the template shows no button.
 

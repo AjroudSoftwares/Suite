@@ -23,6 +23,13 @@ With Claude Code, ask it to "upgrade the suite": the repository's `suite-upgrade
 
 ## Notes by version
 
+### 0.18.0: records stay linked
+
+- The database now refuses to delete a record that others need, such as a client with quotes or invoices, or a supplier with expenses; the admin says so. Deleting anything else applies its rule: an invoice's payments go with it, a client's tasks stay without a client.
+- Users can still be deleted: what they created stays, without their name.
+- Paramètres → Sauvegardes lists links to records deleted before this version. Nothing breaks if you leave them; `php bin/console app:sqlite --repair-links` backs the database up, then repairs them.
+- No migration. If you run your own schema changes on SQLite, turn foreign keys off first (`PRAGMA foreign_keys = OFF`); `app:migrate` does it for you.
+
 ### 0.17.0: invoice the time spent
 
 - The `billing-pro` module adds *Invoice the time* to time entries (selected rows) and to clients (all their unbilled time): one draft invoice per client, one line per entry, with the VAT rate and currency of the client's latest invoice. Deleting the invoice frees its time.

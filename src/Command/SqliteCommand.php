@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Command;
 
+use App\Backup\BrokenLinks;
 use App\Backup\DatabaseBackup;
 use Doctrine\DBAL\Connection;
 use PDO;
@@ -25,7 +26,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 #[AsCommand(name: 'app:sqlite', description: 'SQLite health report, journal mode switch and rotated backups')]
 final class SqliteCommand extends Command
 {
-    public function __construct(private readonly Connection $connection, private readonly DatabaseBackup $backups)
+    public function __construct(private readonly Connection $connection, private readonly DatabaseBackup $backups, private readonly BrokenLinks $links)
     {
         parent::__construct();
     }
@@ -38,7 +39,8 @@ final class SqliteCommand extends Command
             ->addOption('keep', null, InputOption::VALUE_REQUIRED, 'With --backup: delete backups older than this many days', '14')
             ->addOption('offsite', null, InputOption::VALUE_NONE, 'With --backup: also upload a gzipped copy to the Blob container "backups"')
             ->addOption('offsite-keep', null, InputOption::VALUE_REQUIRED, 'With --offsite: delete off-site copies older than this many days', '30')
-            ->addOption('full-check', null, InputOption::VALUE_NONE, 'Run PRAGMA integrity_check instead of the faster quick_check');
+            ->addOption('full-check', null, InputOption::VALUE_NONE, 'Run PRAGMA integrity_check instead of the faster quick_check')
+            ->addOption('repair-links', null, InputOption::VALUE_NONE, 'Back up, then empty the links to records that no longer exist (or delete the record when its rule says so)');
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
@@ -79,6 +81,14 @@ final class SqliteCommand extends Command
 
         if (false !== $backupDir = $input->getOption('backup')) {
             $status = max($status, $this->backup($io, $backupDir ?: null, (int) $input->getOption('keep'), $input->getOption('offsite') ? (int) $input->getOption('offsite-keep') : null));
+        }
+
+        if ($input->getOption('repair-links') && $this->links->find() !== []) {
+            $backup = $this->backup($io, null, 14, null);
+            if ($backup !== self::SUCCESS) {
+                return $backup; // never without a copy to go back to
+            }
+            $io->success(vsprintf('Links repaired: %d emptied, %d record(s) deleted, %d left for you to decide.', $this->links->repair()));
         }
 
         return max($status, $this->report($io, $pdo, $path, (bool) $input->getOption('full-check')));
@@ -123,6 +133,12 @@ final class SqliteCommand extends Command
 
         $io->title('SQLite health');
         $io->table(['Check', 'Result'], $rows);
+
+        // Not a failure: the site works with them, and the nightly backup must not be reported as failed.
+        if ([] !== $broken = $this->links->find()) {
+            $io->section('Links to records that no longer exist');
+            $io->table(['Column', 'Points to', 'Records'], array_map(static fn (array $link): array => [$link['table'] . '.' . $link['column'], $link['parent'], $link['count']], $broken));
+        }
 
         if ($problems) {
             $io->warning('Problems found. Fix ownership/permissions as the PHP user (see docs/02-deployment.md).');

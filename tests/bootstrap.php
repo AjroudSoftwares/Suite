@@ -37,6 +37,8 @@ foreach ($container->get('doctrine.fixtures.loader')->getFixtures() as $fixture)
 
 // StaticDriver opened a transaction on connect: commit it so the data survives per-test rollbacks.
 StaticDriver::commit();
+// SQLite ignores this pragma inside a transaction, so ForeignKeysMiddleware could not turn it on for this connection.
+$em->getConnection()->executeStatement('PRAGMA foreign_keys = ON');
 
 // Tests of the real error page boot a non-debug kernel, whose container never checks its freshness: it kept old
 // service definitions until the cache was cleared. Rebuild it whenever the debug container (just checked) is newer.

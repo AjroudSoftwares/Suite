@@ -370,6 +370,9 @@ admin:
     server_superseded: "This licence was replaced by a new key: set the new key in SUITE_LICENCE."
     warning: "Check the licence"
   backups:
+    links: "Links between records"
+    links_ok: "No record points to a deleted one."
+    links_broken: "Some records point to records that no longer exist, for example a document whose client was deleted. Nothing is blocked. For each column: the table it points to and the number of records."
     title: "Database backups"
     done: "Backup done"
     failed: "Backup failed"

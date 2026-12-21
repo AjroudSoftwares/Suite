@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Command;
 
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Platforms\SQLitePlatform;
 use Doctrine\Migrations\DependencyFactory;
 use Doctrine\Migrations\Metadata\MigrationPlanList;
 use Doctrine\Migrations\MigratorConfiguration;
@@ -81,8 +82,26 @@ final readonly class MigrateCommand
             return Command::FAILURE;
         }
 
+        // Migrations rebuild tables: with foreign keys enforced, DROP TABLE would delete the records that depend on them.
+        $sqlite = $this->connection->getDatabasePlatform() instanceof SQLitePlatform;
+        try {
+            if ($sqlite) {
+                $this->connection->executeStatement('PRAGMA foreign_keys = OFF');
+            }
+
+            return $this->run($io, $pending['run']);
+        } finally {
+            if ($sqlite) {
+                $this->connection->executeStatement('PRAGMA foreign_keys = ON');
+            }
+        }
+    }
+
+    /** @param non-empty-list<array{version: string, description: string}> $pending */
+    private function run(SymfonyStyle $io, array $pending): int
+    {
         $configuration = (new MigratorConfiguration())->setAllOrNothing(false);
-        foreach ($pending['run'] as $item) {
+        foreach ($pending as $item) {
             try {
                 $plan = $this->migrations->getMigrationPlanCalculator()->getPlanForVersions(
                     [$this->migrations->getVersionAliasResolver()->resolveVersionAlias($item['version'])],
@@ -96,7 +115,7 @@ final readonly class MigrateCommand
             }
             $io->writeln(sprintf('<info>Ran %s</info>%s.', self::short($item['version']), $item['description'] ? ' (' . $item['description'] . ')' : ''));
         }
-        $io->success(sprintf('%d migration(s) run.', count($pending['run'])));
+        $io->success(sprintf('%d migration(s) run.', count($pending)));
 
         return Command::SUCCESS;
     }

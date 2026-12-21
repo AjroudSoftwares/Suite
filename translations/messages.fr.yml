@@ -371,6 +371,9 @@ admin:
     server_superseded: "Cette licence a été remplacée par une nouvelle clé : mettez la nouvelle clé dans SUITE_LICENCE."
     warning: "Licence à vérifier"
   backups:
+    links: "Liens entre les fiches"
+    links_ok: "Aucune fiche ne pointe vers une fiche supprimée."
+    links_broken: "Des fiches pointent vers des fiches qui n'existent plus, par exemple un document dont le client a été supprimé. Rien n'est bloqué. Pour chaque colonne : la table visée et le nombre de fiches."
     title: "Sauvegardes de la base"
     done: "Sauvegarde terminée"
     failed: "Échec de la sauvegarde"

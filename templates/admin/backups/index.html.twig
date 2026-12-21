@@ -50,6 +50,22 @@
         </div>
     </div>
 
+    <div class="card admin-card mb-3">
+        <div class="card-header">{{ admin_icon('bi:link-45deg') }} {{ 'admin.backups.links'|trans }}</div>
+        <div class="card-body">
+            {% if broken_links is empty %}
+                <p class="text-success mb-0">{{ admin_icon('bi:check-circle') }} {{ 'admin.backups.links_ok'|trans }}</p>
+            {% else %}
+                <p class="text-warning-emphasis">{{ admin_icon('bi:exclamation-triangle') }} {{ 'admin.backups.links_broken'|trans }}</p>
+                <table class="table table-sm mb-0" id="broken-links">
+                    {% for link in broken_links %}
+                        <tr><td><code>{{ link.table }}.{{ link.column }}</code></td><td><code>{{ link.parent }}</code></td><td class="text-end">{{ link.count }}</td></tr>
+                    {% endfor %}
+                </table>
+            {% endif %}
+        </div>
+    </div>
+
     <div class="row g-3">
         <div class="col-lg-6">
             <div class="card admin-card h-100">

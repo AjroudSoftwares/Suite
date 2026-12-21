@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller\Admin\Custom;
 
+use App\Backup\BrokenLinks;
 use App\Backup\DatabaseBackup;
 use App\Export\DataExport;
 use Psr\Log\LoggerInterface;
@@ -27,7 +28,7 @@ final class BackupController extends AbstractController
 {
     public const CSRF_TOKEN_ID = 'admin_backups';
 
-    public function __construct(private readonly DatabaseBackup $backups, private readonly LoggerInterface $logger, private readonly DataExport $export)
+    public function __construct(private readonly DatabaseBackup $backups, private readonly LoggerInterface $logger, private readonly DataExport $export, private readonly BrokenLinks $links)
     {
     }
 
@@ -97,6 +98,7 @@ final class BackupController extends AbstractController
             'offsite' => $offsite,
             'offsite_error' => $offsiteError,
             'local' => $this->backups->localBackups(),
+            'broken_links' => $this->links->find(),
         ]);
     }
 

@@ -2,6 +2,7 @@
 
 namespace App\Tests\Unit\Command;
 
+use App\Backup\BrokenLinks;
 use App\Backup\DatabaseBackup;
 use App\Command\SqliteCommand;
 use Doctrine\DBAL\DriverManager;
@@ -63,6 +64,52 @@ class SqliteCommandTest extends TestCase
         $this->assertStringContainsString('Backup written', $tester->getDisplay());
     }
 
+    public function testListsLinksToRecordsThatNoLongerExist(): void
+    {
+        $pdo = new \PDO('sqlite:' . $this->db);
+        $pdo->exec('PRAGMA journal_mode = DELETE');
+        $pdo->exec('CREATE TABLE child (id INTEGER PRIMARY KEY, parent_id INTEGER REFERENCES t (id), other_id INTEGER REFERENCES t (id))');
+        $pdo->exec('INSERT INTO child (parent_id, other_id) VALUES (1, 2), (98, NULL), (99, 1)');
+        $pdo = null;
+
+        $tester = $this->tester();
+        $tester->execute([]);
+        $this->assertMatchesRegularExpression('/child\.parent_id\s+t\s+2\s/', $tester->getDisplay());
+        $this->assertStringNotContainsString('child.other_id', $tester->getDisplay());
+        $this->assertStringContainsString('Database looks healthy', $tester->getDisplay(), 'the nightly backup must not fail for this');
+    }
+
+    public function testRepairsLinksAfterABackup(): void
+    {
+        $pdo = new \PDO('sqlite:' . $this->db);
+        $pdo->exec('PRAGMA journal_mode = DELETE');
+        $pdo->exec('CREATE TABLE optional (id INTEGER PRIMARY KEY, t_id INTEGER REFERENCES t (id))');
+        $pdo->exec('CREATE TABLE owned (id INTEGER PRIMARY KEY, t_id INTEGER NOT NULL REFERENCES t (id) ON DELETE CASCADE)');
+        $pdo->exec('CREATE TABLE owned_child (id INTEGER PRIMARY KEY, owned_id INTEGER NOT NULL REFERENCES owned (id) ON DELETE CASCADE)');
+        $pdo->exec('CREATE TABLE linking (t_id INTEGER NOT NULL REFERENCES t (id), optional_id INTEGER NOT NULL REFERENCES optional (id), PRIMARY KEY (t_id, optional_id))');
+        $pdo->exec('CREATE TABLE required (id INTEGER PRIMARY KEY, t_id INTEGER NOT NULL REFERENCES t (id))');
+        $pdo->exec('INSERT INTO optional VALUES (1, 1), (2, 99)');
+        $pdo->exec('INSERT INTO owned VALUES (1, 1), (2, 99)');
+        $pdo->exec('INSERT INTO owned_child VALUES (1, 1), (2, 2)');
+        $pdo->exec('INSERT INTO linking VALUES (1, 1), (99, 1)');
+        $pdo->exec('INSERT INTO required VALUES (1, 1), (2, 99)');
+        $pdo = null;
+
+        $tester = $this->tester();
+        $tester->execute(['--repair-links' => true]);
+        $this->assertStringContainsString('1 emptied, 3 record(s) deleted, 1 left', $tester->getDisplay());
+
+        $rows = fn (string $table, ?string $file = null): array => (new \PDO('sqlite:' . ($file ?? $this->db)))->query("SELECT * FROM $table")->fetchAll(\PDO::FETCH_NUM);
+        $this->assertSame([[1, 1], [2, null]], $rows('optional'));
+        $this->assertSame([[1, 1]], $rows('owned'));
+        $this->assertSame([[1, 1]], $rows('owned_child'), 'deleting a record also deletes what belongs to it');
+        $this->assertSame([[1, 1]], $rows('linking'));
+        $this->assertSame([[1, 1], [2, 99]], $rows('required'), 'a required link without a rule is not touched');
+        $backups = glob($this->dir . '/backups/db-*.sqlite');
+        $this->assertCount(1, $backups);
+        $this->assertCount(2, $rows('owned', $backups[0]), 'the backup holds what was deleted');
+    }
+
     public function testRejectsUnknownJournalMode(): void
     {
         $tester = $this->tester();
@@ -81,6 +128,6 @@ class SqliteCommandTest extends TestCase
         $connection = DriverManager::getConnection(['driver' => 'pdo_sqlite', 'path' => $this->db]);
         $this->connections[] = $connection;
 
-        return new CommandTester(new SqliteCommand($connection, new DatabaseBackup($connection)));
+        return new CommandTester(new SqliteCommand($connection, new DatabaseBackup($connection), new BrokenLinks($connection)));
     }
 }
