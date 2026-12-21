@@ -75,7 +75,7 @@ final class DocumentTotalsListener
             if ($kept === []) {
                 continue;
             }
-            $total = round(array_sum(array_map(static fn (DocumentLine $line): float => $line->getTotal(), $kept)), 2);
+            $total = round(array_sum(array_map(static fn (DocumentLine $line): float => $line->getTotal(), $kept)), 3);
             if ($document->getAmount() !== $total) {
                 $document->setAmount($total);
                 $uow->recomputeSingleEntityChangeSet($em->getClassMetadata($document::class), $document);

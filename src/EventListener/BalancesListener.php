@@ -52,9 +52,9 @@ final class BalancesListener
             if ($uow->isScheduledForDelete($invoice)) {
                 continue;
             }
-            $settled = array_sum(array_map(static fn (Payment $p): float => $p->getAmount(), $this->members($em, Payment::class, 'invoice', $invoice)))
-                + array_sum(array_map(static fn (CreditNote $c): float => $c->getTotal(), $this->members($em, CreditNote::class, 'invoice', $invoice)));
-            $paid = $settled > 0 && $settled >= $invoice->getTotal() - 0.005;
+            $credited = array_sum(array_map(static fn (CreditNote $c): float => $c->getTotal(), $this->members($em, CreditNote::class, 'invoice', $invoice)));
+            $settled = $credited + array_sum(array_map(static fn (Payment $p): float => $p->getAmount(), $this->members($em, Payment::class, 'invoice', $invoice)));
+            $paid = $settled > 0 && $settled >= $invoice->getDue($credited) - 0.005;
             if ($invoice->isPaid() !== $paid) {
                 $invoice->setPaid($paid);
                 $this->recompute($em, $invoice);

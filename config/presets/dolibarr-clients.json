@@ -40,6 +40,16 @@
           "Public note",
           "s.note_public"
         ]
+      },
+      "taxId": {
+        "column": [
+          "N° TVA",
+          "Numéro de TVA",
+          "Id. prof. TVA",
+          "VAT number",
+          "VAT ID",
+          "s.tva_intra"
+        ]
       }
     },
     "mode": "upsert",

@@ -1,0 +1,25 @@
+{#- Paramètres → Billing (BillingSettingsController): the stamp duty of new invoices. -#}
+{% extends admin_layout() %}
+
+{% block page_title %}{{ 'admin.billing.title'|trans }}{% endblock %}
+
+{% block content %}
+    <form method="post" class="card admin-card">
+        <input type="hidden" name="_token" value="{{ csrf_token(token_id) }}">
+        <div class="card-body">
+            <h2 class="h6">{{ 'admin.billing.stamp'|trans }}</h2>
+            <p class="text-body-secondary" id="stamp-help">{{ 'admin.billing.stamp_help'|trans }}</p>
+            <div class="row g-3">
+                <div class="col-sm-4 col-lg-3">
+                    <label class="form-label" for="stamp-duty">{{ 'admin.billing.amount'|trans }}</label>
+                    <input class="form-control" type="number" id="stamp-duty" name="stamp_duty" min="0" step="0.001" value="{{ billing_settings.stampDuty }}" aria-describedby="stamp-help">
+                </div>
+                <div class="col-sm-4 col-lg-3">
+                    <label class="form-label" for="stamp-currency">{{ 'admin.billing.currency'|trans }}</label>
+                    <input class="form-control" id="stamp-currency" name="stamp_currency" maxlength="3" pattern="[A-Za-z]{3}" required value="{{ billing_settings.stampCurrency }}">
+                </div>
+            </div>
+        </div>
+        <div class="card-footer"><button type="submit" class="btn btn-primary">{{ admin_icon('bi:check2') }}<span>{{ 'admin.billing.save'|trans }}</span></button></div>
+    </form>
+{% endblock %}

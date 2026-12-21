@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Entity;
 
+use App\Accounting\Money;
 use App\Entity\traits\UserTraitEntity;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
@@ -98,7 +99,7 @@ abstract class AbstractQuote
             return null;
         }
 
-        return round(array_sum($this->lines->map(static fn (DocumentLine $line): float => $line->getTotal())->toArray()), 2);
+        return round(array_sum($this->lines->map(static fn (DocumentLine $line): float => $line->getTotal())->toArray()), 3);
     }
     /** The reference (DEV-0001, FAC-0001), as shown in admin lists, relation fields and page titles. */
     public function __toString(): string
@@ -197,12 +198,19 @@ abstract class AbstractQuote
 
     public function getTaxAmount(): float
     {
-        return round(($this->amount ?? 0) * ($this->tva ?? 0), 2);
+        return Money::round(($this->amount ?? 0) * ($this->tva ?? 0), $this->devise);
     }
 
+    /** A fixed tax added after VAT, on invoices (Invoice::$stampDuty). */
+    public function getStampDuty(): ?float
+    {
+        return null;
+    }
+
+    /** What the client pays: amount, VAT and stamp duty. */
     public function getTotal(): float
     {
-        return round(($this->amount ?? 0) + $this->getTaxAmount(), 2);
+        return Money::round(($this->amount ?? 0) + $this->getTaxAmount() + ($this->getStampDuty() ?? 0), $this->devise);
     }
 
     public function getDevise(): ?string

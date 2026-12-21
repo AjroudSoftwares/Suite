@@ -22,11 +22,19 @@
         "title": ""
       },
       {
+        "path": "prospect.taxId",
+        "title": ""
+      },
+      {
         "path": "amount",
         "title": ""
       },
       {
         "path": "tva",
+        "title": ""
+      },
+      {
+        "path": "stampDuty",
         "title": ""
       },
       {

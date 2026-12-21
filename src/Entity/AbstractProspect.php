@@ -50,6 +50,9 @@ abstract class AbstractProspect
     private Collection $quotes;
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $address = null;
+    /** Tax registration number (matricule fiscal), printed on its quotes and invoices. */
+    #[ORM\Column(length: 50, nullable: true)]
+    private ?string $taxId = null;
     public function __construct()
     {
         $this->meetings = new ArrayCollection();
@@ -65,6 +68,18 @@ abstract class AbstractProspect
     public function getId(): ?int
     {
         return $this->id;
+    }
+
+    public function getTaxId(): ?string
+    {
+        return $this->taxId;
+    }
+
+    public function setTaxId(?string $taxId): static
+    {
+        $this->taxId = $taxId;
+
+        return $this;
     }
 
     public function getUsername(): ?string

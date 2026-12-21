@@ -37,6 +37,12 @@
           "Public Notes",
           "Notes"
         ]
+      },
+      "taxId": {
+        "column": [
+          "client.vat_number",
+          "VAT Number"
+        ]
       }
     },
     "mode": "upsert",

@@ -73,6 +73,7 @@
                                                 {{ document.prospect.username }}<br>
                                                 {{ document.prospect.email }}<br>
                                                 {% if document.prospect.address %}{{ document.prospect.address }}<br>{% endif %}
+                                                {% if document.prospect.taxId %}{{ 'invoice.tax_id'|trans }} : {{ document.prospect.taxId }}<br>{% endif %}
                                             {% endif %}
                                         </p>
                                     </div>
@@ -125,6 +126,12 @@
                                             <td>{{ 'invoice.vat'|trans }} ({{ document.tva|format_percent_number({max_fraction_digit: 2}) }})</td><td></td><td></td>
                                             <td style="white-space: nowrap;">{{ document.taxAmount|format_currency(document.devise) }}</td>
                                         </tr>
+                                        {% if document.stampDuty %}
+                                        <tr>
+                                            <td>{{ 'invoice.stamp_duty'|trans }}</td><td></td><td></td>
+                                            <td style="white-space: nowrap;">{{ document.stampDuty|format_currency(document.devise) }}</td>
+                                        </tr>
+                                        {% endif %}
                                         <tr>
                                             <td><strong>{{ 'invoice.payment_due'|trans }}</strong></td><td></td><td></td>
                                             <td style="white-space: nowrap;"><strong>{{ document.total|format_currency(document.devise) }}</strong></td>
@@ -146,8 +153,14 @@
                                             <td>{% for service in document.services %}{{ plain_text(service.title) }}{% if not loop.last %}<br>{% endif %}{% endfor %}</td>
                                             <td style="white-space: nowrap;">{{ document.amount|format_currency(document.devise) }}</td>
                                             <td style="white-space: nowrap;">{{ document.taxAmount|format_currency(document.devise) }}</td>
-                                            <td style="white-space: nowrap;">{{ document.total|format_currency(document.devise) }}</td>
+                                            <td style="white-space: nowrap;">{{ (document.amount + document.taxAmount)|format_currency(document.devise) }}</td>
                                         </tr>
+                                        {% if document.stampDuty %}
+                                        <tr>
+                                            <td>{{ 'invoice.stamp_duty'|trans }}</td><td></td><td></td>
+                                            <td style="white-space: nowrap;">{{ document.stampDuty|format_currency(document.devise) }}</td>
+                                        </tr>
+                                        {% endif %}
                                         <tr>
                                             <td><strong>{{ 'invoice.payment_due'|trans }}</strong></td>
                                             <td></td>

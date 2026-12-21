@@ -7,6 +7,7 @@ namespace App\Demo;
 use App\Entity\AbstractProspect;
 use App\Entity\Admin;
 use App\Entity\Attachment;
+use App\Entity\BillingSettings;
 use App\Entity\Client;
 use App\Entity\Contact;
 use App\Entity\CreditNote;
@@ -72,9 +73,12 @@ final readonly class DemoData
 
         // Clients and prospects
         $clients = [];
-        foreach ([['Clinique Les Jasmins', 'direction@jasmins.example', 'Sfax'], ['Atlas Logistique', 'contact@atlas-logistique.example', 'Tunis, Lac 2'], ['Hôtel Carthage Bay', 'gm@carthagebay.example', 'Gammarth'], ['Medina Crafts', 'hello@medinacrafts.example', 'Nabeul']] as [$name, $email, $city]) {
-            $this->em->persist($clients[] = (new Client())->setUsername($name)->setEmail($email)->setAddress($city));
+        foreach ([['Clinique Les Jasmins', 'direction@jasmins.example', 'Sfax', '1023456/B/M/000'], ['Atlas Logistique', 'contact@atlas-logistique.example', 'Tunis, Lac 2', '1187654/K/M/000'], ['Hôtel Carthage Bay', 'gm@carthagebay.example', 'Gammarth', '0956321/T/M/000'], ['Medina Crafts', 'hello@medinacrafts.example', 'Nabeul', '1340987/P/M/000']] as [$name, $email, $city, $taxId]) {
+            $this->em->persist($clients[] = (new Client())->setUsername($name)->setEmail($email)->setAddress($city)->setTaxId($taxId));
         }
+        // Tunisian invoices carry a stamp duty: each new one gets it from Paramètres → Billing.
+        $this->em->persist(($this->em->getRepository(BillingSettings::class)->findOneBy([]) ?? new BillingSettings())->setStamp(1, 'TND'));
+        $this->em->flush();
         $prospects = [];
         foreach ([['École Horizon', 'info@horizon.example'], ['Startup Olive AI', 'founders@oliveai.example'], ['Pharmacie Centrale Sousse', 'pharma@centrale.example'], ['Cabinet Ben Salah Avocats', 'office@bensalah.example']] as [$name, $email]) {
             $this->em->persist($prospects[] = (new Prospect())->setUsername($name)->setEmail($email));

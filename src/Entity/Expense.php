@@ -60,6 +60,11 @@ class Expense implements \Stringable
     #[Assert\Range(min: 0, max: 1)]
     private float $tva = 0;
 
+    /** Stamp duty (timbre fiscal) on the supplier's invoice, added after VAT. */
+    #[ORM\Column(nullable: true)]
+    #[Assert\PositiveOrZero]
+    private ?float $stampDuty = null;
+
     #[ORM\Column(length: 3, options: ['default' => 'TND'])]
     #[Assert\Length(exactly: 3)]
     private string $currency = 'TND';
@@ -168,10 +173,22 @@ class Expense implements \Stringable
         return $this;
     }
 
-    /** Amount with VAT. */
+    public function getStampDuty(): ?float
+    {
+        return $this->stampDuty;
+    }
+
+    public function setStampDuty(?float $stampDuty): self
+    {
+        $this->stampDuty = $stampDuty;
+
+        return $this;
+    }
+
+    /** What the supplier is paid: amount, VAT and stamp duty. */
     public function getTotal(): float
     {
-        return round(($this->amount ?? 0) * (1 + $this->tva), 3);
+        return round(($this->amount ?? 0) * (1 + $this->tva) + ($this->stampDuty ?? 0), 3);
     }
 
     public function getCurrency(): string

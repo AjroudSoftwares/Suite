@@ -20,6 +20,7 @@ final class BackofficeMenuListener
         foreach ([
             ['admin.menu.notifications', 'notifications', 'bi:bell'],
             ['admin.menu.migrations', 'admin_migrations', 'bi:database'],
+            ['admin.menu.billing', 'admin_billing_settings', 'bi:receipt'],
             ['admin.menu.backups', 'admin_backups', 'bi:cloud-arrow-up'],
             ['admin.menu.licence', 'admin_licence', 'bi:patch-check'],
             ['admin.menu.files', 'admin_file_manager_index', 'bi:folder'],

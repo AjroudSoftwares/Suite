@@ -29,6 +29,8 @@ final class InvoiceAdmin extends Admin
         $fields->relation('services');
         $fields->money('amount', currencyField: 'devise')->help('admin.invoice.amount_help');
         $fields->percent('tva');
+        $fields->money('stampDuty', currencyField: 'devise')->hideOnIndex()->help('admin.invoice.stamp_help');
+        $fields->money('total', currencyField: 'devise')->hideOnForm();
         $fields->text('devise');
         $fields->children('lines');
         $fields->date('startDate');

@@ -157,6 +157,7 @@ Prospects (admin: Prospects). Personal data. Required to create: `username`.
 | `email` | `email` | string (255) |  |
 | `description` | `description` | text |  |
 | `address` | `address` | string (255) |  |
+| `taxId` | `tax_id` | string (50) |  |
 | `createdAt` | `created_at` | datetime | read-only |
 | `updatedAt` | `updated_at` | datetime | read-only |
 | `meetings` | (on the other table) | refs | id(s) of `meeting`, read-only |
@@ -174,6 +175,7 @@ Clients (admin: Clients). Personal data. Required to create: `username`.
 | `email` | `email` | string (255) |  |
 | `description` | `description` | text |  |
 | `address` | `address` | string (255) |  |
+| `taxId` | `tax_id` | string (50) |  |
 | `createdAt` | `created_at` | datetime | read-only |
 | `updatedAt` | `updated_at` | datetime | read-only |
 | `code` | `code` | string | read-only |
@@ -203,7 +205,7 @@ Quotes (admin: Quotes). Ids are ULIDs.
 | `modifiedBy` | `modified_by_id` | ref | id(s) of `user`, read-only |
 
 ### `invoice`: table `quote`
-Invoices (admin: Invoices). Ids are ULIDs. Seller details are printed from translations, not stored here.
+Invoices (admin: Invoices). Ids are ULIDs. Leave stampDuty out: it is filled from the billing settings (0 = none). Seller details are printed from translations, not stored here.
 
 | Field | Column | Type | Notes |
 |---|---|---|---|
@@ -218,6 +220,7 @@ Invoices (admin: Invoices). Ids are ULIDs. Seller details are printed from trans
 | `endDate` | `end_date` | date |  |
 | `dueDate` | `due_date` | date |  |
 | `Paid` | `paid` | bool |  |
+| `stampDuty` | `stamp_duty` | number |  |
 | `prospect` | `prospect_id` | ref | id(s) of `prospect` or `client` |
 | `services` | `table quote_service` | refs | id(s) of `service` |
 | `lines` | (on the other table) | refs | id(s) of `document_line`, read-only |
@@ -241,7 +244,7 @@ Lines of quotes and invoices: document (the quote or invoice id), description, q
 | `product` | `product_id` | ref | id(s) of `product` |
 
 ### `expense`: table `expense`
-Expenses: supplier invoices and receipts (admin: Expenses). supplier is a supplier id (find or create it first), amount before tax, tva as a rate (0.19), date and dueDate as YYYY-MM-DD, paidAt null while unpaid, category one of software, hardware, hosting, services, rent, travel, office, taxes, other. The receipt photo is attached in the admin. Required to create: `supplier`, `date`, `amount`.
+Expenses: supplier invoices and receipts (admin: Expenses). supplier is a supplier id (find or create it first), amount before tax, tva as a rate (0.19), stampDuty the fixed stamp duty (timbre fiscal) if any, date and dueDate as YYYY-MM-DD, paidAt null while unpaid, category one of software, hardware, hosting, services, rent, travel, office, taxes, other. The receipt photo is attached in the admin. Required to create: `supplier`, `date`, `amount`.
 
 | Field | Column | Type | Notes |
 |---|---|---|---|
@@ -251,6 +254,7 @@ Expenses: supplier invoices and receipts (admin: Expenses). supplier is a suppli
 | `dueDate` | `due_date` | date |  |
 | `amount` | `amount` | number |  |
 | `tva` | `tva` | number |  |
+| `stampDuty` | `stamp_duty` | number |  |
 | `currency` | `currency` | string (3) |  |
 | `paidAt` | `paid_at` | date |  |
 | `receipt` | `receipt` | string (255) | read-only |

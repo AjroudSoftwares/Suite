@@ -6,13 +6,13 @@ description: Upgrade an Ajroud Suite install with Docker, on Azure or with plain
 
 # Upgrade
 
-Every upgrade backs up the database before running migrations, one at a time. Code always works before its migration has run, so there is no maintenance window.
+Every upgrade backs up the database before running migrations, one at a time. The public site always works before a migration has run; the notes below say which admin pages wait for it.
 
 | Install | Upgrade |
 |---|---|
 | Docker | `git pull && docker compose up -d --build` (your own image with modules: rebuild it with the same `COMPOSER_AUTH`) |
 | Azure (public image) | restart the App Service: `az webapp restart -g my-suite -n my-suite` |
-| Without Docker | `git pull`, `composer install --no-dev -o`, `php bin/console cache:clear`, then Paramètres → Migrations |
+| Without Docker | `git pull`, `composer install --no-dev -o`, `php bin/console cache:clear`, `php bin/console app:migrate` |
 | Enterprise modules | `composer update 'ajroud-suite/*'`, then Paramètres → Migrations |
 
 Paramètres → Licence shows the latest release, from the daily check-in. Containers apply migrations at start. Elsewhere, open Paramètres → Migrations: it lists pending migrations, backs up, and runs them. Never run `doctrine:migrations:migrate` directly.
@@ -22,6 +22,15 @@ If something goes wrong, the backups are in Paramètres → Sauvegardes (and in 
 With Claude Code, ask it to "upgrade the suite": the repository's `suite-upgrade` skill does the steps above and checks `/health` afterwards.
 
 ## Notes by version
+
+### 0.22.0: local invoicing
+
+- **Decimals**: amounts are rounded to what their currency has. Dinars keep their 3 decimals (they were cut to 2), so the VAT of an existing dinar invoice can change by a few millimes. Euros and dollars do not change.
+- **Stamp duty** (*timbre fiscal*): set the amount and currency in Paramètres → Billing, and each new invoice in that currency gets it after VAT. Off by default. It can be changed per invoice, and expenses have the field too.
+- **Tax number** of clients and prospects, printed on their quotes and invoices.
+- **Withholding tax**: a new payment method for the part the client keeps back, so the invoice is settled.
+- The accounting journals (`exchange` module) have an account for each; check them with your accountant.
+- **Run the migration with the upgrade**: until it has run, the pages of invoices, clients, expenses and the dashboard show an error. Containers do it at start. Without Docker, run `php bin/console app:migrate` right after `composer install`.
 
 ### 0.21.0: attachments
 

@@ -24,6 +24,7 @@ final class ClientAdmin extends Admin
         $fields->email('email')->filterable();
         $fields->textarea('description');
         $fields->textarea('address');
+        $fields->text('taxId')->hideOnIndex();
         $fields->children('quotes');
     }
 

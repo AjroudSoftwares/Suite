@@ -21,7 +21,7 @@ class Payment implements \Stringable
     use TimestampableEntity;
     use UserTraitEntity;
 
-    public const array METHODS = ['transfer', 'card', 'cash', 'cheque', 'other'];
+    public const array METHODS = ['transfer', 'card', 'cash', 'cheque', 'withholding', 'other'];
 
     #[ORM\Id]
     #[ORM\GeneratedValue]

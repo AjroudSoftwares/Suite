@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Entity;
 
+use App\Accounting\Money;
 use App\Repository\InvoiceRepository;
 use DateTimeInterface;
 use Doctrine\Common\Collections\ArrayCollection;
@@ -22,6 +23,9 @@ class Invoice extends AbstractQuote
     private ?DateTimeInterface $dueDate = null;
     #[ORM\Column]
     private ?bool $Paid = false;
+    /** Stamp duty (timbre fiscal), added after VAT. Null until saved: StampDutyListener fills it from Paramètres → Billing. */
+    #[ORM\Column(nullable: true)]
+    private ?float $stampDuty = null;
     /**
      * @var Collection<int, Signed>
      */
@@ -69,17 +73,39 @@ class Invoice extends AbstractQuote
         return $this->creditNotes;
     }
 
+    public function getStampDuty(): ?float
+    {
+        return $this->stampDuty;
+    }
+
+    public function setStampDuty(?float $stampDuty): static
+    {
+        $this->stampDuty = $stampDuty;
+
+        return $this;
+    }
+
+    /** What has to be settled: the total, without the stamp duty (never given back) once credit notes cancel all the rest. */
+    public function getDue(float $credited): float
+    {
+        $withoutStamp = $this->getTotal() - ($this->stampDuty ?? 0);
+
+        return $withoutStamp > 0 && $credited >= $withoutStamp - 0.0005 ? Money::round($withoutStamp, $this->devise) : $this->getTotal();
+    }
+
     /** Received so far (payments) plus credited (credit notes), with tax. */
     public function getSettled(): float
     {
         return round(array_sum($this->payments->map(static fn (Payment $p): float => $p->getAmount())->toArray())
-            + array_sum($this->creditNotes->map(static fn (CreditNote $c): float => $c->getTotal())->toArray()), 2);
+            + array_sum($this->creditNotes->map(static fn (CreditNote $c): float => $c->getTotal())->toArray()), 3);
     }
 
     /** What the client still owes, with tax. */
     public function getBalance(): float
     {
-        return round($this->getTotal() - $this->getSettled(), 2);
+        $credited = array_sum($this->creditNotes->map(static fn (CreditNote $c): float => $c->getTotal())->toArray());
+
+        return Money::round($this->getDue($credited) - $this->getSettled(), $this->devise);
     }
 
     public function getDueDate(): ?DateTimeInterface

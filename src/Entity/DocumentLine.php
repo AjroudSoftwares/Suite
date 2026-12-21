@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Entity;
 
+use App\Accounting\Money;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Validator\Constraints as Assert;
 
@@ -142,7 +143,7 @@ class DocumentLine implements \Stringable
     /** Quantity × unit price, before tax. */
     public function getTotal(): float
     {
-        return round($this->quantity * $this->unitPrice, 2);
+        return Money::round($this->quantity * $this->unitPrice, $this->document?->getDevise());
     }
 
     public function __toString(): string

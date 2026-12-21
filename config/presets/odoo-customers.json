@@ -32,6 +32,13 @@
           "comment",
           "Notes"
         ]
+      },
+      "taxId": {
+        "column": [
+          "vat",
+          "Tax ID",
+          "VAT"
+        ]
       }
     },
     "mode": "upsert",

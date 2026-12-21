@@ -22,6 +22,7 @@ final class ExpenseAdmin extends Admin
         $fields->choice('category', array_combine(Expense::CATEGORIES, array_map(static fn (string $c): string => 'admin.expense.category_' . $c, Expense::CATEGORIES)))->filterable();
         $fields->money('amount', currencyField: 'currency');
         $fields->percent('tva')->hideOnIndex();
+        $fields->money('stampDuty', currencyField: 'currency')->hideOnIndex();
         $fields->money('total', currencyField: 'currency')->hideOnForm();
         $fields->text('currency')->hideOnIndex();
         $fields->date('dueDate')->hideOnIndex();
