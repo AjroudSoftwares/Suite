@@ -168,7 +168,7 @@ final readonly class DemoData
         ] as [$title, $type, $due, $who, $deal]) {
             $this->em->persist((new Task())->setTitle($title)->setType($type)->setDueAt($day($due)->setTime(10, 0))->setProspect($who)->setDeal($deal));
         }
-        foreach ([[-9, 6, 'Intégration paiement en ligne', $clients[3]], [-8, 7.5, 'Catalogue produits et filtres', $clients[3]], [-3, 3, 'Ateliers de cadrage ERP', $prospects[0]], [-1, 2, 'Correctifs portail patients', $clients[0]]] as [$when, $hours, $what, $who]) {
+        foreach ([[-41, 5, 'Maintenance évolutive du portail', $clients[0]], [-9, 6, 'Intégration paiement en ligne', $clients[3]], [-8, 7.5, 'Catalogue produits et filtres', $clients[3]], [-3, 3, 'Ateliers de cadrage ERP', $prospects[0]], [-1, 2, 'Correctifs portail patients', $clients[0]]] as [$when, $hours, $what, $who]) {
             $this->em->persist((new TimeEntry())->setDate($day($when))->setHours($hours)->setDescription($what)->setProspect($who)->setRate(56.25));
         }
 

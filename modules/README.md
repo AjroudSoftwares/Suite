@@ -63,6 +63,7 @@ A module never edits core files: it listens or implements. Event listeners are c
 | React to a new contact or meeting request | `App\Event\ContactReceivedEvent` (saved; runs during the visitor's request, keep it quick) |
 | React to an accepted quote | `App\Event\QuoteAcceptedEvent` (dispatched by billing-pro) |
 | Stop a quote or invoice from being emailed | `App\Event\DocumentSendingEvent::refuse('translation.key')`: the admin sees the reason |
+| Keep a time entry off an invoice | `App\Event\TimeBillingEvent::refuse()`, asked by `billing-pro` for each entry |
 | Add actions to the client's document page | `App\Event\DocumentPageEvent` |
 | Provide a core feature | implement its interface: `App\Api\ContentApiWrites`, `App\Api\AgentAccess`, `App\Storage\CloudStorage`, `App\Backup\OffsiteBackups` |
 | Show an "Enterprise" hint in a core template | `suite_has_module('portal')` (Twig) or `App\Module\Modules::has()` |

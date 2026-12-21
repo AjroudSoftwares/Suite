@@ -23,6 +23,12 @@ With Claude Code, ask it to "upgrade the suite": the repository's `suite-upgrade
 
 ## Notes by version
 
+### 0.17.0: invoice the time spent
+
+- The `billing-pro` module adds *Invoice the time* to time entries (selected rows) and to clients (all their unbilled time): one draft invoice per client, one line per entry, with the VAT rate and currency of the client's latest invoice. Deleting the invoice frees its time.
+- The `mcp` module reports billable time left uninvoiced (check `unbilled_time`) and offers the prompt `invoice_time`. Time recorded by an AI is invoiced only once approved.
+- No migration.
+
 ### 0.16.0: connect any AI app
 
 - The `mcp` module now accepts the login addresses of Cursor (its own `cursor://` scheme), VS Code and Codex (a local port picked at login), besides Claude and web apps such as ChatGPT and Copilot Studio. Steps for each app: Connect your AI.

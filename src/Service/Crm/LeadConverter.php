@@ -19,7 +19,7 @@ use Symfony\Component\Uid\Ulid;
 /** The next step of a lead: request → prospect → client, and quote → invoice. */
 final readonly class LeadConverter
 {
-    private const PAYMENT_DAYS = 30;
+    public const PAYMENT_DAYS = 30;
 
     public function __construct(private EntityManagerInterface $entityManager)
     {

@@ -4,7 +4,7 @@
     "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
     "This file is @generated automatically"
   ],
-  "content-hash": "217c0ef55eed8c026c7e2c02cf9a6e56",
+  "content-hash": "a24d946734619aaf621fb604f6b79248",
   "packages": [
     {
       "name": "ajroudsoftwares/admin-bundle",

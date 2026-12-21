@@ -40,6 +40,12 @@ A quote with pending AI changes cannot be sent. Review it, adjust it if needed, 
 
 Give it a statement (screenshot, PDF or CSV) with **record_payments**. It matches each incoming transfer to an open invoice by amount, client and reference, then records the payments. An invoice is marked paid once its payments and credit notes cover its total.
 
+## Invoice the time spent
+
+Ask "invoice the hours of this month", or pick **invoice_time**. The AI lists the billable time that is on no invoice, shows the total per client, and after your OK creates one draft invoice per client with a line per entry.
+
+Without AI, the `billing-pro` module does it in one click: select time entries and press **Invoice the time**, or use the same button on a client. An entry is billed once; deleting the draft invoice frees its time. Time an AI recorded is left out until you approve it.
+
 ## Anomalies
 
 The **find_anomalies** tool runs fixed checks on your data, so the AI explains what it finds but never invents a finding. Each finding has a severity and a link to the record in the admin.
@@ -59,6 +65,7 @@ The **find_anomalies** tool runs fixed checks on your data, so the AI explains w
 | `low_stock` | products below their stock alert |
 | `stale_deal` | open deals past their expected close |
 | `overdue_task` | tasks past their due date |
+| `unbilled_time` | billable time over 30 days old that is on no invoice |
 | `stale_review` | AI changes awaiting review for over 7 days |
 
 An agent only gets the checks over resources it may read. The others are listed as skipped. Ask "anything odd this month?" and the AI runs the checks, opens each record to confirm, and proposes fixes. Each fix is a change you review.

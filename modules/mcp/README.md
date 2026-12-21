@@ -28,7 +28,7 @@ The import tools (`Controller/ImportApiController.php`) reach an admin only if t
 
 Nothing can be deleted (hide with `disabled`, unpublish with `publishedAt: null`). The server's instructions tell the agent to show a change before writing it.
 
-`find_anomalies` runs deterministic checks (`Anomalies::CHECKS`), so the agent explains findings but never invents them: duplicate invoices (same client and amount within 31 days), duplicate expenses (same supplier and reference, or amount within 7 days), amounts over 3 times a client's or supplier's median, overdue invoices and expenses, gaps in invoice numbers, quotes or invoices without amount or client, VAT rates other than 0/7/13/19 %, inconsistent dates, expenses without receipt, payments above an invoice's total, products below their stock alert, open deals past their closing date, overdue tasks, AI changes awaiting review for over 7 days. An agent gets only the checks over resources it may read (the others are listed as `skipped`). Each finding has a severity and the record's admin URL.
+`find_anomalies` runs deterministic checks (`Anomalies::CHECKS`), so the agent explains findings but never invents them: duplicate invoices (same client and amount within 31 days), duplicate expenses (same supplier and reference, or amount within 7 days), amounts over 3 times a client's or supplier's median, overdue invoices and expenses, gaps in invoice numbers, quotes or invoices without amount or client, VAT rates other than 0/7/13/19 %, inconsistent dates, expenses without receipt, payments above an invoice's total, products below their stock alert, open deals past their closing date, overdue tasks, billable time over 30 days old on no invoice, AI changes awaiting review for over 7 days. An agent gets only the checks over resources it may read (the others are listed as `skipped`). Each finding has a severity and the record's admin URL.
 
 ## Operations tools (off by default)
 
@@ -62,6 +62,7 @@ Ready-made jobs (`McpPrompts`, MCP `prompts/list` / `prompts/get`): Claude shows
 | `import_data` | resource | maps a CSV or Excel sheet with `describe_import`, dry-runs it with `check_import`, imports with `run_import` after your OK, offers to save the mapping as a profile |
 | `qualify_leads` | – | ranks new contact and meeting requests, proposes prospects, drafts replies |
 | `vat_summary` | period | VAT collected minus VAT paid, by rate, for the accountant (read-only) |
+| `invoice_time` | client | billable hours not invoiced yet become one draft invoice per client, a line per entry, each entry linked to its invoice |
 | `translate_content` | resource | fills missing fr/en/ar texts of services, articles, projects |
 
 ## Connect an AI app with OAuth
