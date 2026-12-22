@@ -23,6 +23,12 @@ With Claude Code, ask it to "upgrade the suite": the repository's `suite-upgrade
 
 ## Notes by version
 
+### 0.27.0: sales reports, email texts
+
+- **Reports** (Billing menu): what clients still owe by how late it is (not due, 1–30, 31–60, 61–90, over 90 days), and sales of a month, quarter or year by client and by product (before tax, credit notes taken off). Each table prints and downloads as CSV. For whoever may open invoices.
+- **Email texts** (Paramètres): write the subject and message of the quote, invoice, payment reminder and purchase order emails, in each language; `%ref%`, `%total%`, `%due%` and `%client%` are filled in on sending. Empty fields keep the built-in text.
+- **Run the migration with the upgrade** (one new table). Until it has run, emails use the built-in texts and the Email texts page cannot save.
+
 ### 0.26.0: client overview, notes, contact people, calendar
 
 - **A client's page** (and a prospect's) opens with what it was invoiced and still owes (overdue apart), its open quotes, the weighted pipeline, the time not invoiced yet and the next tasks, and ends with its history: documents, payments, deals, meetings and tasks done, newest first. Each part only for a role that may open those records.

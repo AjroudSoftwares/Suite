@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Controller\Admin\Custom;
 
 use App\Accounting\VatSummary;
-use DateTimeImmutable;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -20,16 +19,7 @@ final class VatController extends AbstractController
     public function index(Request $request, VatSummary $vat): Response
     {
         $period = VatSummary::period($request->query->getString('period'));
-        $now = new DateTimeImmutable('first day of this month');
-        $choices = [];
-        for ($month = $now; \count($choices) < 13; $month = $month->modify('-1 month')) {
-            $choices[] = $month->format('Y-m');
-        }
-        for ($quarter = 0; $quarter < 5; ++$quarter) {
-            $start = $now->modify(\sprintf('-%d months', 3 * $quarter));
-            $choices[] = $start->format('Y') . '-Q' . (intdiv((int) $start->format('n') - 1, 3) + 1);
-        }
-        $choices = array_values(array_unique([...$choices, $now->format('Y'), $now->modify('-1 year')->format('Y')]));
+        $choices = VatSummary::choices();
 
         return $this->render('admin/vat/index.html.twig', [
             'period' => $period,

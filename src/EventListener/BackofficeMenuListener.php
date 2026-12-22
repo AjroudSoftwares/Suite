@@ -22,6 +22,7 @@ final class BackofficeMenuListener
             ['admin.menu.notifications', 'notifications', 'bi:bell'],
             ['admin.menu.migrations', 'admin_migrations', 'bi:database'],
             ['admin.menu.billing', 'admin_billing_settings', 'bi:receipt'],
+            ['admin.menu.email_texts', 'admin_email_texts', 'bi:envelope-paper'],
             ['admin.menu.backups', 'admin_backups', 'bi:cloud-arrow-up'],
             ['admin.menu.licence', 'admin_licence', 'bi:patch-check'],
             ['admin.menu.files', 'admin_file_manager_index', 'bi:folder'],
@@ -32,6 +33,7 @@ final class BackofficeMenuListener
         }
         $event->addToSection('admin.group.sales', MenuItem::route('admin.menu.calendar', 'admin_calendar', icon: 'bi:calendar3')->withRole(CalendarVoter::ATTRIBUTE));
         $event->addToSection('admin.group.sales', MenuItem::route('admin.menu.pipeline', 'admin_pipeline', icon: 'bi:kanban')->withRole('ADMIN_DEAL_INDEX'));
+        $event->addToSection('admin.group.billing', MenuItem::route('admin.menu.reports', 'admin_reports', icon: 'bi:bar-chart-line')->withRole('ADMIN_INVOICE_INDEX'));
         $event->addToSection('admin.group.billing', MenuItem::route('admin.menu.vat', 'admin_vat', icon: 'bi:percent')->withRole('ADMIN_EXPENSE_INDEX'));
     }
 }

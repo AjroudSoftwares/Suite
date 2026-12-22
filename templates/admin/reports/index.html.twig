@@ -1,0 +1,131 @@
+{#- Sales reports (ReportsController, SalesReport): receivables by age, sales by client and by product, per currency. Printable. -#}
+{% extends admin_layout() %}
+
+{% block page_title %}{{ 'admin.reports.title'|trans }}{% endblock %}
+
+{% block page_actions %}
+    <button type="button" class="btn btn-outline-secondary d-print-none" onclick="window.print()">{{ admin_icon('bi:printer') }}<span>{{ 'admin.vat.print'|trans }}</span></button>
+{% endblock %}
+
+{% macro csv(table, period) %}
+    <a class="btn btn-sm btn-outline-secondary d-print-none" href="{{ path('admin_reports', {period: period.value, csv: table}) }}">{{ admin_icon('bi:download') }}<span>CSV</span></a>
+{% endmacro %}
+
+{% macro client(row) %}
+    {% if row.client %}<a href="{{ admin_path(row.resource, 'detail', row.client) }}">{{ admin_record(row.client) }}</a>{% else %}<span class="text-body-secondary">{{ 'admin.reports.none_client'|trans }}</span>{% endif %}
+{% endmacro %}
+
+{% block content %}
+    {#- Receivables: always as of today, whatever the period. -#}
+    <section class="mb-4" aria-labelledby="aging-title">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+            <h2 class="h5 mb-0" id="aging-title">{{ 'admin.reports.aging'|trans }}</h2>
+            {{ _self.csv('aging', period) }}
+        </div>
+        <p class="form-text">{{ 'admin.reports.aging_help'|trans({'%date%': 'now'|date('d/m/Y')}) }}</p>
+        {% for currency, a in aging %}
+            <div class="card admin-card mb-3">
+                <div class="card-header d-flex flex-wrap justify-content-between gap-2">
+                    <span>{{ currency }}</span>
+                    <strong>{{ 'admin.reports.total'|trans }} : {{ admin_money_value(a.total, currency ?: null) }}</strong>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th scope="col">{{ 'admin.reports.client'|trans }}</th>
+                                {% for label in buckets %}<th scope="col" class="text-end">{{ label }}</th>{% endfor %}
+                                <th scope="col" class="text-end">{{ 'admin.reports.total'|trans }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in a.rows %}
+                                <tr>
+                                    <th scope="row" class="fw-normal">{{ _self.client(row) }}</th>
+                                    {% for i, value in row.buckets %}
+                                        <td class="text-end{{ i > 0 and value > 0 ? ' text-danger' : '' }}">{{ value > 0 ? admin_money_value(value, currency ?: null) : '–' }}</td>
+                                    {% endfor %}
+                                    <td class="text-end fw-semibold">{{ admin_money_value(row.total, currency ?: null) }}</td>
+                                </tr>
+                            {% endfor %}
+                            <tr class="table-light">
+                                <th scope="row">{{ 'admin.reports.total'|trans }}</th>
+                                {% for value in a.buckets %}<td class="text-end fw-semibold">{{ value > 0 ? admin_money_value(value, currency ?: null) : '–' }}</td>{% endfor %}
+                                <td class="text-end fw-semibold">{{ admin_money_value(a.total, currency ?: null) }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        {% else %}
+            <div class="card admin-card mb-3"><div class="card-body text-body-secondary">{{ 'admin.reports.aging_none'|trans }}</div></div>
+        {% endfor %}
+    </section>
+
+    <form method="get" class="card admin-card mb-3 d-print-none">
+        <div class="card-body d-flex flex-wrap align-items-end gap-2">
+            <div>
+                <label class="form-label" for="reports-period">{{ 'admin.vat.period'|trans }}</label>
+                <select class="form-select" id="reports-period" name="period">
+                    {% for choice in choices %}
+                        <option value="{{ choice }}"{% if choice == period.value %} selected{% endif %}>{{ choice }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <button type="submit" class="btn btn-primary">{{ 'admin.vat.show'|trans }}</button>
+        </div>
+    </form>
+    <p class="form-text">{{ 'admin.vat.range'|trans({'%from%': period.from|date('d/m/Y'), '%to%': period.to|date_modify('-1 day')|date('d/m/Y')}) }} {{ 'admin.reports.sales_help'|trans }}</p>
+
+    {% for table in ['clients', 'products'] %}
+        <section class="mb-4" aria-labelledby="{{ table }}-title">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                <h2 class="h5 mb-0" id="{{ table }}-title">{{ ('admin.reports.by_' ~ table)|trans }}</h2>
+                {{ _self.csv(table, period) }}
+            </div>
+            {% for currency, sales in (table == 'clients' ? clients : products) %}
+                <div class="card admin-card mb-3">
+                    <div class="card-header d-flex flex-wrap justify-content-between gap-2">
+                        <span>{{ currency }}</span>
+                        <strong>{{ 'admin.reports.total'|trans }} : {{ admin_money_value(sales.total, currency ?: null) }}</strong>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th scope="col">{{ (table == 'clients' ? 'admin.reports.client' : 'admin.reports.product')|trans }}</th>
+                                    <th scope="col" class="text-end">{{ (table == 'clients' ? 'admin.reports.invoices' : 'admin.reports.quantity')|trans }}</th>
+                                    <th scope="col" class="text-end">{{ 'admin.reports.amount'|trans }}</th>
+                                    <th scope="col" class="text-end">{{ 'admin.reports.share'|trans }}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for row in sales.rows %}
+                                    {% set share = sales.total|abs > 0.0005 ? row.amount / sales.total : 0 %}
+                                    <tr>
+                                        {% if table == 'clients' %}
+                                            <th scope="row" class="fw-normal">{{ _self.client(row) }}</th>
+                                            <td class="text-end">{{ row.documents }}</td>
+                                        {% else %}
+                                            <th scope="row" class="fw-normal">{% if row.product %}<a href="{{ admin_path('product', 'detail', row.product) }}">{{ admin_record(row.product) }}</a>{% else %}<span class="text-body-secondary">{{ 'admin.reports.none_product'|trans }}</span>{% endif %}</th>
+                                            <td class="text-end">{{ row.product ? row.quantity|format_number : '–' }}</td>
+                                        {% endif %}
+                                        <td class="text-end">{{ admin_money_value(row.amount, currency ?: null) }}</td>
+                                        <td class="text-end" style="min-inline-size: 8rem">
+                                            <div class="d-flex align-items-center justify-content-end gap-2">
+                                                <span class="small">{{ (share * 100)|format_number({fraction_digit: 1}) }} %</span>
+                                                <div class="progress flex-grow-1 d-print-none" role="presentation" style="max-inline-size: 5rem; block-size: .4rem"><div class="progress-bar" style="inline-size: {{ max(0, min(100, share * 100)) }}%"></div></div>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            {% else %}
+                <div class="card admin-card mb-3"><div class="card-body text-body-secondary">{{ 'admin.reports.sales_none'|trans }}</div></div>
+            {% endfor %}
+        </section>
+    {% endfor %}
+{% endblock %}

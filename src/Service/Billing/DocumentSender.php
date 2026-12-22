@@ -36,6 +36,7 @@ final readonly class DocumentSender
         private EntityManagerInterface $entityManager,
         private LoggerInterface $logger,
         private EventDispatcherInterface $dispatcher,
+        private EmailTexts $texts,
     ) {
     }
 
@@ -73,8 +74,9 @@ final readonly class DocumentSender
             '%ref%' => $document->getReference(),
             '%total%' => (new IntlExtension())->formatCurrency($document->getTotal(), $document->getDevise() ?? 'EUR', [], $locale),
             '%due%' => $document instanceof Invoice && $document->getDueDate() !== null ? $document->getDueDate()->format('d/m/Y') : '-',
+            '%client%' => (string) $document->getProspect()->getUsername(),
         ];
-        $subject = $this->translator->trans('document.mail.subject_' . $wording, $params, 'messages', $locale);
+        $subject = $this->texts->subject($wording, $params, $locale);
 
         try {
             $this->mailer->send((new TemplatedEmail())
@@ -84,7 +86,7 @@ final readonly class DocumentSender
                 ->htmlTemplate('main/email/email.html.twig')
                 ->context([
                     'subject' => $subject,
-                    'body' => $this->translator->trans('document.mail.body_' . $wording, $params, 'messages', $locale),
+                    'body' => $this->texts->body($wording, $params, $locale),
                     'username' => $document->getProspect()->getUsername(),
                     'verifLink' => $this->url($document, $locale),
                     'linkLabel' => $this->translator->trans('document.mail.button_' . $kind, [], 'messages', $locale),

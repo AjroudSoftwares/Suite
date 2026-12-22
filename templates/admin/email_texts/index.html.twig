@@ -1,0 +1,32 @@
+{#- Paramètres → Email texts (EmailTextsController): subject and message of each document email, per language; empty = built-in text. -#}
+{% extends admin_layout() %}
+
+{% block page_title %}{{ 'admin.email_texts.title'|trans }}{% endblock %}
+
+{% block content %}
+    <ul class="nav nav-tabs mb-3" aria-label="{{ 'admin.email_texts.language'|trans }}">
+        {% for code, name in languages %}
+            <li class="nav-item"><a class="nav-link{{ code == locale ? ' active' }}" lang="{{ code }}"{% if code == locale %} aria-current="page"{% endif %} href="{{ path('admin_email_texts', {lang: code}) }}">{{ name|capitalize }}</a></li>
+        {% endfor %}
+    </ul>
+    <p class="form-text">{{ 'admin.email_texts.help'|trans({'%placeholders%': placeholders|join(', ')}) }}</p>
+    <form method="post" class="card admin-card" lang="{{ locale }}" dir="{{ locale == 'ar' ? 'rtl' : 'ltr' }}">
+        <input type="hidden" name="_token" value="{{ csrf_token(token_id) }}">
+        <div class="card-body">
+            {% for kind, text in kinds %}
+                <fieldset class="mb-4">
+                    <legend class="h6">{{ ('admin.email_texts.kind.' ~ kind)|trans }}</legend>
+                    <div class="mb-2">
+                        <label class="form-label" for="{{ kind }}-subject">{{ 'admin.email_texts.subject'|trans }}</label>
+                        <input class="form-control" id="{{ kind }}-subject" name="texts[{{ kind }}][subject]" maxlength="255" value="{{ text.subject }}" placeholder="{{ text.default_subject }}">
+                    </div>
+                    <div>
+                        <label class="form-label" for="{{ kind }}-body">{{ 'admin.email_texts.body'|trans }}</label>
+                        <textarea class="form-control" id="{{ kind }}-body" name="texts[{{ kind }}][body]" rows="4" placeholder="{{ text.default_body }}">{{ text.body }}</textarea>
+                    </div>
+                </fieldset>
+            {% endfor %}
+            <button type="submit" class="btn btn-primary">{{ 'admin.email_texts.save'|trans }}</button>
+        </div>
+    </form>
+{% endblock %}

@@ -6,6 +6,7 @@ namespace App\Service\Purchases;
 
 use App\Entity\PurchaseOrder;
 use App\Service\Billing\DocumentSender;
+use App\Service\Billing\EmailTexts;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
@@ -30,6 +31,7 @@ final readonly class PurchaseOrderSender
         private EntityManagerInterface $em,
         private LoggerInterface $logger,
         private ClockInterface $clock,
+        private EmailTexts $texts,
     ) {
     }
 
@@ -51,8 +53,10 @@ final readonly class PurchaseOrderSender
         $params = [
             '%ref%' => $order->getReference(),
             '%total%' => (new IntlExtension())->formatCurrency($order->getTotal(), $order->getCurrency(), [], $locale),
+            '%due%' => '-',
+            '%client%' => (string) $order->getSupplier()?->getName(),
         ];
-        $subject = $this->translator->trans('document.mail.subject_purchase_order', $params, 'messages', $locale);
+        $subject = $this->texts->subject('purchase_order', $params, $locale);
         try {
             $this->mailer->send((new TemplatedEmail())
                 ->to($email)
@@ -61,7 +65,7 @@ final readonly class PurchaseOrderSender
                 ->htmlTemplate('main/email/email.html.twig')
                 ->context([
                     'subject' => $subject,
-                    'body' => $this->translator->trans('document.mail.body_purchase_order', $params, 'messages', $locale),
+                    'body' => $this->texts->body('purchase_order', $params, $locale),
                     'username' => $order->getSupplier()?->getName(),
                     'verifLink' => $this->url($order, $locale),
                     'linkLabel' => $this->translator->trans('document.mail.button_purchase_order', [], 'messages', $locale),

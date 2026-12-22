@@ -51,6 +51,26 @@ final readonly class VatSummary
         return ['value' => $from->format('Y-m'), 'from' => $from, 'to' => $from->modify('+1 month')];
     }
 
+    /**
+     * The periods offered in a menu: the last 13 months, the last 5 quarters, this year and last year.
+     *
+     * @return list<string>
+     */
+    public static function choices(DateTimeImmutable $now = new DateTimeImmutable()): array
+    {
+        $now = $now->modify('first day of this month');
+        $choices = [];
+        for ($month = $now; \count($choices) < 13; $month = $month->modify('-1 month')) {
+            $choices[] = $month->format('Y-m');
+        }
+        for ($quarter = 0; $quarter < 5; ++$quarter) {
+            $start = $now->modify(\sprintf('-%d months', 3 * $quarter));
+            $choices[] = $start->format('Y') . '-Q' . (intdiv((int) $start->format('n') - 1, 3) + 1);
+        }
+
+        return array_values(array_unique([...$choices, $now->format('Y'), $now->modify('-1 year')->format('Y')]));
+    }
+
     /** @return array<string, Summary> by currency */
     public function between(DateTimeImmutable $from, DateTimeImmutable $to): array
     {
