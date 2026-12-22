@@ -23,6 +23,11 @@ With Claude Code, ask it to "upgrade the suite": the repository's `suite-upgrade
 
 ## Notes by version
 
+### 0.28.0: client statements
+
+- **Statement of account** on a client's or prospect's page: its sent invoices, credit notes and payments over a period, with the balance brought forward, a running balance and the balance at the end, per currency. Printable or saved as PDF from the browser, in the client's language (or any other). For whoever may open invoices.
+- No migration.
+
 ### 0.27.0: sales reports, email texts
 
 - **Reports** (Billing menu): what clients still owe by how late it is (not due, 1–30, 31–60, 61–90, over 90 days), and sales of a month, quarter or year by client and by product (before tax, credit notes taken off). Each table prints and downloads as CSV. For whoever may open invoices.

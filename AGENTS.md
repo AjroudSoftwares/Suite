@@ -1,7 +1,7 @@
 # AGENTS.md — Ajroud Suite
 
 Instructions for AI agents (Claude Code, Codex, Cursor…) installing, running, configuring or extending an Ajroud Suite install.
-Ajroud Suite is a company website + back office in one Symfony app: public site in seven languages (fr, en, ar, es, de, it, pt) (services, articles, projects, contact form), admin at `/admin` (requests, meetings, prospects, clients and their contact people, notes, deals, tasks, calendar, time, quotes, invoices, credit notes, payments, sales reports, email texts, suppliers, expenses, products and stock, news feeds, files, settings), a data API for agents, export of everything and CSV import.
+Ajroud Suite is a company website + back office in one Symfony app: public site in seven languages (fr, en, ar, es, de, it, pt) (services, articles, projects, contact form), admin at `/admin` (requests, meetings, prospects, clients and their contact people, notes, deals, tasks, calendar, time, quotes, invoices, credit notes, payments, client statements, sales reports, email texts, suppliers, expenses, products and stock, news feeds, files, settings), a data API for agents, export of everything and CSV import.
 Documentation for people: https://docs.ajroudsoftwares.tn (source in `docs/site/`).
 Map of the docs for machines: [llms.txt](llms.txt). Ready-made Claude Code skills (install, content, upgrade, health): [docs/agents/skills/](docs/agents/skills/README.md). Project-specific rules of this repository's own site: [CLAUDE.md](CLAUDE.md).
 

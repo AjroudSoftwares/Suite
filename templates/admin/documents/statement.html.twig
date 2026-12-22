@@ -1,0 +1,122 @@
+{#- A client's statement of account (StatementController, ClientStatement): printable like a document, one table per currency. -#}
+{% set title = 'statement.title'|trans %}
+<!DOCTYPE html>
+<html lang="{{ lang }}" dir="{{ lang == 'ar' ? 'rtl' : 'ltr' }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    {# The browser suggests the title as file name when saving as PDF. #}
+    <title>{{ title }} - {{ client.username }} - {{ to|date('Y-m-d') }}</title>
+    <link rel="stylesheet" href="{{ asset('assets/invoice/css/bootstrap.min.css') }}">
+    <link rel="shortcut icon" href="{{ asset('assets/media/icons8-tech-480 (1).png') }}" type="image/x-icon">
+    <link rel="stylesheet" href="{{ asset('assets/invoice/css/style.css') }}">
+    <style>
+        .doc-meta { margin: 6px 0 0; text-align: end; }
+        .statement td, .statement th { white-space: nowrap; }
+        .statement td.wrap { white-space: normal; }
+        .statement caption { caption-side: top; font-weight: 600; }
+        .statement-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin-bottom: 16px; }
+        .statement-tools label { display: block; font-size: 13px; }
+        @page { size: A4; margin: 12mm; }
+        @media print {
+            .statement-tools { display: none !important; }
+            body, .invoice-content { background: #fff !important; padding: 0 !important; }
+            .invoice-inner { box-shadow: none !important; }
+            * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        }
+    </style>
+</head>
+<body>
+<div class="invoice-3 invoice-content">
+    <div class="container">
+        <form method="get" class="statement-tools">
+            <div><label for="from">{{ 'statement.from'|trans }}</label><input class="form-control" type="date" id="from" name="from" value="{{ from|date('Y-m-d') }}"></div>
+            <div><label for="to">{{ 'statement.to'|trans }}</label><input class="form-control" type="date" id="to" name="to" value="{{ to|date('Y-m-d') }}"></div>
+            <div><label for="lang">{{ 'statement.language'|trans }}</label>
+                <select class="form-select" id="lang" name="lang">{% for code in locales %}<option value="{{ code }}"{{ code == lang ? ' selected' }}>{{ code|language_name(code)|capitalize }}</option>{% endfor %}</select>
+            </div>
+            <button type="submit" class="btn btn-secondary">{{ 'statement.show'|trans }}</button>
+            <button type="button" class="btn btn-theme" onclick="window.print()">{{ 'invoice.print'|trans }}</button>
+            <a class="btn btn-link" href="{{ admin_path(type, 'detail', client) }}">{{ 'statement.back'|trans }}</a>
+        </form>
+        <div class="invoice-inner">
+            <div class="invoice-info">
+                <div class="invoice-headar">
+                    <div class="row">
+                        <div class="col-sm-6">
+                            <div class="invoice-name">
+                                <div class="logo">
+                                    <h3>{{ company.name }} <img src="{{ asset(company.logo) }}" alt=""></h3>
+                                    <br>
+                                    <p>{{ ['invoice.address', 'invoice.phone', 'invoice.email', 'invoice.mf']|map(key => key|trans|e)|filter(line => line)|join('<br>')|raw }}</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-sm-6">
+                            <div class="invoice-name">
+                                <h2 class="text-end mb-0">{{ title }}</h2>
+                                <p class="doc-meta">{{ 'statement.period'|trans({'%from%': from|format_date, '%to%': to|format_date}) }}</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="invoice-top">
+                    <h4 class="inv-title-1">{{ 'invoice.to'|trans }}</h4>
+                    <p class="invo-addr-1 mb-0">
+                        {{ client.username }}<br>
+                        {% if client.recipient %}{{ client.recipient }}<br>{% endif %}
+                        {% if client.address %}{{ client.address|nl2br }}<br>{% endif %}
+                        {% if client.taxId %}{{ 'invoice.tax_id'|trans }} : {{ client.taxId }}<br>{% endif %}
+                    </p>
+                </div>
+                <div class="invoice-center">
+                    {% for currency, s in statements %}
+                        <div class="table-responsive mb-4">
+                            <table class="table mb-0 table-striped invoice-table statement">
+                                <caption class="text-start">{{ currency }}</caption>
+                                <thead class="bg-active">
+                                    <tr>
+                                        <th scope="col">{{ 'statement.date'|trans }}</th>
+                                        <th scope="col">{{ 'statement.document'|trans }}</th>
+                                        <th scope="col" class="text-end">{{ 'statement.debit'|trans }}</th>
+                                        <th scope="col" class="text-end">{{ 'statement.credit'|trans }}</th>
+                                        <th scope="col" class="text-end">{{ 'statement.balance'|trans }}</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>{{ from|format_date }}</td>
+                                        <td class="wrap">{{ 'statement.opening'|trans }}</td>
+                                        <td></td><td></td>
+                                        <td class="text-end">{{ s.opening|format_currency(currency ?: 'EUR') }}</td>
+                                    </tr>
+                                    {% for line in s.lines %}
+                                        <tr>
+                                            <td>{{ line.date|format_date }}</td>
+                                            <td class="wrap">{{ ('statement.kind.' ~ line.kind)|trans({'%ref%': line.reference}) }}{% if line.due %} <small>({{ 'statement.due'|trans({'%date%': line.due|format_date}) }})</small>{% endif %}</td>
+                                            <td class="text-end">{{ line.debit ? line.debit|format_currency(currency ?: 'EUR') }}</td>
+                                            <td class="text-end">{{ line.credit ? line.credit|format_currency(currency ?: 'EUR') }}</td>
+                                            <td class="text-end">{{ line.balance|format_currency(currency ?: 'EUR') }}</td>
+                                        </tr>
+                                    {% endfor %}
+                                    <tr>
+                                        <th scope="row" colspan="2">{{ 'statement.closing'|trans({'%date%': to|format_date}) }}</th>
+                                        <td class="text-end">{{ s.debit|format_currency(currency ?: 'EUR') }}</td>
+                                        <td class="text-end">{{ s.credit|format_currency(currency ?: 'EUR') }}</td>
+                                        <td class="text-end"><strong>{{ s.closing|format_currency(currency ?: 'EUR') }}</strong></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <p>{{ 'statement.none'|trans }}</p>
+                    {% endfor %}
+                    <p class="text-13">{{ 'statement.note'|trans }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

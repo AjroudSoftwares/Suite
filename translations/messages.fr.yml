@@ -210,6 +210,28 @@ status:
   accepted: "Accepté"
   paid: "Payée"
   overdue: "En retard"
+statement:
+  title: "Relevé de compte"
+  from: "Du"
+  to: "Au"
+  language: "Langue"
+  show: "Afficher"
+  back: "Retour à la fiche"
+  period: "Du %from% au %to%"
+  date: "Date"
+  document: "Opération"
+  debit: "Débit"
+  credit: "Crédit"
+  balance: "Solde"
+  opening: "Solde au début de la période"
+  closing: "Totaux et solde au %date%"
+  due: "échéance %date%"
+  none: "Aucune opération sur cette période."
+  note: "Solde positif : montant restant dû. Les montants sont toutes taxes comprises."
+  kind:
+    invoice: "Facture %ref%"
+    credit_note: "Avoir %ref%"
+    payment: "Paiement, facture %ref%"
 document:
   back_to_space: "Mon espace"
   accept_quote: "Accepter le devis"
@@ -446,6 +468,7 @@ admin:
     saved: "Réglages enregistrés."
     invalid: "Saisissez un montant positif et choisissez une devise."
   overview:
+    statement: "Relevé de compte"
     title: 'Vue d''ensemble'
     invoiced: 'Facturé'
     due: 'Reste dû'

@@ -209,6 +209,28 @@ status:
   accepted: "Angenommen"
   paid: "Bezahlt"
   overdue: "Überfällig"
+statement:
+  title: "Kontoauszug"
+  from: "Von"
+  to: "Bis"
+  language: "Sprache"
+  show: "Anzeigen"
+  back: "Zurück zum Datensatz"
+  period: "Vom %from% bis %to%"
+  date: "Datum"
+  document: "Vorgang"
+  debit: "Soll"
+  credit: "Haben"
+  balance: "Saldo"
+  opening: "Saldo zu Beginn des Zeitraums"
+  closing: "Summen und Saldo am %date%"
+  due: "fällig am %date%"
+  none: "Keine Vorgänge in diesem Zeitraum."
+  note: "Ein positiver Saldo ist der noch offene Betrag. Beträge inklusive Steuern."
+  kind:
+    invoice: "Rechnung %ref%"
+    credit_note: "Gutschrift %ref%"
+    payment: "Zahlung, Rechnung %ref%"
 document:
   back_to_space: "Mein Bereich"
   accept_quote: "Angebot annehmen"
@@ -445,6 +467,7 @@ admin:
     saved: "Einstellungen gespeichert."
     invalid: "Geben Sie einen positiven Betrag ein und wählen Sie eine Währung."
   overview:
+    statement: "Kontoauszug"
     title: 'Übersicht'
     invoiced: 'Fakturiert'
     due: 'Noch offen'

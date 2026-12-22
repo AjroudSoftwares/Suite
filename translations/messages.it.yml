@@ -209,6 +209,28 @@ status:
   accepted: "Accettato"
   paid: "Pagato"
   overdue: "Scaduto"
+statement:
+  title: "Estratto conto"
+  from: "Dal"
+  to: "Al"
+  language: "Lingua"
+  show: "Mostra"
+  back: "Torna alla scheda"
+  period: "Dal %from% al %to%"
+  date: "Data"
+  document: "Operazione"
+  debit: "Dare"
+  credit: "Avere"
+  balance: "Saldo"
+  opening: "Saldo all'inizio del periodo"
+  closing: "Totali e saldo al %date%"
+  due: "scadenza %date%"
+  none: "Nessuna operazione in questo periodo."
+  note: "Un saldo positivo è l'importo ancora dovuto. Importi IVA inclusa."
+  kind:
+    invoice: "Fattura %ref%"
+    credit_note: "Nota di credito %ref%"
+    payment: "Pagamento, fattura %ref%"
 document:
   back_to_space: "Il mio spazio"
   accept_quote: "Accetta il preventivo"
@@ -445,6 +467,7 @@ admin:
     saved: "Impostazioni salvate."
     invalid: "Inserisci un importo positivo e scegli una valuta."
   overview:
+    statement: "Estratto conto"
     title: 'Panoramica'
     invoiced: 'Fatturato'
     due: 'Ancora da incassare'

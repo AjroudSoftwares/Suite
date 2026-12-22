@@ -209,6 +209,28 @@ status:
   accepted: "Accepted"
   paid: "Paid"
   overdue: "Overdue"
+statement:
+  title: "Statement of account"
+  from: "From"
+  to: "To"
+  language: "Language"
+  show: "Show"
+  back: "Back to the record"
+  period: "From %from% to %to%"
+  date: "Date"
+  document: "Transaction"
+  debit: "Debit"
+  credit: "Credit"
+  balance: "Balance"
+  opening: "Balance at the start of the period"
+  closing: "Totals and balance on %date%"
+  due: "due %date%"
+  none: "No transactions in this period."
+  note: "A positive balance is the amount still owed. Amounts include tax."
+  kind:
+    invoice: "Invoice %ref%"
+    credit_note: "Credit note %ref%"
+    payment: "Payment, invoice %ref%"
 document:
   back_to_space: "My space"
   accept_quote: "Accept the quote"
@@ -445,6 +467,7 @@ admin:
     saved: "Settings saved."
     invalid: "Enter a positive amount and choose a currency."
   overview:
+    statement: "Statement of account"
     title: 'Overview'
     invoiced: 'Invoiced'
     due: 'Still owed'

@@ -4,6 +4,9 @@
 {% block detail_body %}
     {% set overview = backoffice_client_overview(entity) %}
     {{ include('backoffice/_client_overview.html.twig', {overview: overview, part: 'top'}, with_context = false) }}
+    {% if is_granted('ADMIN_INVOICE_INDEX') %}
+        <p class="mb-3"><a class="btn btn-sm btn-outline-secondary" href="{{ path('admin_statement', {type: 'prospect', id: entity.id}) }}">{{ admin_icon('bi:file-earmark-text') }}<span>{{ 'admin.overview.statement'|trans }}</span></a></p>
+    {% endif %}
     {{ parent() }}
     {{ include('backoffice/_client_overview.html.twig', {overview: overview, part: 'history'}, with_context = false) }}
 {% endblock %}

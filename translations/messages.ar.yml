@@ -209,6 +209,28 @@ status:
   accepted: "مقبول"
   paid: "مدفوعة"
   overdue: "متأخرة"
+statement:
+  title: "كشف حساب"
+  from: "من"
+  to: "إلى"
+  language: "اللغة"
+  show: "عرض"
+  back: "العودة إلى البطاقة"
+  period: "من %from% إلى %to%"
+  date: "التاريخ"
+  document: "العملية"
+  debit: "مدين"
+  credit: "دائن"
+  balance: "الرصيد"
+  opening: "الرصيد في بداية الفترة"
+  closing: "المجاميع والرصيد في %date%"
+  due: "الاستحقاق %date%"
+  none: "لا عمليات في هذه الفترة."
+  note: "الرصيد الموجب هو المبلغ الذي ما يزال مستحقًا. المبالغ تشمل الضرائب."
+  kind:
+    invoice: "فاتورة %ref%"
+    credit_note: "فاتورة تعديلية %ref%"
+    payment: "دفعة، فاتورة %ref%"
 document:
   back_to_space: "فضائي"
   accept_quote: "قبول عرض السعر"
@@ -445,6 +467,7 @@ admin:
     saved: "تم حفظ الإعدادات."
     invalid: "أدخل مبلغًا موجبًا واختر عملة."
   overview:
+    statement: "كشف حساب"
     title: 'نظرة عامة'
     invoiced: 'المفوتر'
     due: 'المتبقي'

@@ -1,0 +1,58 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Application;
+
+use App\Entity\Admin;
+use App\Entity\Client;
+use App\Entity\CreditNote;
+use App\Entity\Invoice;
+use App\Entity\Payment;
+use App\Service\Billing\ClientStatement;
+use DateTimeImmutable;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+
+/** A client's statement of account: balance brought forward, sent documents and payments with the running balance. */
+class ClientStatementTest extends WebTestCase
+{
+    public function testStatement(): void
+    {
+        $browser = static::createClient();
+        $browser->disableReboot();
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $em->persist($client = (new Client())->setUsername('Olive Labs')->setLanguage('en'));
+        $em->persist($before = (new Invoice())->setProspect($client)->setDevise('TND')->setAmount(100)->setSentAt(new DateTimeImmutable('2025-01-15')));
+        $em->persist((new Payment())->setInvoice($before)->setAmount(60)->setDate(new DateTimeImmutable('2025-02-05'))->setMethod('transfer'));
+        $em->persist($during = (new Invoice())->setProspect($client)->setDevise('TND')->setAmount(200)->setSentAt(new DateTimeImmutable('2025-03-01')));
+        $em->persist((new CreditNote())->setProspect($client)->setDevise('TND')->setAmount(50)->setSentAt(new DateTimeImmutable('2025-03-10')));
+        $em->persist((new Invoice())->setProspect($client)->setDevise('TND')->setAmount(999)->setSentAt(new DateTimeImmutable('2025-04-15')));
+        $em->persist((new Invoice())->setProspect($client)->setDevise('TND')->setAmount(500));
+        $em->flush();
+
+        $s = static::getContainer()->get(ClientStatement::class)->of($client, new DateTimeImmutable('2025-02-01'), new DateTimeImmutable('2025-04-01'))['TND'];
+        $this->assertEqualsWithDelta(100.0, $s['opening'], 0.001);
+        $this->assertSame(['payment', 'invoice', 'credit_note'], array_column($s['lines'], 'kind'), 'by date; later and draft invoices left out');
+        $this->assertEqualsWithDelta([40.0, 240.0, 190.0], array_column($s['lines'], 'balance'), 0.001);
+        $this->assertEqualsWithDelta(200.0, $s['debit'], 0.001);
+        $this->assertEqualsWithDelta(110.0, $s['credit'], 0.001);
+        $this->assertEqualsWithDelta(190.0, $s['closing'], 0.001);
+
+        $admin = $em->getRepository(Admin::class)->findOneBy(['username' => 'admin']);
+        \assert($admin instanceof Admin);
+        $browser->loginUser($admin);
+        $this->assertStringContainsString('/admin/statement/client/' . $client->getId(), $browser->request('GET', '/admin/client/' . $client->getId())->filter('main')->html(), 'linked from the client page');
+        $crawler = $browser->request('GET', '/admin/statement/client/' . $client->getId() . '?from=2025-02-01&to=2025-03-31');
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorTextContains('h2', 'Statement of account', "in the client's language");
+        $this->assertStringContainsString('Payment, invoice ' . $before->getReference(), $crawler->filter('table')->text());
+        $this->assertStringNotContainsString('999', $crawler->filter('table')->text());
+
+        $em->persist($user = (new Admin())->setUsername('reader')->setEmail('reader@example.com')->setPassword((string) $admin->getPassword())->setRoles(['ROLE_PODCAST_USER']));
+        $em->flush();
+        $browser->loginUser($user);
+        $browser->request('GET', '/admin/statement/client/' . $client->getId());
+        $this->assertResponseStatusCodeSame(403);
+    }
+}

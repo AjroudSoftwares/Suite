@@ -209,6 +209,28 @@ status:
   accepted: "Aceptado"
   paid: "Pagado"
   overdue: "Vencido"
+statement:
+  title: "Extracto de cuenta"
+  from: "Desde"
+  to: "Hasta"
+  language: "Idioma"
+  show: "Mostrar"
+  back: "Volver a la ficha"
+  period: "Del %from% al %to%"
+  date: "Fecha"
+  document: "Operación"
+  debit: "Debe"
+  credit: "Haber"
+  balance: "Saldo"
+  opening: "Saldo al inicio del periodo"
+  closing: "Totales y saldo al %date%"
+  due: "vence el %date%"
+  none: "No hay operaciones en este periodo."
+  note: "Un saldo positivo es el importe aún pendiente. Importes con impuestos incluidos."
+  kind:
+    invoice: "Factura %ref%"
+    credit_note: "Nota de crédito %ref%"
+    payment: "Pago, factura %ref%"
 document:
   back_to_space: "Mi espacio"
   accept_quote: "Aceptar el presupuesto"
@@ -445,6 +467,7 @@ admin:
     saved: "Configuración guardada."
     invalid: "Introduzca un importe positivo y elija una moneda."
   overview:
+    statement: "Extracto de cuenta"
     title: 'Resumen'
     invoiced: 'Facturado'
     due: 'Pendiente de cobro'
