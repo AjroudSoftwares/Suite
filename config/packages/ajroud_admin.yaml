@@ -7,12 +7,12 @@ ajroud_admin:
     # settings included, needs ROLE_ADMIN. Lines follow their document: App\EventListener\DocumentLineGuard.
     access:
         ROLE_SALES:
-            edit: [contact, meeting, prospect, client, contact-person, deal, task, time-entry, quote, document-line]
+            edit: [contact, meeting, prospect, client, contact-person, deal, task, time-entry, quote, document-line, delivery-note, delivery-note-line]
             view: [invoice, product]
-            delete: [contact-person, deal, task, time-entry, document-line]
+            delete: [contact-person, deal, task, time-entry, document-line, delivery-note-line]
         ROLE_ACCOUNTANT:
             edit: [client, contact-person, supplier, invoice, credit-note, document-line, recurring-invoice, payment, expense, purchase-order, purchase-order-line]
-            view: [prospect, quote, product, stock-movement, time-entry]
+            view: [prospect, quote, product, stock-movement, time-entry, delivery-note, delivery-note-line]
             delete: [document-line, purchase-order-line, payment, expense]
     locales: [fr, en, ar, es, de, it, pt]
     # What the site's content is translated into: the languages of the public site.

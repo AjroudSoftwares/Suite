@@ -66,4 +66,10 @@ final class QuoteAdmin extends Admin
 
         return $this->actions->openConverted($invoice, $invoice->idBase32());
     }
+
+    #[AsAction(label: 'admin.delivery_note.make', icon: 'bi:truck', role: 'ADMIN_DELIVERY_NOTE_NEW')]
+    public function deliveryNote(Quote $document): ActionResult
+    {
+        return $this->billing->deliveryNote($document);
+    }
 }

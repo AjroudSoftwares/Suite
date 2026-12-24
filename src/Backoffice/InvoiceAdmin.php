@@ -74,4 +74,10 @@ final class InvoiceAdmin extends Admin
 
         return $this->actions->openConverted($recurrence, (string) $recurrence->getId());
     }
+
+    #[AsAction(label: 'admin.delivery_note.make', icon: 'bi:truck', role: 'ADMIN_DELIVERY_NOTE_NEW')]
+    public function deliveryNote(Invoice $document): ActionResult
+    {
+        return $this->billing->deliveryNote($document);
+    }
 }

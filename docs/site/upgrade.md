@@ -23,6 +23,11 @@ With Claude Code, ask it to "upgrade the suite": the repository's `suite-upgrade
 
 ## Notes by version
 
+### 0.31.0: delivery notes
+
+- **Delivery notes** (Billing → Delivery notes, BL-0001…): *Delivery note* on a quote or an invoice makes a draft with what is still to deliver; lower the quantities for a partial delivery, the next note carries the rest. Printed without prices, with a delivery address and boxes for the signatures. *Deliver* takes the stock-tracked products out of the stock, once. Sales staff make and deliver them, accountants see them. In the data API and the export (`delivery_note`, `delivery_note_line`).
+- **Migration**: one (two new tables). Run it from Paramètres → Migrations before using delivery notes.
+
 ### 0.30.0: quote validity and follow-up
 
 - **Quote validity**: new quotes stand 30 days (Paramètres → Billing, 0 for none); the date shows on the quote and can be changed on each one. Once it has passed, a sent quote is *Expired* and can no longer be accepted online. Existing quotes keep no date.

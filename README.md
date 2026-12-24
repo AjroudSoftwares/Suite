@@ -3,7 +3,7 @@
 The next-generation, AI-driven ERP and CRM for small companies: sales, billing, purchases, stock and a company website in one app, run with the AI you already use.
 
 - **Public site** in English, French, Arabic (right-to-left), Spanish, German, Italian and Portuguese: a simple site of its own (home, about, contact form, documentation link, login), SEO and caching done. A module can replace its design or any page.
-- **Back office** (`/admin`): requests, meetings, prospects, clients and their contact people, notes on any record, deals, tasks, a calendar and time; quotes, invoices and credit notes with lines (PDF, emailed with a signed link and your own email texts), payments, client statements, sales reports; suppliers and expenses; products and stock; news feeds, files, logs, backups, migrations.
+- **Back office** (`/admin`): requests, meetings, prospects, clients and their contact people, notes on any record, deals, tasks, a calendar and time; quotes, invoices and credit notes with lines (PDF, emailed with a signed link and your own email texts), delivery notes, payments, client statements, sales reports; suppliers and expenses; products and stock; news feeds, files, logs, backups, migrations.
 - **Your data, always**: export everything in one zip (database, JSON and CSV per resource, uploads), CSV import on business lists.
 - **Data API** for agents and scripts: read content and business data with a token (writing: Enterprise) ([docs/08-content-api.md](docs/08-content-api.md)).
 - **Your AI in the loop** (Enterprise): connect Claude, ChatGPT, Microsoft Copilot, VS Code, Codex or any MCP app with OAuth; it scans receipts, drafts quotes, records payments and finds anomalies, and every change it makes awaits an admin's approval.

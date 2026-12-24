@@ -1,0 +1,80 @@
+{#- A delivery note to print or save as PDF (DeliveryNoteController): no prices, room for the client's signature. Same look as purchase_order.html.twig. -#}
+<!DOCTYPE html>
+<html lang="{{ app.request.locale }}"{{ app.request.locale == 'ar' ? ' dir="rtl"' }}>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    {# The browser suggests the title as file name when saving as PDF. #}
+    <title>{{ 'admin.delivery_note.print_title'|trans }} {{ note.reference }} - {{ note.prospect }}</title>
+    <style>
+        body { margin: 0; background: #f3f5f8; color: #1d2433; font: 15px/1.5 system-ui, "Segoe UI", Tahoma, sans-serif; }
+        main { max-width: 800px; margin: 24px auto; padding: 32px; background: #fff; border-radius: 8px; }
+        header, .parties, .signatures { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 24px; margin-bottom: 28px; }
+        h1 { margin: 0 0 8px; font-size: 24px; }
+        h2 { margin: 0 0 6px; font-size: 13px; text-transform: uppercase; color: #5b6577; }
+        p { margin: 0 0 4px; }
+        .meta { text-align: end; }
+        .scroll { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 10px 8px; border-bottom: 1px solid #dfe4ec; text-align: start; vertical-align: top; }
+        .num { text-align: end; white-space: nowrap; }
+        .notes { margin-top: 28px; }
+        .signatures { margin-top: 40px; }
+        .signatures div { flex: 1 1 240px; min-height: 110px; padding: 10px 12px; border: 1px solid #dfe4ec; border-radius: 6px; }
+        button { display: block; margin: 0 auto 32px; padding: 10px 24px; border: 0; border-radius: 6px; background: #0b5ed7; color: #fff; font: inherit; cursor: pointer; }
+        @page { size: A4; margin: 14mm; }
+        @media print { body { background: #fff; } main { margin: 0; padding: 0; max-width: none; } button { display: none; } }
+    </style>
+</head>
+<body>
+<main>
+    <header>
+        <div>
+            <h2>{{ company.name }}</h2>
+            {# Seller details: the same texts as our invoices (company/translations) #}
+            <p>{{ ['invoice.address', 'invoice.phone', 'invoice.email', 'invoice.mf']|map(key => key|trans|e)|filter(line => line)|join('<br>')|raw }}</p>
+        </div>
+        <div class="meta">
+            <h1>{{ 'admin.delivery_note.print_title'|trans }}</h1>
+            <p><strong>{{ note.reference }}</strong></p>
+            <p>{{ 'admin.delivery_note.date'|trans }} : {{ note.date|format_date }}</p>
+            {% if note.document %}<p>{{ 'admin.delivery_note.document'|trans }} : {{ note.document.reference }}</p>{% endif %}
+            {% if note.deliveredAt %}<p>{{ 'admin.delivery_note.deliveredAt'|trans }} : {{ note.deliveredAt|format_date }}</p>{% endif %}
+        </div>
+    </header>
+    <section class="parties">
+        <div>
+            <h2>{{ 'admin.delivery_note.prospect'|trans }}</h2>
+            <p><strong>{{ note.prospect }}</strong></p>
+            {% for line in [note.prospect.address, note.prospect.recipient, note.prospect.taxId ? 'invoice.tax_id'|trans ~ ' : ' ~ note.prospect.taxId]|filter(line => line) %}<p>{{ line|nl2br }}</p>{% endfor %}
+        </div>
+        {% if note.address %}
+        <div>
+            <h2>{{ 'admin.delivery_note.address'|trans }}</h2>
+            <p>{{ note.address|nl2br }}</p>
+        </div>
+        {% endif %}
+    </section>
+    <div class="scroll">
+        <table>
+            <thead><tr><th>{{ 'invoice.payment_description'|trans }}</th><th class="num">{{ 'invoice.quantity'|trans }}</th></tr></thead>
+            <tbody>
+            {% for line in note.lines %}
+                <tr>
+                    <td>{{ line.label|nl2br }}{% if line.product and line.product.sku %} <small>({{ line.product.sku }})</small>{% endif %}</td>
+                    <td class="num">{{ line.quantity|format_number({max_fraction_digit: 3}) }}{{ line.unit ? ' ' ~ line.unit }}</td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if note.notes %}<section class="notes"><h2>{{ 'admin.delivery_note.notes'|trans }}</h2><p>{{ note.notes|nl2br }}</p></section>{% endif %}
+    <section class="signatures">
+        <div><h2>{{ 'admin.delivery_note.delivered_by'|trans }}</h2></div>
+        <div><h2>{{ 'admin.delivery_note.received_by'|trans }}</h2><p><small>{{ 'admin.delivery_note.received_help'|trans }}</small></p></div>
+    </section>
+</main>
+<button type="button" onclick="window.print()">{{ 'admin.action.print'|trans }}</button>
+</body>
+</html>

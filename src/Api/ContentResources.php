@@ -21,6 +21,8 @@ use App\Entity\Notification;
 use App\Entity\Payment;
 use App\Entity\Product;
 use App\Entity\Prospect;
+use App\Entity\DeliveryNote;
+use App\Entity\DeliveryNoteLine;
 use App\Entity\PurchaseOrder;
 use App\Entity\PurchaseOrderLine;
 use App\Entity\Quote;
@@ -60,7 +62,7 @@ final class ContentResources
     private const HIDDEN = [User::class => ['password', 'roles'], Client::class => ['password'], Attachment::class => ['path']];
 
     /** Values set by the application (listeners, setters, uploads): returned, never written. */
-    private const DERIVED = [Product::class => ['stock'], Deal::class => ['closedAt'], Task::class => ['doneAt'], Expense::class => ['receipt'], PurchaseOrder::class => ['receivedAt', 'sentAt'], PurchaseOrderLine::class => ['received']];
+    private const DERIVED = [Product::class => ['stock'], Deal::class => ['closedAt'], Task::class => ['doneAt'], Expense::class => ['receipt'], PurchaseOrder::class => ['receivedAt', 'sentAt'], PurchaseOrderLine::class => ['received'], DeliveryNote::class => ['deliveredAt']];
 
     /** Allowed values of mapped fields. */
     private const CHOICES = [
@@ -91,6 +93,8 @@ final class ContentResources
         'stock_movement' => [StockMovement::class, 'Stock movements (admin: Stock movements): product (id), date, quantity positive in / negative out, reason', ['product', 'date', 'quantity'], false],
         'purchase_order' => [PurchaseOrder::class, 'Purchase orders (admin: Purchase orders): supplier (id), date and expectedDate as YYYY-MM-DD, tva as a rate, notes printed on the order; lines through purchase_order_line. Leave status to draft, ordered or cancelled: sending, receiving (which adds the products to the stock) and recording the supplier invoice are buttons in the admin', ['supplier'], false],
         'purchase_order_line' => [PurchaseOrderLine::class, 'Lines of purchase orders: purchaseOrder (id), product (id) or description, quantity, unit, unitPrice before tax. With a product, an empty description, unit and price are filled from it', ['purchaseOrder', 'quantity'], false],
+        'delivery_note' => [DeliveryNote::class, 'Delivery notes (admin: Delivery notes): prospect (the client or prospect id), document (the quote or invoice id it comes from, optional), date as YYYY-MM-DD, address and notes printed on the note; lines through delivery_note_line. Delivering, which takes the products out of the stock, is a button in the admin', ['prospect'], false],
+        'delivery_note_line' => [DeliveryNoteLine::class, 'Lines of delivery notes: deliveryNote (id), product (id) or description, quantity, unit, position. No prices', ['deliveryNote', 'quantity'], false],
         'deal' => [Deal::class, 'Deals, the sales pipeline (admin: Deals): prospect, stage, amount before tax, probability in percent, expectedClose', ['title'], false],
         'task' => [Task::class, 'Tasks and follow-ups (admin: Tasks): call, email, meeting, to-do for a prospect or deal, dueAt, done', ['title'], false],
         'time_entry' => [TimeEntry::class, 'Time spent (admin: Time entries): date, hours, description, prospect, billable, hourly rate, invoice once billed', ['date', 'hours', 'description'], false],

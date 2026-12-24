@@ -13,6 +13,8 @@ use App\Entity\Contact;
 use App\Entity\ContactPerson;
 use App\Entity\CreditNote;
 use App\Entity\Deal;
+use App\Entity\DeliveryNote;
+use App\Entity\DeliveryNoteLine;
 use App\Entity\DocumentLine;
 use App\Entity\Expense;
 use App\Entity\Invoice;
@@ -43,7 +45,7 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 final readonly class DemoData
 {
     /** Business tables emptied by reset(), children first. */
-    private const array PURGE = [Note::class, Attachment::class, Payment::class, StockMovement::class, TimeEntry::class, Task::class, Deal::class, DocumentLine::class, Signed::class, CreditNote::class, Invoice::class, Quote::class, PurchaseOrderLine::class, PurchaseOrder::class, Expense::class, Supplier::class, Product::class, Contact::class, ContactPerson::class, AbstractProspect::class];
+    private const array PURGE = [Note::class, Attachment::class, Payment::class, StockMovement::class, TimeEntry::class, Task::class, Deal::class, DeliveryNoteLine::class, DeliveryNote::class, DocumentLine::class, Signed::class, CreditNote::class, Invoice::class, Quote::class, PurchaseOrderLine::class, PurchaseOrder::class, Expense::class, Supplier::class, Product::class, Contact::class, ContactPerson::class, AbstractProspect::class];
 
     public const string LOGIN = 'demo';
 
@@ -104,7 +106,7 @@ final readonly class DemoData
         ] as [$name, $type, $unit, $price, $cost, $tracked]) {
             $this->em->persist($products[] = (new Product())->setName($name)->setType($type)->setUnit($unit)->setUnitPrice($price)->setPurchasePrice($cost)->setTva(0.19)->setStockTracked($tracked)->setStockAlert($tracked ? 5 : null));
         }
-        foreach ([[4, 12, 'purchase', -60], [4, -9, 'sale', -20], [5, 40, 'purchase', -45], [5, -12, 'sale', -10]] as [$p, $quantity, $reason, $when]) {
+        foreach ([[4, 12, 'purchase', -60], [4, -7, 'sale', -20], [5, 40, 'purchase', -45], [5, -12, 'sale', -10]] as [$p, $quantity, $reason, $when]) {
             $this->em->persist((new StockMovement())->setProduct($products[$p])->setQuantity($quantity)->setReason($reason)->setDate($day($when)));
         }
 
@@ -169,6 +171,13 @@ final readonly class DemoData
             $this->em->persist((new PurchaseOrder())->setSupplier($suppliers[5])->setStatus('ordered')->setDate($day($when))->setExpectedDate($day($expected))->setTva(0.19)->addLine((new PurchaseOrderLine())->setProduct($products[$p])->setQuantity($quantity)));
         }
 
+        // Delivery notes: the routers of an invoice, delivered (stock out); the accepted quote, still to deliver
+        $noteLine = static fn (Product $product, float $quantity): DeliveryNoteLine => (new DeliveryNoteLine())->setProduct($product)->setDescription((string) $product->getName())->setUnit($product->getUnit())->setQuantity($quantity);
+        $this->em->persist($delivered = (new DeliveryNote())->setProspect($clients[3])->setDocument($invoices[3])->setDate($day(-19))->setDeliveredAt($day(-19))->setNotes('2 colis')->addLine($noteLine($products[4], 2)));
+        $this->em->persist((new DeliveryNote())->setProspect($clients[2])->setDocument($quotes[2])->setAddress("Hôtel Carthage Bay, réception des livraisons\nZone touristique, Gammarth")->addLine($noteLine($products[1], 12))->addLine($noteLine($products[2], 1)));
+        $this->em->flush();
+        $this->em->persist((new StockMovement())->setProduct($products[4])->setQuantity(-2)->setReason('sale')->setReference($delivered->getReference())->setDate($day(-19)));
+
         // Pipeline, tasks, time
         $deals = [];
         foreach ([
@@ -199,7 +208,7 @@ final readonly class DemoData
         }
         $this->em->flush();
 
-        $records = ['clients' => \count($clients) + \count($prospects), 'products' => \count($products), 'quotes' => \count($quotes), 'invoices' => \count($invoices), 'suppliers' => \count($suppliers), 'expenses' => 7, 'purchase orders' => 2, 'deals' => \count($deals), 'tasks' => 4, 'time entries' => 5];
+        $records = ['clients' => \count($clients) + \count($prospects), 'products' => \count($products), 'quotes' => \count($quotes), 'invoices' => \count($invoices), 'suppliers' => \count($suppliers), 'expenses' => 7, 'purchase orders' => 2, 'delivery notes' => 2, 'deals' => \count($deals), 'tasks' => 4, 'time entries' => 5];
         $this->dispatcher->dispatch(new DemoDataEvent(['quote' => $quotes, 'invoice' => $invoices, 'expense' => $this->em->getRepository(Expense::class)->findBy([], ['id' => 'DESC'], 2), 'deal' => $deals]));
 
         return $records;
