@@ -34,6 +34,17 @@ if [ "$demo" = 1 ]; then
     if [ ! -s "$data/.secret" ]; then
         su -s /bin/sh nobody -c "php -r 'echo bin2hex(random_bytes(32));' > $data/.secret" || echo "startup: demo secret not written" >&2
     fi
+    # A damaged database (SQLite on network storage, e.g. two resets meeting during a deploy) makes every reset fail
+    # and the demo stays broken: its data is fictional, so the file is set aside and a new demo is installed below.
+    if [ -s "$data/db.sqlite" ]; then
+        su -s /bin/sh nobody -c "php $root/bin/sqlite-check.php $data/db.sqlite" > "$data/check.log" 2>&1
+        if [ $? = 2 ]; then
+            broken="$data/broken-$(date +%Y%m%d-%H%M%S)"
+            mkdir -p "$broken" && mv "$data"/db.sqlite* "$broken"/ \
+                && echo "startup: damaged demo database moved to $broken, installing a new demo" >&2 \
+                || echo "startup: damaged demo database could not be moved" >&2
+        fi
+    fi
     if [ ! -s "$data/db.sqlite" ]; then
         password=$(php -r 'echo bin2hex(random_bytes(12));')
         ( umask 077 && printf '%s\n' "$password" > "$data/.admin-password" )

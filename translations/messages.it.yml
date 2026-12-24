@@ -249,6 +249,9 @@ document:
     subject_purchase_order: "Ordine di acquisto %ref%"
     body_purchase_order: "In allegato il nostro ordine di acquisto %ref% di %total% IVA inclusa. Potete consultarlo e stamparlo con il pulsante qui sotto (link valido 60 giorni). Vi preghiamo di confermare l'ordine e la data di consegna."
     button_purchase_order: "Vedi l'ordine di acquisto"
+    subject_statement: "Il suo estratto conto, %ref%"
+    body_statement: "Le inviamo il suo estratto conto per il periodo %ref%. Saldo alla fine del periodo: %total%. Può consultarlo e stamparlo con il pulsante qui sotto (link valido 60 giorni)."
+    button_statement: "Vedi l'estratto conto"
     subject_reminder: "Promemoria: fattura %ref% in attesa di pagamento"
     body_reminder: "Salvo errore da parte nostra, la fattura %ref% di %total%, con scadenza il %due%, non risulta ancora pagata. Puoi consultarla con il pulsante qui sotto. Se il pagamento è in corso, ignora questo messaggio."
 consent:
@@ -823,6 +826,12 @@ admin:
       invoice: "Fattura"
       reminder: "Sollecito di pagamento"
       purchase_order: "Ordine d'acquisto"
+      statement: "Estratto conto"
+  statement:
+    send: "Invia a %email%"
+    sent: "Estratto conto inviato a %email%."
+    no_email: "Questo cliente non ha un indirizzo email: aggiungine uno, o un contatto principale, per inviare l'estratto conto."
+    not_sent: "Non è stato possibile inviare l'estratto conto. Riprova più tardi."
   reports:
     title: "Report vendite"
     aging: "Crediti per anzianità"

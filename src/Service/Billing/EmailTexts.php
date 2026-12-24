@@ -11,13 +11,13 @@ use Symfony\Contracts\Service\ResetInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * The subject and message of the emails that send a document (DocumentSender, PurchaseOrderSender): the text an admin
+ * The subject and message of the emails that send a document (DocumentSender, StatementSender, PurchaseOrderSender): the text an admin
  * wrote in Paramètres → Email texts for that language (EmailText), else the built-in one (document.mail.*).
  * Placeholders: %ref%, %total%, %due%, %client%.
  */
 final class EmailTexts implements ResetInterface
 {
-    public const array KINDS = ['quote', 'invoice', 'reminder', 'purchase_order'];
+    public const array KINDS = ['quote', 'invoice', 'reminder', 'statement', 'purchase_order'];
     public const array PLACEHOLDERS = ['%ref%', '%total%', '%due%', '%client%'];
 
     /** @var array<string, array<string, EmailText>> by locale and kind */

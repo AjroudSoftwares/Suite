@@ -23,6 +23,11 @@ With Claude Code, ask it to "upgrade the suite": the repository's `suite-upgrade
 
 ## Notes by version
 
+### 0.29.0: statements by email
+
+- **Email to the client** on the statement page: the client receives a link (valid 60 days, no account needed) to the statement of the chosen period, in their language; the email's subject and message can be written in Paramètres → Email texts (*Statement of account*, `%ref%` is the period and `%total%` the closing balance).
+- No migration.
+
 ### 0.28.0: client statements
 
 - **Statement of account** on a client's or prospect's page: its sent invoices, credit notes and payments over a period, with the balance brought forward, a running balance and the balance at the end, per currency. Printable or saved as PDF from the browser, in the client's language (or any other). For whoever may open invoices.

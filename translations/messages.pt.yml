@@ -249,6 +249,9 @@ document:
     subject_purchase_order: "Pedido de compra %ref%"
     body_purchase_order: "Segue nosso pedido de compra %ref% no valor de %total% com impostos. Você pode ver e imprimir com o botão abaixo (link válido por 60 dias). Por favor, confirme o pedido e a data de entrega."
     button_purchase_order: "Ver o pedido de compra"
+    subject_statement: "O seu extrato de conta, %ref%"
+    body_statement: "Segue o seu extrato de conta do período %ref%. Saldo no fim do período: %total%. Pode consultá-lo e imprimi-lo com o botão abaixo (link válido por 60 dias)."
+    button_statement: "Ver o extrato"
     subject_reminder: "Lembrete: fatura %ref% aguardando pagamento"
     body_reminder: "Salvo engano nosso, a fatura %ref% no valor de %total%, com vencimento em %due%, ainda não foi paga. Você pode vê-la com o botão abaixo. Se o pagamento já está a caminho, desconsidere esta mensagem."
 consent:
@@ -823,6 +826,12 @@ admin:
       invoice: "Fatura"
       reminder: "Lembrete de pagamento"
       purchase_order: "Nota de encomenda"
+      statement: "Extrato de conta"
+  statement:
+    send: "Enviar para %email%"
+    sent: "Extrato enviado para %email%."
+    no_email: "Este cliente não tem endereço de email: adicione um, ou um contacto principal, para enviar o extrato."
+    not_sent: "Não foi possível enviar o extrato. Tente mais tarde."
   reports:
     title: "Relatórios de vendas"
     aging: "Valores a receber por antiguidade"

@@ -250,6 +250,9 @@ document:
     subject_purchase_order: "Bon de commande %ref%"
     body_purchase_order: "Veuillez trouver notre bon de commande %ref% d'un montant de %total% TTC. Vous pouvez le consulter et l'imprimer avec le bouton ci-dessous (lien valable 60 jours). Merci de nous confirmer la commande et la date de livraison."
     button_purchase_order: "Voir le bon de commande"
+    subject_statement: "Votre relevé de compte, %ref%"
+    body_statement: "Veuillez trouver votre relevé de compte pour la période %ref%. Solde à la fin de la période : %total%. Vous pouvez le consulter et l'imprimer avec le bouton ci-dessous (lien valable 60 jours)."
+    button_statement: "Voir le relevé"
     subject_reminder: "Rappel : facture %ref% en attente de règlement"
     body_reminder: "Sauf erreur de notre part, la facture %ref% d'un montant de %total%, échue le %due%, n'a pas encore été réglée. Vous pouvez la consulter avec le bouton ci-dessous. Si le paiement est en cours, merci de ne pas tenir compte de ce message."
 consent:
@@ -824,6 +827,12 @@ admin:
       invoice: "Facture"
       reminder: "Relance de paiement"
       purchase_order: "Bon de commande"
+      statement: "Relevé de compte"
+  statement:
+    send: "Envoyer à %email%"
+    sent: "Relevé envoyé à %email%."
+    no_email: "Pas d'adresse email pour ce client : ajoutez-en une, ou un contact principal, pour envoyer le relevé."
+    not_sent: "Le relevé n'a pas pu être envoyé. Réessayez plus tard."
   reports:
     title: "Rapports de ventes"
     aging: "Créances par ancienneté"

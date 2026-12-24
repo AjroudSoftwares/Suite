@@ -249,6 +249,9 @@ document:
     subject_purchase_order: "Purchase order %ref%"
     body_purchase_order: "Please find our purchase order %ref% for %total% including tax. You can view and print it with the button below (link valid for 60 days). Please confirm the order and the delivery date."
     button_purchase_order: "View the purchase order"
+    subject_statement: "Your statement of account, %ref%"
+    body_statement: "Please find your statement of account for %ref%. Balance at the end of the period: %total%. You can view and print it with the button below (link valid for 60 days)."
+    button_statement: "View the statement"
     subject_reminder: "Reminder: invoice %ref% awaiting payment"
     body_reminder: "Unless we are mistaken, invoice %ref% for %total%, due on %due%, has not been paid yet. You can view it with the button below. If the payment is on its way, please disregard this message."
 consent:
@@ -823,6 +826,12 @@ admin:
       invoice: "Invoice"
       reminder: "Payment reminder"
       purchase_order: "Purchase order"
+      statement: "Statement of account"
+  statement:
+    send: "Email to %email%"
+    sent: "Statement sent to %email%."
+    no_email: "This client has no email address: add one, or a main contact person, to send the statement."
+    not_sent: "The statement could not be sent. Try again later."
   reports:
     title: "Sales reports"
     aging: "Receivables by age"

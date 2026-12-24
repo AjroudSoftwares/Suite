@@ -249,6 +249,9 @@ document:
     subject_purchase_order: "Pedido de compra %ref%"
     body_purchase_order: "Le enviamos nuestro pedido de compra %ref% por %total% impuestos incluidos. Puede consultarlo e imprimirlo con el botón de abajo (enlace válido 60 días). Le rogamos que confirme el pedido y la fecha de entrega."
     button_purchase_order: "Ver el pedido de compra"
+    subject_statement: "Su extracto de cuenta, %ref%"
+    body_statement: "Le enviamos su extracto de cuenta del periodo %ref%. Saldo al final del periodo: %total%. Puede consultarlo e imprimirlo con el botón de abajo (enlace válido 60 días)."
+    button_statement: "Ver el extracto"
     subject_reminder: "Recordatorio: factura %ref% pendiente de pago"
     body_reminder: "Salvo error por nuestra parte, la factura %ref% por %total%, con vencimiento el %due%, aún no se ha pagado. Puede consultarla con el botón de abajo. Si el pago está en camino, ignore este mensaje."
 consent:
@@ -823,6 +826,12 @@ admin:
       invoice: "Factura"
       reminder: "Recordatorio de pago"
       purchase_order: "Orden de compra"
+      statement: "Extracto de cuenta"
+  statement:
+    send: "Enviar a %email%"
+    sent: "Extracto enviado a %email%."
+    no_email: "Este cliente no tiene dirección de correo: añada una, o un contacto principal, para enviar el extracto."
+    not_sent: "No se pudo enviar el extracto. Inténtelo más tarde."
   reports:
     title: "Informes de ventas"
     aging: "Cobros pendientes por antigüedad"

@@ -30,6 +30,14 @@
 <body>
 <div class="invoice-3 invoice-content">
     <div class="container">
+        {% if shared|default(false) %}
+        <div class="statement-tools">
+            <button type="button" class="btn btn-theme" onclick="window.print()">{{ 'invoice.print'|trans }}</button>
+        </div>
+        {% else %}
+        {% for type_, messages in app.flashes %}{% for message in messages %}
+        <div class="alert alert-{{ type_ }} statement-tools" role="{{ type_ == 'success' ? 'status' : 'alert' }}">{{ message|trans }}</div>
+        {% endfor %}{% endfor %}
         <form method="get" class="statement-tools">
             <div><label for="from">{{ 'statement.from'|trans }}</label><input class="form-control" type="date" id="from" name="from" value="{{ from|date('Y-m-d') }}"></div>
             <div><label for="to">{{ 'statement.to'|trans }}</label><input class="form-control" type="date" id="to" name="to" value="{{ to|date('Y-m-d') }}"></div>
@@ -40,6 +48,18 @@
             <button type="button" class="btn btn-theme" onclick="window.print()">{{ 'invoice.print'|trans }}</button>
             <a class="btn btn-link" href="{{ admin_path(type, 'detail', client) }}">{{ 'statement.back'|trans }}</a>
         </form>
+        <form method="post" action="{{ path('admin_statement_send', {type: type, id: client.id}) }}" class="statement-tools">
+            <input type="hidden" name="_token" value="{{ csrf_token('statement_send') }}">
+            <input type="hidden" name="from" value="{{ from|date('Y-m-d') }}">
+            <input type="hidden" name="to" value="{{ to|date('Y-m-d') }}">
+            <input type="hidden" name="lang" value="{{ lang }}">
+            {% if recipient %}
+            <button type="submit" class="btn btn-outline-secondary">{{ 'admin.statement.send'|trans({'%email%': recipient}) }}</button>
+            {% else %}
+            <span class="text-muted">{{ 'admin.statement.no_email'|trans }}</span>
+            {% endif %}
+        </form>
+        {% endif %}
         <div class="invoice-inner">
             <div class="invoice-info">
                 <div class="invoice-headar">

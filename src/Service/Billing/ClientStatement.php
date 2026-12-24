@@ -22,6 +22,20 @@ use Doctrine\ORM\EntityManagerInterface;
  */
 final readonly class ClientStatement
 {
+    /**
+     * The period asked for as Y-m-d strings (the statement page, its link): this year to today by default, in order.
+     *
+     * @return array{DateTimeImmutable, DateTimeImmutable} first and last day, both included
+     */
+    public static function period(string $from, string $to): array
+    {
+        $date = static fn (string $value): ?DateTimeImmutable => DateTimeImmutable::createFromFormat('!Y-m-d', $value) ?: null;
+        $first = $date($from) ?? new DateTimeImmutable('first day of january this year midnight');
+        $last = $date($to) ?? new DateTimeImmutable('today');
+
+        return $last < $first ? [$last, $first] : [$first, $last];
+    }
+
     public function __construct(private EntityManagerInterface $em)
     {
     }

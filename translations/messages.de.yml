@@ -249,6 +249,9 @@ document:
     subject_purchase_order: "Bestellung %ref%"
     body_purchase_order: "Anbei erhalten Sie unsere Bestellung %ref% über %total% inkl. MwSt. Über die Schaltfläche unten können Sie sie ansehen und drucken (Link 60 Tage gültig). Bitte bestätigen Sie die Bestellung und den Liefertermin."
     button_purchase_order: "Bestellung ansehen"
+    subject_statement: "Ihr Kontoauszug, %ref%"
+    body_statement: "Anbei erhalten Sie Ihren Kontoauszug für den Zeitraum %ref%. Saldo am Ende des Zeitraums: %total%. Über die Schaltfläche unten können Sie ihn ansehen und drucken (Link 60 Tage gültig)."
+    button_statement: "Kontoauszug ansehen"
     subject_reminder: "Zahlungserinnerung: Rechnung %ref% ist noch offen"
     body_reminder: "Nach unseren Unterlagen ist die Rechnung %ref% über %total%, fällig am %due%, noch nicht bezahlt. Über die Schaltfläche unten können Sie sie ansehen. Falls die Zahlung bereits unterwegs ist, betrachten Sie diese Nachricht bitte als gegenstandslos."
 consent:
@@ -823,6 +826,12 @@ admin:
       invoice: "Rechnung"
       reminder: "Zahlungserinnerung"
       purchase_order: "Bestellung"
+      statement: "Kontoauszug"
+  statement:
+    send: "An %email% senden"
+    sent: "Kontoauszug an %email% gesendet."
+    no_email: "Dieser Kunde hat keine E-Mail-Adresse: Fügen Sie eine oder einen Hauptansprechpartner hinzu, um den Kontoauszug zu senden."
+    not_sent: "Der Kontoauszug konnte nicht gesendet werden. Versuchen Sie es später erneut."
   reports:
     title: "Verkaufsberichte"
     aging: "Forderungen nach Alter"
