@@ -17,7 +17,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  */
 final class EmailTexts implements ResetInterface
 {
-    public const array KINDS = ['quote', 'invoice', 'reminder', 'statement', 'purchase_order'];
+    public const array KINDS = ['quote', 'follow_up', 'invoice', 'reminder', 'statement', 'purchase_order'];
     public const array PLACEHOLDERS = ['%ref%', '%total%', '%due%', '%client%'];
 
     /** @var array<string, array<string, EmailText>> by locale and kind */

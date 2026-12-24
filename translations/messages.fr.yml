@@ -5,6 +5,7 @@ invoice:
   invoice_title: "Facture"
   quote_title: "Devis"
   quote_no: "Devis n°"
+  valid_until: "Valable jusqu'au"
   date: "Date"
   paid: "Payée"
   vat: "TVA"
@@ -208,6 +209,7 @@ status:
   draft: "Brouillon"
   sent: "Envoyé"
   accepted: "Accepté"
+  expired: "Expiré"
   paid: "Payée"
   overdue: "En retard"
 statement:
@@ -237,6 +239,7 @@ document:
   accept_quote: "Accepter le devis"
   accept_confirm: "Confirmez-vous l'acceptation de ce devis ?"
   accepted_on: "Accepté le %date%"
+  quote_expired: "Ce devis a expiré : contactez-nous pour une offre à jour."
   expired_title: "Lien expiré"
   expired: "Ce lien n'est plus valable. Contactez-nous pour en recevoir un nouveau."
   contact: "Nous contacter"
@@ -253,6 +256,8 @@ document:
     subject_statement: "Votre relevé de compte, %ref%"
     body_statement: "Veuillez trouver votre relevé de compte pour la période %ref%. Solde à la fin de la période : %total%. Vous pouvez le consulter et l'imprimer avec le bouton ci-dessous (lien valable 60 jours)."
     button_statement: "Voir le relevé"
+    subject_follow_up: "Suite à votre devis %ref%"
+    body_follow_up: "Nous vous avons envoyé il y a quelques jours le devis %ref% d'un montant de %total%. Avez-vous des questions ? Vous pouvez le consulter et l'accepter en ligne avec le bouton ci-dessous."
     subject_reminder: "Rappel : facture %ref% en attente de règlement"
     body_reminder: "Sauf erreur de notre part, la facture %ref% d'un montant de %total%, échue le %due%, n'a pas encore été réglée. Vous pouvez la consulter avec le bouton ci-dessous. Si le paiement est en cours, merci de ne pas tenir compte de ce message."
 consent:
@@ -470,6 +475,9 @@ admin:
     save: "Enregistrer"
     saved: "Réglages enregistrés."
     invalid: "Saisissez un montant positif et choisissez une devise."
+    quote_validity: "Validité des devis"
+    quote_validity_help: "Durée de validité d'un nouveau devis à partir de sa création ; la date figure sur le devis et se modifie sur chacun. Passé cette date, le devis est expiré et ne peut plus être accepté en ligne. 0 : pas de date de validité."
+    days: "jours"
   overview:
     statement: "Relevé de compte"
     title: 'Vue d''ensemble'
@@ -828,6 +836,7 @@ admin:
       reminder: "Relance de paiement"
       purchase_order: "Bon de commande"
       statement: "Relevé de compte"
+      follow_up: "Relance de devis"
   statement:
     send: "Envoyer à %email%"
     sent: "Relevé envoyé à %email%."
@@ -936,6 +945,8 @@ admin:
     status: "Statut"
     sentAt: "Envoyé le"
     acceptedAt: "Accepté le"
+    validUntil: "Valable jusqu'au"
+    valid_until_help: "Passé cette date, le devis est expiré et ne peut plus être accepté en ligne. Vide : sans limite."
     createdAt: "Créé le"
   invoice:
     paid_help: "Cochée automatiquement quand les paiements et avoirs couvrent le total."

@@ -1,4 +1,4 @@
-{#- Paramètres → Billing (BillingSettingsController): the main currency, the stamp duty of new invoices. -#}
+{#- Paramètres → Billing (BillingSettingsController): the main currency, the stamp duty of new invoices, the validity of new quotes. -#}
 {% extends admin_layout() %}
 
 {% block page_title %}{{ 'admin.billing.title'|trans }}{% endblock %}
@@ -27,6 +27,12 @@
                         {% for code, label in currencies %}<option value="{{ code }}"{{ code == billing_settings.stampCurrency ? ' selected' }}>{{ label }}</option>{% endfor %}
                     </select>
                 </div>
+            </div>
+            <h2 class="h6 mt-4"><label for="quote-validity">{{ 'admin.billing.quote_validity'|trans }}</label></h2>
+            <p class="text-body-secondary" id="quote-validity-help">{{ 'admin.billing.quote_validity_help'|trans }}</p>
+            <div class="input-group w-auto" style="max-inline-size: 12rem">
+                <input class="form-control" type="number" id="quote-validity" name="quote_validity" min="0" max="365" step="1" value="{{ billing_settings.quoteValidityDays }}" aria-describedby="quote-validity-help">
+                <span class="input-group-text">{{ 'admin.billing.days'|trans }}</span>
             </div>
         </div>
         <div class="card-footer"><button type="submit" class="btn btn-primary">{{ admin_icon('bi:check2') }}<span>{{ 'admin.billing.save'|trans }}</span></button></div>

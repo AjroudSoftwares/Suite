@@ -12,7 +12,7 @@ The Community edition is the whole app, free and MIT: website, back office, CRM,
 |---|---|
 | `mcp` | Data API writes, the MCP server and the AI connector for Claude, ChatGPT, Copilot and any MCP app (OAuth, permissions per resource), review of AI changes, AI prompts, anomaly checks |
 | `portal` | Client space: clients log in and see their quotes and invoices; *Invite* on the client admin |
-| `billing-pro` | Online quote acceptance from the emailed link or the client space; automatic payment reminders; *Invoice the time*: hours spent become draft invoices |
+| `billing-pro` | Online quote acceptance from the emailed link or the client space; automatic payment reminders and quote follow-up; *Invoice the time*: hours spent become draft invoices |
 | `cloud` | Uploads in Azure Blob storage, off-site database backups |
 
 The licence includes 24/7 support and a few days of custom development each year. Prices are on the [product page](https://ajroudsoftwares.tn/en/suite).

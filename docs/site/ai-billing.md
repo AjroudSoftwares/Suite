@@ -64,6 +64,7 @@ The **find_anomalies** tool runs fixed checks on your data, so the AI explains w
 | `overpaid_invoice` | payments above the invoice's total |
 | `low_stock` | products below their stock alert |
 | `stale_deal` | open deals past their expected close |
+| `unanswered_quote` | quotes sent over 14 days ago, still valid and not accepted |
 | `overdue_task` | tasks past their due date |
 | `unbilled_time` | billable time over 30 days old that is on no invoice |
 | `late_delivery` | purchase order not fully received after its expected date |

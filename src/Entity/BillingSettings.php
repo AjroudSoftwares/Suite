@@ -6,11 +6,13 @@ namespace App\Entity;
 
 use Doctrine\ORM\Mapping as ORM;
 
-/** Paramètres → Billing (one row): the main currency (read through App\Accounting\MainCurrency), and the stamp duty added to each new invoice in one currency; 0 = none. */
+/** Paramètres → Billing (one row): the main currency (read through App\Accounting\MainCurrency), the stamp duty added to each new invoice in one currency (0 = none), and how long new quotes stand. */
 #[ORM\Entity]
 #[ORM\Table(name: 'billing_settings')]
 class BillingSettings
 {
+    public const int DEFAULT_QUOTE_VALIDITY = 30;
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
@@ -25,6 +27,10 @@ class BillingSettings
     #[ORM\Column(length: 3, options: ['default' => 'TND'])]
     private string $currency = 'TND';
 
+    /** How many days a new quote stands (Quote::$validUntil); 0 = no validity date. */
+    #[ORM\Column(options: ['default' => self::DEFAULT_QUOTE_VALIDITY])]
+    private int $quoteValidityDays = self::DEFAULT_QUOTE_VALIDITY;
+
     public function getId(): ?int
     {
         return $this->id;
@@ -38,6 +44,18 @@ class BillingSettings
     public function setCurrency(string $currency): static
     {
         $this->currency = strtoupper($currency);
+
+        return $this;
+    }
+
+    public function getQuoteValidityDays(): int
+    {
+        return $this->quoteValidityDays;
+    }
+
+    public function setQuoteValidityDays(int $days): static
+    {
+        $this->quoteValidityDays = max(0, min(365, $days));
 
         return $this;
     }

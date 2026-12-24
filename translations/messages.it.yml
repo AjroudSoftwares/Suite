@@ -5,6 +5,7 @@ invoice:
   invoice_title: "Fattura"
   quote_title: "Preventivo"
   quote_no: "Preventivo n."
+  valid_until: "Valido fino al"
   date: "Data"
   paid: "Pagato"
   vat: "IVA"
@@ -207,6 +208,7 @@ status:
   draft: "Bozza"
   sent: "Inviato"
   accepted: "Accettato"
+  expired: "Scaduto"
   paid: "Pagato"
   overdue: "Scaduto"
 statement:
@@ -236,6 +238,7 @@ document:
   accept_quote: "Accetta il preventivo"
   accept_confirm: "Confermi di accettare questo preventivo?"
   accepted_on: "Accettato il %date%"
+  quote_expired: "Questo preventivo è scaduto: contattaci per un'offerta aggiornata."
   expired_title: "Link scaduto"
   expired: "Questo link non è più valido. Contattaci per riceverne uno nuovo."
   contact: "Contattaci"
@@ -252,6 +255,8 @@ document:
     subject_statement: "Il suo estratto conto, %ref%"
     body_statement: "Le inviamo il suo estratto conto per il periodo %ref%. Saldo alla fine del periodo: %total%. Può consultarlo e stamparlo con il pulsante qui sotto (link valido 60 giorni)."
     button_statement: "Vedi l'estratto conto"
+    subject_follow_up: "Il suo preventivo %ref%: ha domande?"
+    body_follow_up: "Qualche giorno fa le abbiamo inviato il preventivo %ref% di %total%. Ha delle domande? Può consultarlo e accettarlo online con il pulsante qui sotto."
     subject_reminder: "Promemoria: fattura %ref% in attesa di pagamento"
     body_reminder: "Salvo errore da parte nostra, la fattura %ref% di %total%, con scadenza il %due%, non risulta ancora pagata. Puoi consultarla con il pulsante qui sotto. Se il pagamento è in corso, ignora questo messaggio."
 consent:
@@ -469,6 +474,9 @@ admin:
     save: "Salva"
     saved: "Impostazioni salvate."
     invalid: "Inserisci un importo positivo e scegli una valuta."
+    quote_validity: "Validità dei preventivi"
+    quote_validity_help: "Per quanto tempo vale un nuovo preventivo dalla sua creazione; la data compare sul preventivo e si può cambiare su ciascuno. Dopo, il preventivo è scaduto e non può più essere accettato online. 0: nessuna data di validità."
+    days: "giorni"
   overview:
     statement: "Estratto conto"
     title: 'Panoramica'
@@ -827,6 +835,7 @@ admin:
       reminder: "Sollecito di pagamento"
       purchase_order: "Ordine d'acquisto"
       statement: "Estratto conto"
+      follow_up: "Sollecito preventivo"
   statement:
     send: "Invia a %email%"
     sent: "Estratto conto inviato a %email%."
@@ -935,6 +944,8 @@ admin:
     status: "Stato"
     sentAt: "Inviato il"
     acceptedAt: "Accettato il"
+    validUntil: "Valido fino al"
+    valid_until_help: "Dopo questa data il preventivo è scaduto e non può più essere accettato online. Vuoto: nessun limite."
     createdAt: "Creato il"
   invoice:
     paid_help: "Selezionato automaticamente quando pagamenti e note di credito coprono il totale."

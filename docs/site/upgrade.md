@@ -23,6 +23,13 @@ With Claude Code, ask it to "upgrade the suite": the repository's `suite-upgrade
 
 ## Notes by version
 
+### 0.30.0: quote validity and follow-up
+
+- **Quote validity**: new quotes stand 30 days (Paramètres → Billing, 0 for none); the date shows on the quote and can be changed on each one. Once it has passed, a sent quote is *Expired* and can no longer be accepted online. Existing quotes keep no date.
+- **Quote follow-up** (Enterprise, `billing-pro`): opt-in in Paramètres → Payment reminders, a sent quote that nobody accepted is emailed again once, N days after sending (7 by default), with its own email text (*Quote follow-up* in Paramètres → Email texts).
+- **AI check** (Enterprise, `mcp`): `unanswered_quote`, quotes sent over 14 days ago, still valid and not accepted.
+- **Migrations**: two (a column on quotes and on billing settings; the follow-up table of `billing-pro`). Run them from Paramètres → Migrations; until then the follow-up stays off.
+
 ### 0.29.0: statements by email
 
 - **Email to the client** on the statement page: the client receives a link (valid 60 days, no account needed) to the statement of the chosen period, in their language; the email's subject and message can be written in Paramètres → Email texts (*Statement of account*, `%ref%` is the period and `%total%` the closing balance).

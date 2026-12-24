@@ -5,6 +5,7 @@ invoice:
   invoice_title: "Rechnung"
   quote_title: "Angebot"
   quote_no: "Angebot Nr."
+  valid_until: "Gültig bis"
   date: "Datum"
   paid: "Bezahlt"
   vat: "MwSt."
@@ -207,6 +208,7 @@ status:
   draft: "Entwurf"
   sent: "Gesendet"
   accepted: "Angenommen"
+  expired: "Abgelaufen"
   paid: "Bezahlt"
   overdue: "Überfällig"
 statement:
@@ -236,6 +238,7 @@ document:
   accept_quote: "Angebot annehmen"
   accept_confirm: "Bestätigen Sie, dass Sie dieses Angebot annehmen?"
   accepted_on: "Angenommen am %date%"
+  quote_expired: "Dieses Angebot ist abgelaufen: Kontaktieren Sie uns für ein aktuelles Angebot."
   expired_title: "Link abgelaufen"
   expired: "Dieser Link ist nicht mehr gültig. Kontaktieren Sie uns, um einen neuen zu erhalten."
   contact: "Kontakt aufnehmen"
@@ -252,6 +255,8 @@ document:
     subject_statement: "Ihr Kontoauszug, %ref%"
     body_statement: "Anbei erhalten Sie Ihren Kontoauszug für den Zeitraum %ref%. Saldo am Ende des Zeitraums: %total%. Über die Schaltfläche unten können Sie ihn ansehen und drucken (Link 60 Tage gültig)."
     button_statement: "Kontoauszug ansehen"
+    subject_follow_up: "Ihr Angebot %ref%: haben Sie Fragen?"
+    body_follow_up: "Vor einigen Tagen haben wir Ihnen das Angebot %ref% über %total% gesendet. Haben Sie Fragen dazu? Über die Schaltfläche unten können Sie es online ansehen und annehmen."
     subject_reminder: "Zahlungserinnerung: Rechnung %ref% ist noch offen"
     body_reminder: "Nach unseren Unterlagen ist die Rechnung %ref% über %total%, fällig am %due%, noch nicht bezahlt. Über die Schaltfläche unten können Sie sie ansehen. Falls die Zahlung bereits unterwegs ist, betrachten Sie diese Nachricht bitte als gegenstandslos."
 consent:
@@ -469,6 +474,9 @@ admin:
     save: "Speichern"
     saved: "Einstellungen gespeichert."
     invalid: "Geben Sie einen positiven Betrag ein und wählen Sie eine Währung."
+    quote_validity: "Gültigkeit von Angeboten"
+    quote_validity_help: "Wie lange ein neues Angebot ab seiner Erstellung gilt; das Datum steht auf dem Angebot und lässt sich bei jedem ändern. Danach ist das Angebot abgelaufen und kann nicht mehr online angenommen werden. 0: kein Gültigkeitsdatum."
+    days: "Tage"
   overview:
     statement: "Kontoauszug"
     title: 'Übersicht'
@@ -827,6 +835,7 @@ admin:
       reminder: "Zahlungserinnerung"
       purchase_order: "Bestellung"
       statement: "Kontoauszug"
+      follow_up: "Nachfassen zum Angebot"
   statement:
     send: "An %email% senden"
     sent: "Kontoauszug an %email% gesendet."
@@ -935,6 +944,8 @@ admin:
     status: "Status"
     sentAt: "Gesendet am"
     acceptedAt: "Angenommen am"
+    validUntil: "Gültig bis"
+    valid_until_help: "Nach diesem Datum ist das Angebot abgelaufen und kann nicht mehr online angenommen werden. Leer: unbegrenzt."
     createdAt: "Erstellt am"
   invoice:
     paid_help: "Wird automatisch gesetzt, wenn Zahlungen und Gutschriften den Gesamtbetrag decken."

@@ -17,6 +17,7 @@ final readonly class BillingActions
         'draft' => 'status.draft',
         'sent' => 'status.sent',
         'accepted' => 'status.accepted',
+        'expired' => 'status.expired',
         'paid' => 'status.paid',
         'overdue' => 'status.overdue',
     ];

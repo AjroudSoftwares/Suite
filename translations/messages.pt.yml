@@ -5,6 +5,7 @@ invoice:
   invoice_title: "Fatura"
   quote_title: "Orçamento"
   quote_no: "Orçamento nº"
+  valid_until: "Válido até"
   date: "Data"
   paid: "Pago"
   vat: "IVA"
@@ -207,6 +208,7 @@ status:
   draft: "Rascunho"
   sent: "Enviado"
   accepted: "Aceito"
+  expired: "Expirado"
   paid: "Pago"
   overdue: "Vencido"
 statement:
@@ -236,6 +238,7 @@ document:
   accept_quote: "Aceitar o orçamento"
   accept_confirm: "Você confirma que aceita este orçamento?"
   accepted_on: "Aceito em %date%"
+  quote_expired: "Este orçamento expirou: contacte-nos para receber uma proposta atualizada."
   expired_title: "Link expirado"
   expired: "Este link não é mais válido. Fale conosco para receber um novo."
   contact: "Fale conosco"
@@ -252,6 +255,8 @@ document:
     subject_statement: "O seu extrato de conta, %ref%"
     body_statement: "Segue o seu extrato de conta do período %ref%. Saldo no fim do período: %total%. Pode consultá-lo e imprimi-lo com o botão abaixo (link válido por 60 dias)."
     button_statement: "Ver o extrato"
+    subject_follow_up: "O seu orçamento %ref%: tem dúvidas?"
+    body_follow_up: "Há alguns dias enviámos-lhe o orçamento %ref% no valor de %total%. Tem alguma dúvida? Pode consultá-lo e aceitá-lo online com o botão abaixo."
     subject_reminder: "Lembrete: fatura %ref% aguardando pagamento"
     body_reminder: "Salvo engano nosso, a fatura %ref% no valor de %total%, com vencimento em %due%, ainda não foi paga. Você pode vê-la com o botão abaixo. Se o pagamento já está a caminho, desconsidere esta mensagem."
 consent:
@@ -469,6 +474,9 @@ admin:
     save: "Salvar"
     saved: "Configurações salvas."
     invalid: "Informe um valor positivo e escolha uma moeda."
+    quote_validity: "Validade dos orçamentos"
+    quote_validity_help: "Durante quanto tempo um orçamento novo é válido desde a sua criação; a data aparece no orçamento e pode ser alterada em cada um. Depois, o orçamento expira e já não pode ser aceite online. 0: sem data de validade."
+    days: "dias"
   overview:
     statement: "Extrato de conta"
     title: 'Visão geral'
@@ -827,6 +835,7 @@ admin:
       reminder: "Lembrete de pagamento"
       purchase_order: "Nota de encomenda"
       statement: "Extrato de conta"
+      follow_up: "Seguimento de orçamento"
   statement:
     send: "Enviar para %email%"
     sent: "Extrato enviado para %email%."
@@ -935,6 +944,8 @@ admin:
     status: "Status"
     sentAt: "Enviado em"
     acceptedAt: "Aceito em"
+    validUntil: "Válido até"
+    valid_until_help: "Depois desta data o orçamento expira e já não pode ser aceite online. Vazio: sem limite."
     createdAt: "Criado em"
   invoice:
     paid_help: "Marcado automaticamente quando os pagamentos e as notas de crédito cobrem o total."

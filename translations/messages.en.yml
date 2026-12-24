@@ -5,6 +5,7 @@ invoice:
   invoice_title: "Invoice"
   quote_title: "Quote"
   quote_no: "Quote No"
+  valid_until: "Valid until"
   date: "Date"
   paid: "Paid"
   vat: "VAT"
@@ -207,6 +208,7 @@ status:
   draft: "Draft"
   sent: "Sent"
   accepted: "Accepted"
+  expired: "Expired"
   paid: "Paid"
   overdue: "Overdue"
 statement:
@@ -236,6 +238,7 @@ document:
   accept_quote: "Accept the quote"
   accept_confirm: "Do you confirm that you accept this quote?"
   accepted_on: "Accepted on %date%"
+  quote_expired: "This quote has expired: contact us for an updated offer."
   expired_title: "Link expired"
   expired: "This link is no longer valid. Contact us to receive a new one."
   contact: "Contact us"
@@ -252,6 +255,8 @@ document:
     subject_statement: "Your statement of account, %ref%"
     body_statement: "Please find your statement of account for %ref%. Balance at the end of the period: %total%. You can view and print it with the button below (link valid for 60 days)."
     button_statement: "View the statement"
+    subject_follow_up: "Following up on your quote %ref%"
+    body_follow_up: "We sent you quote %ref% for %total% a few days ago. Do you have any questions? You can view and accept it online with the button below."
     subject_reminder: "Reminder: invoice %ref% awaiting payment"
     body_reminder: "Unless we are mistaken, invoice %ref% for %total%, due on %due%, has not been paid yet. You can view it with the button below. If the payment is on its way, please disregard this message."
 consent:
@@ -469,6 +474,9 @@ admin:
     save: "Save"
     saved: "Settings saved."
     invalid: "Enter a positive amount and choose a currency."
+    quote_validity: "Quote validity"
+    quote_validity_help: "How long a new quote stands from its creation; the date shows on the quote and can be changed on each one. After it, the quote is expired and can no longer be accepted online. 0: no validity date."
+    days: "days"
   overview:
     statement: "Statement of account"
     title: 'Overview'
@@ -827,6 +835,7 @@ admin:
       reminder: "Payment reminder"
       purchase_order: "Purchase order"
       statement: "Statement of account"
+      follow_up: "Quote follow-up"
   statement:
     send: "Email to %email%"
     sent: "Statement sent to %email%."
@@ -935,6 +944,8 @@ admin:
     status: "Status"
     sentAt: "Sent on"
     acceptedAt: "Accepted on"
+    validUntil: "Valid until"
+    valid_until_help: "After this date the quote is expired and can no longer be accepted online. Empty: no limit."
     createdAt: "Created on"
   invoice:
     paid_help: "Ticked automatically when payments and credit notes cover the total."

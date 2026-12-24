@@ -14,7 +14,7 @@ use Symfony\Component\Intl\Currencies;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
-/** Paramètres → Billing: the main currency, and what every new invoice gets (BillingSettings). */
+/** Paramètres → Billing: the main currency, what every new invoice gets and how long new quotes stand (BillingSettings). */
 #[IsGranted('ROLE_ADMIN')]
 final class BillingSettingsController extends AbstractController
 {
@@ -31,8 +31,9 @@ final class BillingSettingsController extends AbstractController
             $duty = str_replace(',', '.', trim($request->request->getString('stamp_duty'))) ?: '0';
             $currency = strtoupper(trim($request->request->getString('currency')));
             $stampCurrency = strtoupper(trim($request->request->getString('stamp_currency')));
-            if (is_numeric($duty) && (float) $duty >= 0 && Currencies::exists($currency) && Currencies::exists($stampCurrency)) {
-                $em->persist($settings->setCurrency($currency)->setStamp((float) $duty, $stampCurrency));
+            $validity = trim($request->request->getString('quote_validity')) ?: '0';
+            if (is_numeric($duty) && (float) $duty >= 0 && ctype_digit($validity) && Currencies::exists($currency) && Currencies::exists($stampCurrency)) {
+                $em->persist($settings->setCurrency($currency)->setStamp((float) $duty, $stampCurrency)->setQuoteValidityDays((int) $validity));
                 $em->flush();
                 $this->addFlash('success', 'admin.billing.saved');
             } else {

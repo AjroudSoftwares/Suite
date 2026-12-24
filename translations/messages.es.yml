@@ -5,6 +5,7 @@ invoice:
   invoice_title: "Factura"
   quote_title: "Presupuesto"
   quote_no: "Presupuesto n.º"
+  valid_until: "Válido hasta"
   date: "Fecha"
   paid: "Pagado"
   vat: "IVA"
@@ -207,6 +208,7 @@ status:
   draft: "Borrador"
   sent: "Enviado"
   accepted: "Aceptado"
+  expired: "Caducado"
   paid: "Pagado"
   overdue: "Vencido"
 statement:
@@ -236,6 +238,7 @@ document:
   accept_quote: "Aceptar el presupuesto"
   accept_confirm: "¿Confirma que acepta este presupuesto?"
   accepted_on: "Aceptado el %date%"
+  quote_expired: "Este presupuesto ha caducado: contáctenos para recibir una oferta actualizada."
   expired_title: "Enlace caducado"
   expired: "Este enlace ya no es válido. Contáctenos para recibir uno nuevo."
   contact: "Contáctenos"
@@ -252,6 +255,8 @@ document:
     subject_statement: "Su extracto de cuenta, %ref%"
     body_statement: "Le enviamos su extracto de cuenta del periodo %ref%. Saldo al final del periodo: %total%. Puede consultarlo e imprimirlo con el botón de abajo (enlace válido 60 días)."
     button_statement: "Ver el extracto"
+    subject_follow_up: "Seguimiento de su presupuesto %ref%"
+    body_follow_up: "Hace unos días le enviamos el presupuesto %ref% por %total%. ¿Tiene alguna pregunta? Puede consultarlo y aceptarlo en línea con el botón de abajo."
     subject_reminder: "Recordatorio: factura %ref% pendiente de pago"
     body_reminder: "Salvo error por nuestra parte, la factura %ref% por %total%, con vencimiento el %due%, aún no se ha pagado. Puede consultarla con el botón de abajo. Si el pago está en camino, ignore este mensaje."
 consent:
@@ -469,6 +474,9 @@ admin:
     save: "Guardar"
     saved: "Configuración guardada."
     invalid: "Introduzca un importe positivo y elija una moneda."
+    quote_validity: "Validez de los presupuestos"
+    quote_validity_help: "Cuánto tiempo es válido un presupuesto nuevo desde su creación; la fecha aparece en el presupuesto y se puede cambiar en cada uno. Después, el presupuesto caduca y ya no se puede aceptar en línea. 0: sin fecha de validez."
+    days: "días"
   overview:
     statement: "Extracto de cuenta"
     title: 'Resumen'
@@ -827,6 +835,7 @@ admin:
       reminder: "Recordatorio de pago"
       purchase_order: "Orden de compra"
       statement: "Extracto de cuenta"
+      follow_up: "Seguimiento de presupuesto"
   statement:
     send: "Enviar a %email%"
     sent: "Extracto enviado a %email%."
@@ -935,6 +944,8 @@ admin:
     status: "Estado"
     sentAt: "Enviado el"
     acceptedAt: "Aceptado el"
+    validUntil: "Válido hasta"
+    valid_until_help: "Después de esta fecha el presupuesto caduca y ya no se puede aceptar en línea. Vacío: sin límite."
     createdAt: "Creado el"
   invoice:
     paid_help: "Se marca automáticamente cuando los pagos y las facturas rectificativas cubren el total."

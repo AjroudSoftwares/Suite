@@ -58,7 +58,8 @@ final readonly class DocumentSender
         return $this->dispatcher->dispatch(new DocumentSendingEvent($document))->refusal();
     }
 
-    public function send(AbstractQuote $document, string $locale): bool
+    /** $wording: an email text kind (EmailTexts::KINDS) in place of the document's own, e.g. a module's follow-up. */
+    public function send(AbstractQuote $document, string $locale, ?string $wording = null): bool
     {
         if ($this->refusal($document) !== null) {
             return false;
@@ -69,7 +70,7 @@ final readonly class DocumentSender
         }
         $kind = $document instanceof Invoice ? 'invoice' : 'quote';
         // Sending an overdue invoice again is a payment reminder: same link, reminder wording.
-        $wording = $document->getStatus() === 'overdue' ? 'reminder' : $kind;
+        $wording ??= $document->getStatus() === 'overdue' ? 'reminder' : $kind;
         $params = [
             '%ref%' => $document->getReference(),
             '%total%' => (new IntlExtension())->formatCurrency($document->getTotal(), $document->getDevise() ?? 'EUR', [], $locale),

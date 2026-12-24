@@ -35,6 +35,7 @@ final class QuoteAdmin extends Admin
         $fields->percent('tva');
         $this->currencyField($fields, 'devise');
         $fields->children('lines');
+        $fields->date('validUntil')->help('admin.quote.valid_until_help');
         $fields->choice('status', BillingActions::STATUSES)->hideOnForm();
         $fields->dateTime('sentAt')->hideOnForm();
         $fields->dateTime('acceptedAt')->hideOnForm();

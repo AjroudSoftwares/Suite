@@ -17,7 +17,7 @@ Get started{: .btn .btn-primary .mr-2 } Connect your AI{: .btn .mr-2 } [Try the 
 - **Public site** in English, French, Arabic (right-to-left), Spanish, German, Italian and Portuguese, like the admin and the documents you send. Simple on purpose: home, about, contact form, a documentation link and the login button, with its own light design and dark mode. SEO and HTTP caching are already done; a module can replace the design or any page.
 - **Back office** (`/admin`):
   - sales: requests, prospects, clients with their contact people, notes and history, deals on a pipeline board, tasks, a calendar, time tracking;
-  - billing: quotes, invoices (recurring too), credit notes, payments, stamp duty and withholding tax, a VAT summary per month, quarter or year, reports (receivables by age, sales by client and product), client statements (emailed as a link too), email texts you write;
+  - billing: quotes (with a validity date), invoices (recurring too), credit notes, payments, stamp duty and withholding tax, a VAT summary per month, quarter or year, reports (receivables by age, sales by client and product), client statements (emailed as a link too), email texts you write;
   - purchases: suppliers, purchase orders, expenses with receipts;
   - stock: products, stock movements;
   - private files attached to any record;

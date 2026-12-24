@@ -54,10 +54,13 @@
                                         <p class="doc-meta"><strong>{{ (isInvoice ? 'invoice.no' : isCredit ? 'invoice.credit_note_no' : 'invoice.quote_no')|trans }} :</strong> {{ document.reference }}</p>
                                         {% if isCredit and document.invoice %}<p class="doc-meta"><strong>{{ 'invoice.credit_note_for'|trans }} :</strong> {{ document.invoice.reference }}</p>{% endif %}
                                         <p class="doc-meta"><strong>{{ 'invoice.date'|trans }} :</strong> {{ document.createdAt ? document.createdAt|format_date }}</p>
+                                        {% if not isInvoice and not isCredit and document.validUntil %}<p class="doc-meta"><strong>{{ 'invoice.valid_until'|trans }} :</strong> {{ document.validUntil|format_date }}</p>{% endif %}
                                         {% if isInvoice and document.paid %}
                                             <p class="doc-meta"><span class="doc-paid">{{ 'invoice.paid'|trans }}</span></p>
                                         {% elseif not isInvoice and not isCredit and document.acceptedAt %}
                                             <p class="doc-meta"><span class="doc-paid">{{ 'document.accepted_on'|trans({'%date%': document.acceptedAt|format_date}) }}</span></p>
+                                        {% elseif not isInvoice and not isCredit and document.expired %}
+                                            <p class="doc-meta">{{ 'document.quote_expired'|trans }}</p>
                                         {% endif %}
                                     </div>
                                 </div>
