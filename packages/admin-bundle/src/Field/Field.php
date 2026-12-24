@@ -39,6 +39,7 @@ final class Field
     private bool $onCreate = true;
     private bool $onEdit = true;
     private bool $editableInList = false;
+    private ?string $path = null;
     private bool $locked = false;
 
     public function __construct(
@@ -183,6 +184,20 @@ final class Field
         return $this->set(fn () => $this->autocomplete = $autocomplete);
     }
 
+    /**
+     * Reads and writes the value at this property path instead of the property named like the field, e.g.
+     * "extra[size]" for a key of an array (JSON) property: forms, display, CSV import and export use it. Such a
+     * field is not sortable, searchable, filterable nor editable in the list (no column to query); date values are
+     * kept as YYYY-MM-DD strings.
+     */
+    public function path(string $path): self
+    {
+        return $this->set(function () use ($path): void {
+            $this->path = $path;
+            $this->pages[Page::Form->value] = $this->type->formType() !== null;
+        });
+    }
+
     /** Currency of a money field: a fixed ISO code ("EUR"), or with $field the record property holding the code. */
     public function currency(?string $code = null, ?string $field = null): self
     {
@@ -255,7 +270,7 @@ final class Field
 
     public function isOn(Page $page): bool
     {
-        return $this->pages[$page->value];
+        return $this->pages[$page->value] && !($page === Page::Filter && $this->path !== null);
     }
 
     /** On the create form ($creating) or the edit form: hideOnForm(), hideOnCreate() and hideOnEdit() apply. */
@@ -267,23 +282,35 @@ final class Field
     /** editableInList() was called, the field is on the edit form and its type can be edited in a table cell. */
     public function isEditableInList(): bool
     {
-        return $this->editableInList && $this->isOnForm(false) && !$this->multiple
+        return $this->editableInList && $this->path === null && $this->isOnForm(false) && !$this->multiple
             && !\in_array($this->type, [FieldType::Image, FieldType::Children, FieldType::List, FieldType::RichText], true);
     }
 
     public function isSortable(): bool
     {
-        return $this->sortable;
+        return $this->sortable && $this->path === null;
     }
 
     public function isSearchable(): bool
     {
-        return $this->searchable;
+        return $this->searchable && $this->path === null;
     }
 
     public function isFilterable(): bool
     {
-        return $this->filterable;
+        return $this->filterable && $this->path === null;
+    }
+
+    /** Where the value is read and written: path(), or the field's name. */
+    public function getPath(): string
+    {
+        return $this->path ?? $this->name;
+    }
+
+    /** path() was called: the value is not a column of its own. */
+    public function hasPath(): bool
+    {
+        return $this->path !== null;
     }
 
     public function isRequired(): bool

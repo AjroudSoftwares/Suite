@@ -20,6 +20,7 @@ class Deal implements \Stringable, HasCurrency
 {
     use TimestampableEntity;
     use UserTraitEntity;
+    use HasCustomFields;
 
     public const array STAGES = ['lead', 'qualified', 'proposal', 'negotiation', 'won', 'lost'];
 

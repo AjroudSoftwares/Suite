@@ -20,6 +20,7 @@ class Supplier implements \Stringable
 {
     use TimestampableEntity;
     use UserTraitEntity;
+    use HasCustomFields;
 
     #[ORM\Id]
     #[ORM\GeneratedValue]

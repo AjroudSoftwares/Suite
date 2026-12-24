@@ -12,6 +12,7 @@ use AjroudSoftwares\AdminBundle\Controller\CrudController;
 use AjroudSoftwares\AdminBundle\Resource\ActionMetadata;
 use AjroudSoftwares\AdminBundle\Datagrid\ListQuery;
 use AjroudSoftwares\AdminBundle\Field\Field;
+use AjroudSoftwares\AdminBundle\Field\FieldType;
 use AjroudSoftwares\AdminBundle\Form\TranslationFields;
 use AjroudSoftwares\AdminBundle\Form\UploadFields;
 use AjroudSoftwares\AdminBundle\Resource\AdminResource;
@@ -243,7 +244,15 @@ final class CrudExtension extends AbstractExtension
     /** The field's value on a record (getter, isser or public property); null when it cannot be read. */
     public function value(object $entity, Field $field): mixed
     {
-        return $this->properties->isReadable($entity, $field->name) ? $this->properties->getValue($entity, $field->name) : null;
+        $value = $this->properties->isReadable($entity, $field->getPath()) ? $this->properties->getValue($entity, $field->getPath()) : null;
+        if (\is_string($value) && \in_array($field->type, [FieldType::Date, FieldType::DateTime], true)) {
+            try {
+                return new \DateTimeImmutable($value); // path() fields keep dates as strings
+            } catch (\Exception) {
+            }
+        }
+
+        return $value;
     }
 
     public function id(object $entity): string

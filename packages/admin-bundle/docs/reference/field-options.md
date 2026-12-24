@@ -32,10 +32,12 @@ Methods chained on a field in `Admin::fields()`, for example `$fields->text('tit
 | `choices(array\|string $choices)` | Values of a choice field: ['value' => 'Label', …], or a backed enum class. |
 | `translatable(bool $translatable = true)` | Edits the field in every content locale, as language tabs (default: on for fields the translation adapter reports, such as #[Gedmo\Translatable] properties). |
 | `autocomplete(bool $autocomplete = true)` | Edits a relation with a search box that queries the target's admin as you type, instead of a select listing every record. The target entity needs an admin (its scope and access rules apply). |
+| `path(string $path)` | Reads and writes the value at this property path instead of the property named like the field, e.g. "extra[size]" for a key of an array (JSON) property: forms, display, CSV import and export use it. Such a field is not sortable, searchable, filterable nor editable in the list (no column to query); date values are kept as YYYY-MM-DD strings. |
 | `currency(?string $code = null, ?string $field = null)` | Currency of a money field: a fixed ISO code ("EUR"), or with $field the record property holding the code. |
 | `folder(string $folder)` | Folder an image field uploads into, passed to FileStorage (default: the admin's name). |
 | `multiple(bool $multiple = true)` | Lets a relation hold several records (many-to-many); edited with a multiple select. |
 | `template(string $template)` | Twig template displaying the value on the list and detail pages (receives field, value, entity, resource, page). |
 | `form(?string $type = null, array $options = [])` | Replaces the form type, and adds or overrides its options. |
+| `hasPath()` | path() was called: the value is not a column of its own. |
 
 In templates, read a field with its getters (`field.isSortable()`, `field.getChoices()`): `field.sortable` would call the method `sortable()` above.

@@ -20,6 +20,7 @@ abstract class AbstractProspect
 {
     use TimestampableEntity;
     use UserTraitEntity;
+    use HasCustomFields;
 
     #[ORM\Id]
     #[ORM\GeneratedValue]

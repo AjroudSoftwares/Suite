@@ -11,6 +11,7 @@ use App\Entity\Client;
 use App\Entity\Contact;
 use App\Entity\ContactPerson;
 use App\Entity\CreditNote;
+use App\Entity\CustomField;
 use App\Entity\Deal;
 use App\Entity\DocumentLine;
 use App\Entity\Expense;
@@ -33,6 +34,7 @@ use App\Entity\Supplier;
 use App\Entity\Task;
 use App\Entity\TimeEntry;
 use App\Entity\User;
+use App\Service\CustomFields;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Mapping\ClassMetadata;
 use Gedmo\Translatable\TranslatableListener;
@@ -103,6 +105,7 @@ final class ContentResources
         'signature' => [Signed::class, 'Signed invoice links (admin: invoice signature). Ids are ULIDs', [], true],
         'notification' => [Notification::class, 'Admin notifications (bell icon in the admin)', ['title'], false],
         'user' => [User::class, 'Admin accounts. Read-only; password and roles are never exposed', [], true],
+        'custom_field' => [CustomField::class, 'Custom fields defined in the admin (Paramètres → Custom fields): resource (prospect for clients and prospects, product, deal, supplier), name (the key in the records\' customFields), label, type (text, number, date, boolean, choice), choices one per line. Read-only', [], true],
     ];
 
     /** @var array<string, ApiResource>|null */
@@ -115,6 +118,7 @@ final class ContentResources
         /** @var iterable<ApiResourceProvider> */
         #[AutowireIterator(ApiResourceProvider::TAG)]
         private readonly iterable $providers = [],
+        private readonly ?CustomFields $customFields = null,
     ) {
     }
 
@@ -191,6 +195,10 @@ final class ContentResources
             }
             if (isset(self::CHOICES[$class][$field])) {
                 $spec['choices'] = self::CHOICES[$class][$field];
+            }
+            if ($field === 'customFields' && ($resource = CustomFields::resourceOf($class)) !== null) {
+                // Defined in Paramètres → Custom fields: send the whole object, a key left out or null is cleared.
+                $spec['keys'] = $this->customFields?->describe($resource) ?? [];
             }
             $fields[$field] = $spec;
         }

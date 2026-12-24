@@ -12,6 +12,7 @@ use App\Entity\Client;
 use App\Entity\Contact;
 use App\Entity\ContactPerson;
 use App\Entity\CreditNote;
+use App\Entity\CustomField;
 use App\Entity\Deal;
 use App\Entity\DeliveryNote;
 use App\Entity\DeliveryNoteLine;
@@ -45,7 +46,7 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 final readonly class DemoData
 {
     /** Business tables emptied by reset(), children first. */
-    private const array PURGE = [Note::class, Attachment::class, Payment::class, StockMovement::class, TimeEntry::class, Task::class, Deal::class, DeliveryNoteLine::class, DeliveryNote::class, DocumentLine::class, Signed::class, CreditNote::class, Invoice::class, Quote::class, PurchaseOrderLine::class, PurchaseOrder::class, Expense::class, Supplier::class, Product::class, Contact::class, ContactPerson::class, AbstractProspect::class];
+    private const array PURGE = [CustomField::class, Note::class, Attachment::class, Payment::class, StockMovement::class, TimeEntry::class, Task::class, Deal::class, DeliveryNoteLine::class, DeliveryNote::class, DocumentLine::class, Signed::class, CreditNote::class, Invoice::class, Quote::class, PurchaseOrderLine::class, PurchaseOrder::class, Expense::class, Supplier::class, Product::class, Contact::class, ContactPerson::class, AbstractProspect::class];
 
     public const string LOGIN = 'demo';
 
@@ -84,6 +85,14 @@ final readonly class DemoData
         $clients[0]->addPerson((new ContactPerson())->setName('Dr Leila Mansour')->setRole('Directrice')->setEmail('l.mansour@jasmins.example')->setMain(true));
         $clients[0]->addPerson((new ContactPerson())->setName('Karim Trabelsi')->setRole('Responsable informatique')->setPhone('+216 74 000 000'));
         $clients[2]->addPerson((new ContactPerson())->setName('Nadia Gharbi')->setRole('Comptable')->setEmail('compta@carthagebay.example')->setMain(true));
+        // Custom fields (Paramètres → Custom fields): a sector shown in the client list, a warranty on products.
+        // A reload without reset keeps the definitions already there.
+        $field = fn (string $resource, string $name): CustomField => $this->em->getRepository(CustomField::class)->findOneBy(['resource' => $resource, 'name' => $name]) ?? (new CustomField())->setResource($resource)->setName($name);
+        $this->em->persist($field('prospect', 'secteur')->setLabel('Secteur')->setType('choice')->setChoices("Santé\nLogistique\nHôtellerie\nArtisanat\nÉducation\nServices")->setInList(true));
+        $this->em->persist($field('product', 'garantie_mois')->setLabel('Garantie (mois)')->setType('number'));
+        foreach (['Santé', 'Logistique', 'Hôtellerie', 'Artisanat'] as $i => $sector) {
+            $clients[$i]->setCustomFields(['secteur' => $sector]);
+        }
         // Tunisian invoices carry a stamp duty: each new one gets it from Paramètres → Billing.
         $this->em->persist(($this->em->getRepository(BillingSettings::class)->findOneBy([]) ?? new BillingSettings())->setStamp(1, 'TND'));
         $this->em->flush();
@@ -104,7 +113,7 @@ final readonly class DemoData
             ['Routeur Wi-Fi pro', 'product', 'pièce', 320, 210, true],
             ['Licence antivirus (an)', 'product', 'licence', 85, 52, true],
         ] as [$name, $type, $unit, $price, $cost, $tracked]) {
-            $this->em->persist($products[] = (new Product())->setName($name)->setType($type)->setUnit($unit)->setUnitPrice($price)->setPurchasePrice($cost)->setTva(0.19)->setStockTracked($tracked)->setStockAlert($tracked ? 5 : null));
+            $this->em->persist($products[] = (new Product())->setCustomFields($type === 'product' ? ['garantie_mois' => 12] : null)->setName($name)->setType($type)->setUnit($unit)->setUnitPrice($price)->setPurchasePrice($cost)->setTva(0.19)->setStockTracked($tracked)->setStockAlert($tracked ? 5 : null));
         }
         foreach ([[4, 12, 'purchase', -60], [4, -7, 'sale', -20], [5, 40, 'purchase', -45], [5, -12, 'sale', -10]] as [$p, $quantity, $reason, $when]) {
             $this->em->persist((new StockMovement())->setProduct($products[$p])->setQuantity($quantity)->setReason($reason)->setDate($day($when)));
@@ -208,7 +217,7 @@ final readonly class DemoData
         }
         $this->em->flush();
 
-        $records = ['clients' => \count($clients) + \count($prospects), 'products' => \count($products), 'quotes' => \count($quotes), 'invoices' => \count($invoices), 'suppliers' => \count($suppliers), 'expenses' => 7, 'purchase orders' => 2, 'delivery notes' => 2, 'deals' => \count($deals), 'tasks' => 4, 'time entries' => 5];
+        $records = ['clients' => \count($clients) + \count($prospects), 'products' => \count($products), 'quotes' => \count($quotes), 'invoices' => \count($invoices), 'suppliers' => \count($suppliers), 'expenses' => 7, 'purchase orders' => 2, 'delivery notes' => 2, 'custom fields' => 2, 'deals' => \count($deals), 'tasks' => 4, 'time entries' => 5];
         $this->dispatcher->dispatch(new DemoDataEvent(['quote' => $quotes, 'invoice' => $invoices, 'expense' => $this->em->getRepository(Expense::class)->findBy([], ['id' => 'DESC'], 2), 'deal' => $deals]));
 
         return $records;

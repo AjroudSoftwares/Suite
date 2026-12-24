@@ -6,6 +6,7 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [Sem
 
 ### Added
 - Interface in Spanish, German, Italian and Portuguese (add `es`, `de`, `it`, `pt` to `ajroud_admin.locales`); imports read yes and no in those languages too.
+- `Field::path()`: a field read and written at a property path, such as a key of a JSON column (`extra[size]`), in forms, pages, CSV import and export; not sortable, searchable nor filterable (docs/how-to/extend-an-admin.md, user-defined fields).
 - Access by role: `ajroud_admin.access` opens some admins to a role, to see, edit or delete (docs/how-to/restrict-access.md). Security attribute `ADMIN_<NAME>_RUN` for custom actions, and `#[AsAction(readOnly: true)]` for those that change nothing. Imports only create missing related records the user may create. Without `access`, nothing changes.
 
 ### Fixed

@@ -202,7 +202,7 @@ final readonly class ProfileExporter
     /** @return scalar|\DateTimeInterface|null */
     private function scalar(object $record, Field $field, ExportSettings $settings, bool $nativeDates): mixed
     {
-        $value = $this->properties->isReadable($record, $field->name) ? $this->properties->getValue($record, $field->name) : null;
+        $value = $this->properties->isReadable($record, $field->getPath()) ? $this->properties->getValue($record, $field->getPath()) : null;
 
         return match (true) {
             $value === null => null,

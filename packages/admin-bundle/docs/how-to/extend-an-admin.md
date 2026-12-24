@@ -64,6 +64,23 @@ final class CategoryPublishingExtension extends AdminExtension
 - Public methods with `#[AsAction]` become actions of the admin, exactly as if the admin declared them (same scopes, confirmation, roles, URL `/<admin>/action/<method-in-kebab-case>`); they run on the extension, so its constructor gets the services.
 - Several extensions of one admin run from the highest `priority` to the lowest (default 0).
 
+## Fields stored in a JSON column
+
+A field does not need a column of its own: `path()` reads and writes it at a property path, such as a key of an array property mapped to a JSON column. This is how an app adds fields its users define (a definitions table read in `fields()`, which runs on each request):
+
+```php
+public function fields(Fields $fields): void
+{
+    foreach ($this->definitions->of('client') as $definition) {
+        $fields->add('custom_' . $definition->getName(), FieldType::Text)
+            ->path('extra[' . $definition->getName() . ']') // getExtra(): array, setExtra(array)
+            ->label($definition->getLabel());
+    }
+}
+```
+
+The value is then in the create and edit forms, the list and detail pages, CSV import and export. Such a field is never sortable, searchable or filterable, nor editable in the list (there is no column to query), and cannot be an import key. Dates are kept as `YYYY-MM-DD` strings.
+
 ## Checks
 
 Errors are reported when the container is compiled, not at runtime:

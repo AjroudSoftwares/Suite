@@ -58,7 +58,7 @@ final readonly class CsvImporter
     /** @return array<string, Field> fields that can identify an existing record */
     public function keyFields(AdminResource $resource): array
     {
-        return array_filter($this->fields($resource), static fn (Field $field): bool => \in_array($field->type, self::KEY_TYPES, true));
+        return array_filter($this->fields($resource), static fn (Field $field): bool => !$field->hasPath() && \in_array($field->type, self::KEY_TYPES, true));
     }
 
     /**

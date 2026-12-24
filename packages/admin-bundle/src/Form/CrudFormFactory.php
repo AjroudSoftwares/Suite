@@ -80,6 +80,9 @@ final readonly class CrudFormFactory
         if ($field->getHelp() !== null) {
             $options['help'] = $this->labels->text($field->getHelp());
         }
+        if ($field->hasPath()) {
+            $options['property_path'] = $field->getPath();
+        }
         $options += match ($field->type) {
             FieldType::Textarea => ['attr' => ['rows' => 6]],
             FieldType::List => ['attr' => ['rows' => 4]],
@@ -87,7 +90,11 @@ final readonly class CrudFormFactory
             FieldType::Percent => ['scale' => 2, 'html5' => true],
             FieldType::Boolean => ['required' => false, 'label_attr' => ['class' => 'checkbox-switch']],
             FieldType::Choice => $this->choiceOptions($field),
-            FieldType::Date, FieldType::DateTime => ['widget' => 'single_text', 'input' => $field->isImmutableDate() ? 'datetime_immutable' : 'datetime'],
+            FieldType::Date, FieldType::DateTime => ['widget' => 'single_text', 'input' => match (true) {
+                $field->hasPath() => 'string',
+                $field->isImmutableDate() => 'datetime_immutable',
+                default => 'datetime',
+            }] + ($field->hasPath() && $field->type === FieldType::DateTime ? ['input_format' => 'Y-m-d H:i:s'] : []),
             FieldType::Relation => [
                 'class' => $field->getTargetEntity(),
                 'multiple' => $field->isMultiple(),

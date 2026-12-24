@@ -19,6 +19,7 @@ class Product implements \Stringable
 {
     use TimestampableEntity;
     use UserTraitEntity;
+    use HasCustomFields;
 
     public const array TYPES = ['product', 'service'];
 

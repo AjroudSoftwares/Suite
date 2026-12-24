@@ -20,7 +20,7 @@ Get started{: .btn .btn-primary .mr-2 } Connect your AI{: .btn .mr-2 } [Try the 
   - billing: quotes (with a validity date), invoices (recurring too), delivery notes, credit notes, payments, stamp duty and withholding tax, a VAT summary per month, quarter or year, reports (receivables by age, sales by client and product), client statements (emailed as a link too), email texts you write;
   - purchases: suppliers, purchase orders, expenses with receipts;
   - stock: products, stock movements;
-  - private files attached to any record;
+  - private files attached to any record, and your own fields on clients, products, deals and suppliers;
   - files, logs, backups, migrations.
 - **Your AI in the loop** (Enterprise): connect Claude, ChatGPT, Microsoft Copilot, VS Code, Codex, Gemini CLI, Cursor or any MCP app. Then:
   - it scans receipts and supplier invoices;

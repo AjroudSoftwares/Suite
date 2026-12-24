@@ -23,6 +23,11 @@ With Claude Code, ask it to "upgrade the suite": the repository's `suite-upgrade
 
 ## Notes by version
 
+### 0.32.0: custom fields
+
+- **Custom fields** (Paramètres → Custom fields): your own fields on clients and prospects, products, deals and suppliers: text, number, date, yes/no or a choice from a list. They appear in the forms and on the record's page, in the list if you tick *In the list*, in CSV import and export, and in the data API and the full export (`customFields` on the record; `custom_field` lists the definitions). The technical name and the type are set when the field is created; deleting a field deletes its values.
+- **Migration**: one (a new table, and a column on four tables). Containers apply it at start; elsewhere run it right after updating, from Paramètres → Migrations: the client, prospect, product, deal and supplier pages wait for it.
+
 ### 0.31.0: delivery notes
 
 - **Delivery notes** (Billing → Delivery notes, BL-0001…): *Delivery note* on a quote or an invoice makes a draft with what is still to deliver; lower the quantities for a partial delivery, the next note carries the rest. Printed without prices, with a delivery address and boxes for the signatures. *Deliver* takes the stock-tracked products out of the stock, once. Sales staff make and deliver them, accountants see them. In the data API and the export (`delivery_note`, `delivery_note_line`).
