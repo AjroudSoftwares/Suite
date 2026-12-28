@@ -95,13 +95,10 @@ final readonly class UploadService
         }
     }
 
+    /** @throws FilesystemException when the storage fails (a file already gone is not an error) */
     public function deletePrivate(string $key): void
     {
-        try {
-            $this->storages->files()->delete($key);
-        } catch (FilesystemException) {
-            // already gone
-        }
+        $this->storages->files()->delete($key);
     }
 
     /** @return string key relative to public/, as stored in the database */
@@ -113,18 +110,18 @@ final readonly class UploadService
         return $key;
     }
 
-    /** Only removes files under assets/media, whatever the database says. */
+    /**
+     * Only removes files under assets/media, whatever the database says.
+     *
+     * @throws FilesystemException when the storage fails (a file already gone is not an error)
+     */
     public function deleteImage(string $path): void
     {
         $key = ltrim(str_replace('\\', '/', $path), '/');
         if (!str_starts_with($key, self::PUBLIC_MEDIA . '/') || str_contains($key, '..')) {
             return;
         }
-        try {
-            $this->storages->media()->delete($key);
-        } catch (FilesystemException) {
-            // already gone
-        }
+        $this->storages->media()->delete($key);
     }
 
     public static function normalizeFileName(UploadedFile $file): string

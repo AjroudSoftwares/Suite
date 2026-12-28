@@ -47,7 +47,7 @@ final class Field
         public readonly FieldType $type,
     ) {
         $this->pages = [
-            Page::Index->value => !\in_array($type, [FieldType::Textarea, FieldType::RichText, FieldType::Children], true),
+            Page::Index->value => !\in_array($type, [FieldType::Textarea, FieldType::RichText, FieldType::Children, FieldType::Blocks], true),
             Page::Detail->value => true,
             Page::Form->value => $type->formType() !== null,
             Page::Filter->value => false,
@@ -283,7 +283,7 @@ final class Field
     public function isEditableInList(): bool
     {
         return $this->editableInList && $this->path === null && $this->isOnForm(false) && !$this->multiple
-            && !\in_array($this->type, [FieldType::Image, FieldType::Children, FieldType::List, FieldType::RichText], true);
+            && !\in_array($this->type, [FieldType::Image, FieldType::Children, FieldType::List, FieldType::RichText, FieldType::Blocks], true);
     }
 
     public function isSortable(): bool

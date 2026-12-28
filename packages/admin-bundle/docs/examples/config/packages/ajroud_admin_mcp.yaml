@@ -1,0 +1,5 @@
+# config/packages/ajroud_admin.yaml
+ajroud_admin:
+    mcp:
+        enabled: true
+        instructions: 'The articles of the Acme magazine, in English, French and Arabic.'

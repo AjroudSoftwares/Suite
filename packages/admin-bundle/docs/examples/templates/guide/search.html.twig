@@ -1,0 +1,19 @@
+{# templates/guide/search.html.twig #}
+<form>
+    <input type="search" name="q" value="{{ text }}" maxlength="200" aria-label="Search">
+    <button>Search</button>
+</form>
+{% if result is null %}
+    <p>The search is not available at the moment.</p>
+{% else %}
+    <ul>
+        {% for hit in result.hits %}
+            <li>
+                <a href="{{ path('app_guide', {id: hit.record.id}) }}">{{ hit.extracts.title|raw }}</a>
+                <p>{{ hit.extracts.body|raw }}</p> {# escaped already, with <mark> around the words found #}
+            </li>
+        {% else %}
+            <li>Nothing found.</li>
+        {% endfor %}
+    </ul>
+{% endif %}

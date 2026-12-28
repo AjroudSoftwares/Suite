@@ -85,6 +85,18 @@ if ($form->isSubmitted() && $form->isValid()) {
 return $this->render('admin/send.html.twig', ['form' => $form], new Response(status: $form->isSubmitted() ? 422 : 200));
 ```
 
+## Return to the page the user came from
+
+When a form carries a return address, never redirect to it unchecked: a crafted link could send your user to another site. `LocalUrl::filter()` keeps only a path of your site and gives `null` otherwise:
+
+```php
+use AjroudSoftwares\AdminBundle\Http\LocalUrl;
+
+$url = LocalUrl::filter($request->query->get('back')) ?? $this->generateUrl('app_admin_statistics');
+
+return AdminResponse::done($request, $url);
+```
+
 ## Top-bar items
 
 Override `_topbar.html.twig` in your admin templates folder, extend the bundle's and fill `topbar_items`:

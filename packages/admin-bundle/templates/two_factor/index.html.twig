@@ -1,0 +1,67 @@
+{#-
+    The second step of a login. Receives `step`: ask (the code), set_up (`secret`, `qr`), codes (`codes`, `next`) or
+    manage (`enrolment`); `error` (wrong, locked or null), `pending` (the login still waits for the code) and `required`.
+    @block two_factor: Everything on the card.
+-#}
+{% extends admin_layout() %}
+{% trans_default_domain 'AjroudAdmin' %}
+
+{% macro code(csrf_id) %}
+    {% trans_default_domain 'AjroudAdmin' %}
+    <input type="hidden" name="_token" value="{{ csrf_token(csrf_id) }}">
+    <label class="form-label" for="two-factor-code">{{ 'two_factor.code'|trans }}</label>
+    <input id="two-factor-code" name="code" class="form-control form-control-lg mb-3" dir="ltr" maxlength="20" autocomplete="one-time-code" autocapitalize="none" spellcheck="false" required autofocus>
+{% endmacro %}
+
+{% block page_title %}{{ (step == 'ask' ? 'two_factor.ask_title' : 'two_factor.title')|trans }}{% endblock %}
+{% block sidebar %}{% if not pending %}{{ parent() }}{% endif %}{% endblock %}
+
+{% block content %}
+    <div class="card admin-card admin-confirm">
+        <div class="card-body">
+            {% block two_factor %}
+                {% if error|default %}
+                    <div class="alert alert-danger" role="alert">{{ ('two_factor.' ~ error)|trans }}</div>
+                {% endif %}
+                {% if step == 'ask' %}
+                    <p>{{ 'two_factor.ask'|trans }}</p>
+                    <form method="post">
+                        {{ _self.code(csrf_id) }}
+                        <button class="btn btn-primary">{{ 'two_factor.log_in'|trans }}</button>
+                    </form>
+                {% elseif step == 'set_up' %}
+                    {% if required %}<div class="alert alert-info">{{ 'two_factor.required'|trans }}</div>{% endif %}
+                    <p>{{ 'two_factor.intro'|trans }}</p>
+                    <ol>
+                        <li class="mb-3">
+                            {{ 'two_factor.scan'|trans }}
+                            {% if qr %}<div class="admin-qr my-2">{{ qr|raw }}</div>{% endif %}
+                            {{ 'two_factor.type'|trans }} <code dir="ltr" class="user-select-all">{{ secret }}</code>
+                        </li>
+                        <li>{{ 'two_factor.confirm'|trans }}</li>
+                    </ol>
+                    <form method="post">
+                        {{ _self.code(csrf_id) }}
+                        <button class="btn btn-primary">{{ 'two_factor.enable'|trans }}</button>
+                    </form>
+                {% elseif step == 'codes' %}
+                    <div class="alert alert-success" role="status">{{ 'two_factor.on'|trans }}</div>
+                    <p>{{ 'two_factor.save_codes'|trans }}</p>
+                    <ul class="list-unstyled font-monospace fs-5" dir="ltr">
+                        {% for code in codes %}<li>{{ code }}</li>{% endfor %}
+                    </ul>
+                    <a class="btn btn-primary" href="{{ next }}">{{ 'two_factor.saved'|trans }}</a>
+                {% else %}
+                    <p>{{ 'two_factor.on'|trans }} {{ 'two_factor.left'|trans({'%number%': enrolment.recoveryLeft}) }}</p>
+                    <form method="post">
+                        {{ _self.code(csrf_id) }}
+                        <div class="d-flex flex-wrap gap-2">
+                            <button class="btn btn-primary" name="do" value="renew">{{ 'two_factor.renew'|trans }}</button>
+                            <button class="btn btn-outline-danger" name="do" value="disable">{{ (required ? 'two_factor.again' : 'two_factor.disable')|trans }}</button>
+                        </div>
+                    </form>
+                {% endif %}
+            {% endblock %}
+        </div>
+    </div>
+{% endblock %}

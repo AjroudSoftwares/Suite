@@ -1,0 +1,6 @@
+{#- Content block "reference": another page or work worth reading. Receives `block`: title, url, text. -#}
+{%- set url = block.url|default('') -%}
+<aside class="block block-reference" dir="auto">
+    <p class="block-title">{% if url starts with 'https://' or url starts with 'http://' or (url starts with '/' and not (url starts with '//')) %}<a href="{{ url }}">{{ block.title|default(url) }}</a>{% else %}{{ block.title|default('') }}{% endif %}</p>
+    {% if block.text is defined %}<p>{{ block.text|nl2br }}</p>{% endif %}
+</aside>

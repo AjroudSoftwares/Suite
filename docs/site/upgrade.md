@@ -13,7 +13,7 @@ Every upgrade backs up the database before running migrations, one at a time. Th
 | Docker | `git pull && docker compose up -d --build` (your own image with modules: rebuild it with the same `COMPOSER_AUTH`) |
 | Azure (public image) | restart the App Service: `az webapp restart -g my-suite -n my-suite` |
 | Without Docker | `git pull`, `composer install --no-dev -o`, `php bin/console cache:clear`, `php bin/console app:migrate` |
-| Enterprise modules | `composer update 'ajroud-suite/*'`, then Paramètres → Migrations |
+| Enterprise modules | after `git pull`: `composer update 'ajroud-suite/*'`, then `php bin/console cache:clear` and Paramètres → Migrations ([details](#enterprise-modules)) |
 
 Paramètres → Licence shows the latest release, from the daily check-in. Containers apply migrations at start. Elsewhere, open Paramètres → Migrations: it lists pending migrations, backs up, and runs them. Never run `doctrine:migrations:migrate` directly.
 
@@ -21,7 +21,32 @@ If something goes wrong, the backups are in Paramètres → Sauvegardes (and in 
 
 With Claude Code, ask it to "upgrade the suite": the repository's `suite-upgrade` skill does the steps above and checks `/health` afterwards.
 
+## Enterprise modules
+
+- **Once, if you installed modules before 0.33.0:** open `composer.json`. A module written `"^0.32.0"` never gets a newer version, and `composer update` says "Nothing to modify". Ask again for each module you have, with `:*`:
+
+  ```bash
+  composer require 'ajroud-suite/mcp:*' 'ajroud-suite/portal:*'
+  ```
+
+  From then on, `composer update 'ajroud-suite/*'` is enough.
+- **If `git pull` stops on a conflict in `composer.lock`:** `git checkout --theirs composer.lock`, run the Composer command above (it adds your modules back), then `git add composer.lock` and `git commit`.
+- Paramètres → Licence lists the modules; `composer show 'ajroud-suite/*'` gives their versions, which should be the core's.
+
 ## Notes by version
+
+### 0.33.0: safer AI connections, a security fix
+
+- **Security:** the admin's return addresses (`?back=`) only accept a page of your own site. Update even if you use no AI app.
+- **AI apps** (`mcp` module): connections made before stay connected, with their permissions and at the same address. The approval page now says whether the app's name is confirmed and where you return to, and Paramètres → AI agents shows the latest calls: app, person, tool, record and field names, never their content.
+- An access is closed at once when an old refresh token comes back, since someone else may have copied it: connect the app again.
+- Tool calls with an unknown argument or a value of the wrong type are now refused, with what is accepted.
+- **Data API and AI apps:** HTML sent to rich text fields is cleaned like in the admin's editor. Tables and `<div>` blocks are removed with their content.
+- Arabic text is found however it is written (vowel marks, forms of alef, ya and ta marbuta), and texts over 20,000 bytes are no longer cut.
+- **Reviewing AI changes:** accents and Arabic are readable in the before and after, and rejecting a change shows its confirmation.
+- Deleting a record deletes the images of its image fields, unless another record uses them. A record and its translations are saved together or not at all.
+- **Update the core and the modules together.** Modules installed before this version need one command more, or they stay on the old one: see [Enterprise modules](#enterprise-modules).
+- **Migration** (`mcp` module): one (two new tables, five columns). Containers apply it at start; elsewhere run it right after updating, from Paramètres → Migrations. Until then, connected AI apps get a "try again later" answer; everything else works. The Community edition has no migration.
 
 ### 0.32.0: custom fields
 

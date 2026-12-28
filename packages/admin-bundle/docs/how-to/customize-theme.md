@@ -61,6 +61,8 @@ Load it after the bundle's CSS, from the `stylesheets` block of your layout ([ov
 | `--admin-sidebar-bg` | `#fff` / `#13171c` | Sidebar |
 | `--admin-border` | `#e4e7ec` / `#262c35` | Borders, dividers |
 | `--admin-muted` | `#667085` / `#98a2b3` | Secondary text, section titles |
+| `--admin-secondary-text` | `#565e66` / `#a7afbc` | Text of secondary buttons and neutral badges |
+| `--admin-success-text`, `--admin-danger-text` | `#146c43` / `#75b798`, `#b02a37` / `#ea868f` | Good and bad news on the page background, delete buttons |
 | `--admin-primary-text` | primary / lighter primary | Links and active text |
 
 Bootstrap's own variables (`--bs-*`) and utility classes work as usual.

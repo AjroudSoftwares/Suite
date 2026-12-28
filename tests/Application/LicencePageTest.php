@@ -35,6 +35,19 @@ class LicencePageTest extends WebTestCase
         }
     }
 
+    /** "^0.32.0", what Composer writes by itself, never lets 0.33.0 in: buyers would stay on old modules. */
+    public function testTheInstallCommandKeepsModulesUpToDate(): void
+    {
+        $browser = static::createClient();
+        $container = static::getContainer();
+        $browser->loginUser($container->get(EntityManagerInterface::class)->getRepository(Admin::class)->findOneBy(['username' => 'admin']));
+        $key = TestLicences::key(new Licence('t1', 'ACME', ['portal'], new \DateTimeImmutable('+1 year')));
+        $container->set(LicenceStatus::class, new LicenceStatus($container->get(LicenceVerifier::class), $container->get(Modules::class), $key, sys_get_temp_dir()));
+
+        $browser->request('GET', '/admin/settings/licence');
+        $this->assertSelectorTextContains('pre', "composer require 'ajroud-suite/portal:*'");
+    }
+
     public function testAValidLicenceCoversItsModules(): void
     {
         $container = static::getContainer();

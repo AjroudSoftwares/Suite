@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace AjroudSoftwares\AdminBundle\Field;
 
+use AjroudSoftwares\AdminBundle\Form\BlocksType;
 use AjroudSoftwares\AdminBundle\Form\ListType;
 use AjroudSoftwares\AdminBundle\Form\RichTextType;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
@@ -34,6 +35,7 @@ enum FieldType: string
     case List = 'list';
     case Image = 'image';
     case Children = 'children';
+    case Blocks = 'blocks';
 
     public function description(): string
     {
@@ -55,6 +57,7 @@ enum FieldType: string
             self::Relation => 'A link to other entities (many-to-one, or many-to-many with multiple()); shown with links to their admin.',
             self::List => 'A list of strings (JSON or simple_array column), edited one item per line, shown as badges.',
             self::Children => 'The records pointing to this one (inverse one-to-many), listed on the detail page with edit, delete and add buttons that open the child admin in a dialog.',
+            self::Blocks => 'Content blocks in an order the editor chooses: text, quote, callout, reference, and your own types. A text column holds their JSON.',
             self::Image => 'An image file: the column keeps what FileStorage returns (a path by default); uploaded, replaced or removed in forms, shown as a thumbnail.',
         };
     }
@@ -79,6 +82,7 @@ enum FieldType: string
             self::Relation => EntityType::class,
             self::List => ListType::class,
             self::Image => Type\FileType::class,
+            self::Blocks => BlocksType::class,
             self::Children => null,
         };
     }
@@ -93,7 +97,7 @@ enum FieldType: string
             self::Choice => 'equals the chosen value',
             self::Date, self::DateTime => 'between two dates (both optional)',
             self::Relation => 'is (or, for multiple(), includes) the chosen record',
-            self::List => 'contains the text (case-insensitive)',
+            self::List, self::Blocks => 'contains the text (case-insensitive)',
             self::Image => 'has an image / has none',
             self::Children => 'not filterable',
         };
@@ -107,6 +111,6 @@ enum FieldType: string
 
     public function sortableByDefault(): bool
     {
-        return !\in_array($this, [self::Textarea, self::RichText, self::Relation, self::List, self::Image, self::Children], true);
+        return !\in_array($this, [self::Textarea, self::RichText, self::Relation, self::List, self::Image, self::Children, self::Blocks], true);
     }
 }

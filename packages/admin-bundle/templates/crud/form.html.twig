@@ -1,5 +1,8 @@
 {#-
-    Create and edit page of an admin. Receives `resource`, `form`, `entity` and `action` ("new" or "edit").
+    Create and edit page of an admin. Receives `resource`, `form`, `entity`, `action` ("new" or "edit") and
+    `change`: the change the inputs are filled with, proposed by an AI app or by someone who may not publish, or null.
+    @block form_change: The notice above the form when it shows a proposed change or an old version (`revision`).
+    @block form_editing: Unsaved text, other people who have the record open, and what they changed meanwhile (admins with safeEditing()).
     @block form_errors_summary: The list of errors at the top, each linking to its input.
     @block form_body: The inputs, in field order; translatable fields as language tabs (crud/_translatable_row.html.twig).
     @block form_actions: The bar with Save, Save and continue, Save and add another, Cancel.
@@ -28,7 +31,33 @@
 {% endblock %}
 
 {% block content %}
+    {% block form_change %}
+        {% if revision|default(null) %}
+            <div class="alert alert-info" role="status">{{ admin_icon('bi:arrow-counterclockwise') }} {{ 'publishing.history.restoring'|trans({'%date%': admin_format_date(revision.createdAt, true)}) }}</div>
+        {% endif %}
+        {% if change|default(null) %}
+            <div class="alert alert-info" role="status">
+                {%- if change.app -%}
+                    {{ admin_icon('bi:robot') }} {{ 'mcp.change.notice'|trans({'%app%': change.app, '%user%': change.username, '%date%': admin_format_date(change.createdAt, true)}) }}
+                {%- elseif app.user and app.user.userIdentifier == change.username -%}
+                    {{ 'publishing.change.yours'|trans({'%date%': admin_format_date(change.createdAt, true)}) }}
+                    <form method="post" action="{{ path(resource.metadata.routePrefix ~ 'discard', {change: change.id}) }}" class="mt-2">
+                        <input type="hidden" name="_token" value="{{ csrf_token('ajroud_admin_publishing') }}">
+                        <button class="btn btn-sm btn-outline-danger">{{ 'publishing.change.discard'|trans }}</button>
+                    </form>
+                {%- else -%}
+                    {{ 'publishing.change.notice'|trans({'%user%': change.username, '%date%': admin_format_date(change.createdAt, true)}) }}
+                {%- endif -%}
+            </div>
+        {% endif %}
+    {% endblock %}
+    {% block form_editing %}
+        {% if editing|default(null) %}{{ include(admin_template('crud/_editing.html.twig', resource.name)) }}{% endif %}
+    {% endblock %}
+    {% if action == 'edit' and resource.config.hasComments() %}{{ include(admin_template('comments/_open.html.twig', resource.name)) }}{% endif %}
+    {% if action == 'edit' and resource.config.getPublishing() and not admin_can(resource, 'detail') %}{{ include(admin_template('publishing/_card.html.twig', resource.name)) }}{% endif %}
     {{ form_start(form, {attr: {class: 'admin-form', 'data-admin-form': ''}}) }}
+        {% if editing|default(null) %}<input type="hidden" name="_version" value="{{ editing.version }}">{% endif %}
         {% block form_errors_summary %}
             {% if form.vars.submitted and not form.vars.valid %}
                 <div class="alert alert-danger admin-error-summary" role="alert" tabindex="-1" data-admin-focus>

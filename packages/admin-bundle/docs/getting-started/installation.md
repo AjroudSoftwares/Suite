@@ -20,7 +20,7 @@ related: [how-to/add-menu-items.md, reference/configuration.md, reference/routes
 composer require ajroudsoftwares/admin-bundle
 ```
 
-Symfony Flex registers the bundle. Without Flex, add it to `config/bundles.php`:
+Register it in `config/bundles.php` (Symfony Flex does not do it for this bundle):
 
 ```php
 AjroudSoftwares\AdminBundle\AjroudAdminBundle::class => ['all' => true],
@@ -70,6 +70,7 @@ Log in, then go to `/admin/`. CSS and JavaScript are served by AssetMapper from 
 
 ## Common mistakes
 
+- **`There is no extension able to load the configuration for "ajroud_admin"`:** the bundle is not in `config/bundles.php`.
 - **404 on `/admin/`:** the route import is missing or uses another prefix. Check with `bin/console debug:router ajroud_admin_dashboard`.
 - **Unstyled page in production:** run `bin/console asset-map:compile` during your deploy, as for your own assets.
 - **Redirect loop to the login page:** the user lacks the role set in `ajroud_admin.role`.

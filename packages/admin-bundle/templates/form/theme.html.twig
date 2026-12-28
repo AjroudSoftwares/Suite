@@ -25,6 +25,49 @@
     </div>
 {% endblock %}
 
+{#- Content blocks: the JSON in a textarea; admin.js hides it and shows one card for each block, cloned from the
+    <template> of its type. "__id__" becomes a number of the page. -#}
+{% block admin_blocks_widget %}
+    {%- trans_default_domain 'AjroudAdmin' -%}
+    <div class="admin-blocks" data-admin-blocks>
+        {%- set attr = attr|merge({class: (attr.class|default('') ~ ' form-control')|trim, rows: 6}) -%}
+        <textarea {{ block('widget_attributes') }}>{{ value }}</textarea>
+        <ol class="admin-blocks-list" data-blocks-list hidden></ol>
+        <div class="admin-blocks-add" data-blocks-add hidden>
+            <span class="text-body-secondary">{{ 'blocks.add'|trans }}</span>
+            {%- for type in blocks %}<button type="button" class="btn btn-sm btn-outline-secondary" data-add="{{ type.name }}">{{ admin_block_label(type.label) }}</button>{% endfor -%}
+        </div>
+        {%- set text_attr = {lang: attr.lang|default(''), dir: attr.dir|default('auto')} -%}
+        {%- for type in blocks|merge([null]) -%}
+            <template data-block="{{ type.name ?? '' }}">
+                <li class="admin-block">
+                    <div class="admin-block-head">
+                        <strong>{{ type ? admin_block_label(type.label) : 'blocks.unknown'|trans }}</strong>
+                        <button type="button" class="admin-richtext-button" data-move="-1" aria-label="{{ 'blocks.up'|trans }}" title="{{ 'blocks.up'|trans }}">{{ admin_icon('bi:chevron-up') }}</button>
+                        <button type="button" class="admin-richtext-button" data-move="1" aria-label="{{ 'blocks.down'|trans }}" title="{{ 'blocks.down'|trans }}">{{ admin_icon('bi:chevron-down') }}</button>
+                        <button type="button" class="admin-richtext-button" data-remove aria-label="{{ 'blocks.remove'|trans }}" title="{{ 'blocks.remove'|trans }}">{{ admin_icon('bi:trash') }}</button>
+                    </div>
+                    {%- for name, kind in type.fields|default([]) -%}
+                        {%- set input = id ~ '-__id__-' ~ name -%}
+                        <div class="mb-2" data-field="{{ name }}">
+                            <label class="form-label small mb-1" for="{{ input }}">{{ admin_block_label(type.labels[name] ?? name) }}</label>
+                            {% if kind is iterable -%}
+                                <select class="form-select form-select-sm" id="{{ input }}">{% for choice, label in kind %}<option value="{{ choice }}">{{ admin_block_label(label) }}</option>{% endfor %}</select>
+                            {%- elseif kind == 'html' -%}
+                                {% with {id: input, full_name: '', value: '', required: false, disabled: false, attr: text_attr} %}{{ block('admin_richtext_widget') }}{% endwith %}
+                            {%- elseif kind == 'textarea' -%}
+                                <textarea class="form-control form-control-sm" id="{{ input }}" rows="3" lang="{{ text_attr.lang }}" dir="{{ text_attr.dir }}"></textarea>
+                            {%- else -%}
+                                <input class="form-control form-control-sm" id="{{ input }}" type="text"{% if kind == 'url' %} inputmode="url" dir="ltr"{% else %} lang="{{ text_attr.lang }}" dir="{{ text_attr.dir }}"{% endif %}>
+                            {%- endif %}
+                        </div>
+                    {%- endfor -%}
+                </li>
+            </template>
+        {%- endfor -%}
+    </div>
+{% endblock %}
+
 {#- Relation with autocomplete: a select holding the chosen records (the submitted value); admin.js adds the search box
     and asks data-admin-autocomplete (the target admin's autocomplete route) as you type. -#}
 {% block admin_autocomplete_widget %}

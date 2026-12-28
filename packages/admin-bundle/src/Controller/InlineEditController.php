@@ -8,7 +8,10 @@ use AjroudSoftwares\AdminBundle\Config\Action;
 use AjroudSoftwares\AdminBundle\Datagrid\ListQuery;
 use AjroudSoftwares\AdminBundle\Field\Page;
 use AjroudSoftwares\AdminBundle\Form\CrudFormFactory;
+use AjroudSoftwares\AdminBundle\Form\RecordSaver;
 use AjroudSoftwares\AdminBundle\Form\TranslationFields;
+use AjroudSoftwares\AdminBundle\Publishing\LiveGuard;
+use AjroudSoftwares\AdminBundle\Publishing\RevisionRecorder;
 use AjroudSoftwares\AdminBundle\Resource\ResourceRegistry;
 use AjroudSoftwares\AdminBundle\Twig\TemplateResolver;
 use Symfony\Component\HttpFoundation\Request;
@@ -37,6 +40,9 @@ final readonly class InlineEditController
         private AuthorizationCheckerInterface $authorization,
         private TranslationFields $translations,
         private PropertyAccessorInterface $properties,
+        private RecordSaver $saver,
+        private ?LiveGuard $guard = null,
+        private ?RevisionRecorder $revisions = null,
     ) {
     }
 
@@ -53,19 +59,16 @@ final readonly class InlineEditController
         }
         $entity = $this->lists->find($resource, $id) ?? throw new NotFoundHttpException(\sprintf('No "%s" record "%s" in this admin.', $_admin, $id));
 
+        if ($request->isMethod('POST')) {
+            $this->revisions?->remember($resource, $entity);
+        }
         $form = $this->forms->create($resource, $entity, false, $field);
         $form->handleRequest($request);
+        if ($form->isSubmitted()) {
+            $this->guard?->refuse($resource, $entity, $form);
+        }
         if ($form->isSubmitted() && $form->isValid()) {
-            $hooks = [$resource->admin, ...array_values($resource->extensions)];
-            foreach ($hooks as $hook) {
-                $hook->beforeSave($entity, false);
-            }
-            $manager = $this->lists->manager($resource);
-            $manager->persist($entity);
-            $manager->flush();
-            foreach ($hooks as $hook) {
-                $hook->afterSave($entity, false);
-            }
+            $this->saver->save($resource, $entity, $form, false);
 
             return new Response($this->twig->render($this->templates->resolveField($definition, $resource->name()), [
                 'field' => $definition,

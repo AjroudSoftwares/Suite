@@ -7,7 +7,7 @@ related: [how-to/create-an-admin.md, reference/field-types.md, reference/configu
 
 # Upload images
 
-**Result:** a file input with the current image and a "remove" checkbox in forms, a thumbnail in the list, a larger preview on the detail page. Replaced and removed files are deleted from the storage.
+**Result:** a file input with the current image and a "remove" checkbox in forms, a thumbnail in the list, a larger preview on the detail page. Replaced and removed files, and those of deleted records, are deleted from the storage.
 
 ## 1. A string column for the file
 
@@ -55,8 +55,30 @@ AjroudSoftwares\AdminBundle\Upload\FileStorage: '@App\Admin\MediaStorage'
 ## Rules
 
 - `delete()` must ignore values it does not own: the admin calls it with whatever the column held.
-- The old file is deleted only after the new value is saved, so a failed save never loses the current image.
+- The old file is deleted only after the new value is saved, so a failed save never loses the current image; the files uploaded with a failed save are deleted.
+- Deleting a record deletes its files once the database delete succeeded: on the delete page, with *Delete selected* and when an import is undone. Records Doctrine removes with it (`cascade: ['remove']`) count too; rows the database removes on its own (`onDelete: 'CASCADE'`) don't, as Doctrine never sees them.
+- A file is kept while another record uses it in an image field of any admin, even a record hidden by a Doctrine filter (soft delete). A file mentioned only elsewhere, such as in the HTML of a rich text, does not count as used.
+- With the [media library](media-library.md), uploaded files stay until they are deleted there.
+- `delete()` may throw: the error is logged (level `error`, with the file) and the user's delete or save still succeeds.
 - The list filter of an image field is "has an image / has none".
+
+## Delete records from your own code
+
+Doctrine's `flush()` alone leaves the files. Use the `RecordFiles` service in your actions, commands and services:
+
+```php
+use AjroudSoftwares\AdminBundle\Upload\RecordFiles;
+
+public function __construct(private EntityManagerInterface $entityManager, private RecordFiles $files) {}
+
+public function forget(Article $article): void
+{
+    $this->entityManager->remove($article);
+    $this->files->flushDeletions($this->entityManager); // instead of flush()
+}
+```
+
+Call it outside a transaction of your own: a file cannot come back if you roll back later.
 
 ## Common mistakes
 

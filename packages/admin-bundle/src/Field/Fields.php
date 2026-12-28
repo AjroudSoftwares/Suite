@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace AjroudSoftwares\AdminBundle\Field;
 
+use AjroudSoftwares\AdminBundle\Block\BlockType;
 use Doctrine\ORM\Mapping\ClassMetadata;
 
 /**
@@ -77,6 +78,16 @@ final class Fields
     public function richText(string $name): Field
     {
         return $this->add($name, FieldType::RichText);
+    }
+
+    /**
+     * Content blocks, kept as JSON in a text column. Built-in types by default: text, quote, callout, reference.
+     *
+     * @param list<BlockType>|null $types
+     */
+    public function blocks(string $name, ?array $types = null): Field
+    {
+        return $this->add($name, FieldType::Blocks)->form(options: ['blocks' => $types ?? BlockType::builtIn()]);
     }
 
     public function email(string $name): Field

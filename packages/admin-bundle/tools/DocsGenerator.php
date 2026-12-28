@@ -8,7 +8,9 @@ use AjroudSoftwares\AdminBundle\AjroudAdminBundle;
 use AjroudSoftwares\AdminBundle\Field\Field;
 use AjroudSoftwares\AdminBundle\Field\FieldType;
 use AjroudSoftwares\AdminBundle\Resource\ResourceMetadata;
+use AjroudSoftwares\AdminBundle\Mcp\McpRouteLoader;
 use AjroudSoftwares\AdminBundle\Routing\AdminRouteLoader;
+use AjroudSoftwares\AdminBundle\Routing\ModuleRoutes;
 use Symfony\Component\Config\Definition\ConfigurationInterface;
 use Symfony\Component\Config\Definition\Dumper\YamlReferenceDumper;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -49,7 +51,7 @@ final class DocsGenerator
     ];
 
     /** Templates whose @block lines are public API. */
-    private const array DOCUMENTED_TEMPLATES = ['layout.html.twig', '_topbar.html.twig', 'dashboard.html.twig', 'crud/index.html.twig', 'crud/form.html.twig', 'crud/detail.html.twig'];
+    private const array DOCUMENTED_TEMPLATES = ['layout.html.twig', '_topbar.html.twig', 'dashboard.html.twig', 'crud/index.html.twig', 'crud/form.html.twig', 'crud/detail.html.twig', 'publishing/history.html.twig'];
 
     private const string INTRO = 'Admin generator for Symfony 8: Bootstrap 5.3, dark mode, right-to-left, multilingual, no satellite bundles. Admin pages are described by small PHP classes; the bundle renders them with overridable Twig templates.';
 
@@ -115,7 +117,7 @@ final class DocsGenerator
         if (!$configuration instanceof ConfigurationInterface) {
             throw new \LogicException('The bundle extension must expose its configuration.');
         }
-        $yaml = (new YamlReferenceDumper())->dump($configuration);
+        $yaml = str_replace(' # Resolved at compile time', '', (new YamlReferenceDumper())->dump($configuration)); // a comment Symfony 8.2 adds
 
         return $this->generated('Configuration', 'Every ajroud_admin configuration key with its default value and meaning.', ['getting-started/installation.md', 'how-to/customize-theme.md'])
             . "# Configuration\n\nAll keys of `config/packages/ajroud_admin.yaml`, with their default values. Generated from `AjroudAdminBundle::configure()`.\n\n"
@@ -134,9 +136,23 @@ final class DocsGenerator
             $rows .= \sprintf("| `%s` | `%s` | %s |\n", $name, $route->getPath(), implode(', ', $route->getMethods()) ?: 'any');
         }
 
+        $mcp = '';
+        $loaded = McpRouteLoader::serverRoutes('/mcp');
+        foreach ($loaded->all() as $name => $route) {
+            $mcp .= \sprintf("| `%s` | `%s` | %s |\n", $name, $route->getPath(), implode(', ', $route->getMethods()) ?: 'any');
+        }
+
+        $publishing = '';
+        $sample = new ResourceMetadata('{name}', \stdClass::class, '', '', null, null, null, 0, '');
+        foreach (ModuleRoutes::of('publishing', $sample)->all() as $name => $route) {
+            $publishing .= \sprintf("| `%s` | `%s` | %s |\n", $name, $route->getPath(), implode(', ', $route->getMethods()));
+        }
+
         return $this->generated('Routes', 'Names and paths of the routes the bundle registers, relative to the prefix chosen by the app.', ['getting-started/installation.md'])
             . "# Routes\n\nPaths are relative to the prefix of the `ajroud_admin` route import (for example `/admin`). Every admin gets the five routes shown for `{name}`: its name from `#[AsAdmin]`, with dashes turned into underscores in route names (`feed-category` → `ajroud_admin_feed_category_index`). Generated from `AdminRouteLoader`.\n\n"
-            . "| Name | Path | Methods |\n|---|---|---|\n" . $rows;
+            . "| Name | Path | Methods |\n|---|---|---|\n" . $rows
+            . "\n## MCP module\n\nOnly with `ajroud_admin.mcp` enabled ([Connect AI apps](../how-to/connect-ai-apps.md)), from the `ajroud_admin_mcp` route import; the path of the server is `ajroud_admin.mcp.path`. The *AI apps* page (`ajroud_admin_mcp_apps`, below the admin's prefix) comes with the `ajroud_admin` import.\n\n| Name | Path | Methods |\n|---|---|---|\n" . $mcp
+            . "\n## Publishing module\n\nOnly with `ajroud_admin.publishing: true` ([Publish content](../how-to/publish-content.md)), in the `ajroud_admin` import.\n\n| Name | Path | Methods |\n|---|---|---|\n" . $publishing;
     }
 
     private function twigBlocksPage(): string

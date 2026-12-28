@@ -1,0 +1,6 @@
+{# templates/guide/index.html.twig #}
+<ul>
+    {% for guide in guides %}
+        <li><a href="{{ path('app_guide', {id: guide.id}) }}">{{ guide.title }}</a></li>
+    {% endfor %}
+</ul>

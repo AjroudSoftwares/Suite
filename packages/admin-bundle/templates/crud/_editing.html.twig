@@ -1,0 +1,26 @@
+{#- Above the edit form: unsaved text to bring back, who else has the record open, what they changed meanwhile. Receives `resource`, `entity` and `editing` (EditSession). The first element is read by admin.js. -#}
+{%- trans_default_domain 'AjroudAdmin' -%}
+{%- set url = editing.id == '' ? path(resource.metadata.routePrefix ~ 'editing_new') : path(resource.metadata.routePrefix ~ 'editing', {id: editing.id}) -%}
+<div data-admin-editing="{{ url }}" data-token="{{ csrf_token('ajroud_admin_editing') }}"{{ editing.autosave ? ' data-autosave' }} data-saved="{{ 'editing.saved'|trans }}" data-open="{{ 'editing.open'|trans({'%user%': '#'}) }}">
+    {% if editing.conflicts %}
+        <div class="alert alert-warning" role="alert" tabindex="-1" data-admin-focus>
+            <strong>{{ editing.by ? 'editing.conflict.by'|trans({'%user%': editing.by}) : 'editing.conflict.title'|trans }}</strong>
+            <ul>
+                {% for input in admin_input_labels(resource, editing.conflicts) %}<li>{{ input }}</li>{% endfor %}
+            </ul>
+            <p class="mb-0">{{ 'editing.conflict.help'|trans }} <a href="{{ admin_path(resource, 'edit', entity) }}" target="_blank" rel="noopener">{{ 'editing.conflict.compare'|trans }}</a></p>
+        </div>
+    {% endif %}
+    {% if editing.restored %}
+        <div class="alert alert-info" role="status">{{ 'editing.unsaved.restored'|trans({'%date%': admin_format_date(editing.unsaved.savedAt, true)}) }}</div>
+    {% elseif editing.unsaved %}
+        <form method="post" action="{{ url }}" class="alert alert-info d-flex flex-wrap align-items-center gap-2">
+            <input type="hidden" name="_token" value="{{ csrf_token('ajroud_admin_editing') }}">
+            <span class="me-auto">{{ 'editing.unsaved.found'|trans({'%date%': admin_format_date(editing.unsaved.savedAt, true)}) }}</span>
+            <a class="btn btn-sm btn-primary" href="?unsaved=1">{{ 'editing.unsaved.restore'|trans }}</a>
+            <button class="btn btn-sm btn-outline-danger" name="discard" value="1">{{ 'editing.unsaved.discard'|trans }}</button>
+        </form>
+    {% endif %}
+    <div class="alert alert-warning" role="status" data-admin-others{{ editing.others ? '' : ' hidden' }}>{{ 'editing.open'|trans({'%user%': editing.others|join(', ')}) }}</div>
+    <p class="small text-body-secondary" role="status" data-admin-saved hidden></p>
+</div>

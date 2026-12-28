@@ -40,6 +40,11 @@ class NotesAndPeopleTest extends WebTestCase
         $this->assertStringContainsString('Wants the second site in March.', $crawler->filter('#notes')->text());
         $this->assertCount(1, $crawler->filter('#notes li form'), 'its author may delete it');
 
+        foreach (['//evil.example', '/\\evil.example', "/\t/evil.example", 'https://evil.example'] as $back) {
+            $this->browser->submit($form, ['text' => '', 'back' => $back]);
+            $this->assertResponseRedirects('/admin', message: 'never to another site');
+        }
+
         $this->as('ROLE_ACCOUNTANT', 'accountant');
         $this->em->persist($prospect = (new Prospect())->setUsername('Lead'));
         $this->em->flush();

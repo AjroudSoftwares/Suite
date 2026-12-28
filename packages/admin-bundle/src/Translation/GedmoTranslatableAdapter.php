@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace AjroudSoftwares\AdminBundle\Translation;
 
 use AjroudSoftwares\AdminBundle\Config\AdminSettings;
+use AjroudSoftwares\AdminBundle\Datagrid\TextSearch;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
@@ -90,17 +91,17 @@ final class GedmoTranslatableAdapter implements TranslatableAdapter
         if (\count($identifier) !== 1 || !\in_array($metadata->getTypeOfField($identifier[0]), ['integer', 'smallint', 'bigint', 'string'], true)) {
             return null;
         }
-        $t = 'admin_tr_' . $field;
+        $t = 'admin_tr_' . $parameter . '_' . $field; // the search and a filter may look at the same field
         $query->setParameter($t . '_class', array_values(array_unique([$metadata->getName(), $metadata->rootEntityName])));
         $query->setParameter($t . '_field', $field);
 
         return \sprintf(
-            'EXISTS (SELECT %1$s.id FROM %2$s %1$s WHERE %1$s.objectClass IN (:%1$s_class) AND %1$s.field = :%1$s_field AND %1$s.foreignKey = CONCAT(%3$s.%4$s, \'\') AND LOWER(%1$s.content) LIKE :%5$s)',
+            'EXISTS (SELECT %1$s.id FROM %2$s %1$s WHERE %1$s.objectClass IN (:%1$s_class) AND %1$s.field = :%1$s_field AND %1$s.foreignKey = CONCAT(%3$s.%4$s, \'\') AND %5$s)',
             $t,
             Translation::class,
             $alias,
             $identifier[0],
-            $parameter,
+            TextSearch::contains($query, $t . '.content', $parameter),
         );
     }
 

@@ -5,10 +5,22 @@ A modern admin generator for Symfony 8, built to be easy to read, theme and exte
 - **Modern by default:** Bootstrap 5.3, dark mode, right-to-left layouts, keyboard and screen-reader friendly.
 - **No satellite bundles:** menu, dashboard and translations are built in. No Node, no Sass, no importmap entries: assets are served by AssetMapper.
 - **Templates you can change:** override one Twig block in one file of your app; the rest keeps getting updates.
-- **Multilingual:** interface in English, French, Arabic, Spanish, German, Italian and Portuguese; translatable fields as language tabs (from 0.2).
+- **Multilingual:** interface in English, French, Arabic, Spanish, German, Italian and Portuguese; translatable fields as language tabs.
 - **Documented for people and AI agents:** every example is a tested file; `llms.txt` indexes every page.
 
-> **Status: 0.1 in development.** The layout, menu and dashboard shell are ready; CRUD pages arrive in the next milestone. Not for production use yet.
+> **Status: 0.7, used in production** by [Ajroud Suite](https://docs.ajroudsoftwares.tn). Before 1.0, a minor release may change the API; the [changelog](CHANGELOG.md) says how to upgrade.
+
+## What you get
+
+One class per entity, with one `fields()` method, gives you:
+
+- a list with search, filters, sorting and inline editing; create, edit, detail and delete pages;
+- fields for text, rich text (Tiptap), dates, money, choices, relations with autocomplete, images, lists and child records;
+- your own buttons on a row, a selection or the page (`#[AsAction]`), in dialogs;
+- import and export in CSV and Excel, with saved profiles, an exact check before importing, and undo;
+- a dashboard with figures, charts and tables, and your own pages in the same layout;
+- access by role, per admin: see, edit or delete;
+- optional, off until you enable them: AI apps that write drafts (MCP), publishing workflow with history and preview, safe editing, media library, sources, comments, two-factor login, site search.
 
 ## Install
 

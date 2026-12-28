@@ -53,7 +53,7 @@
                 <p class="small mb-2">{{ 'admin.licence.install_help'|trans }}</p>
                 <pre class="small mb-0"><code>composer config repositories.ajroud-suite composer {{ repository }}
 composer config http-basic.{{ repository|split('/')[2] }} {{ licence.id }} "$SUITE_LICENCE"
-composer require ajroud-suite/{{ '*' in licence.modules ? 'portal' : licence.modules|first }}</code></pre>
+composer require 'ajroud-suite/{{ '*' in licence.modules ? 'portal' : licence.modules|first }}:*'</code></pre>
             </div>
         </div>
     {% endif %}

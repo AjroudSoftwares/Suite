@@ -1,0 +1,58 @@
+{#- Remarks of the team on a record, for those who may edit or publish it. Receives `resource` and `entity`. admin.js adds a "comment" button on selected text, and marks the passages. -#}
+{%- trans_default_domain 'AjroudAdmin' -%}
+{%- set comments = admin_comments(resource, entity) -%}
+{%- if comments is not null %}
+{%- macro meta(comment) -%}
+    <span class="small text-body-secondary"><strong>{{ comment.app ?? comment.username }}</strong> · {{ admin_format_date(comment.createdAt, true) }}</span>
+{%- endmacro -%}
+{%- set url = path(resource.metadata.routePrefix ~ 'comments', {id: admin_id(entity)}) -%}
+{%- set open = comments.threads|filter(t => t.comment.resolvedAt is null) -%}
+<section class="card admin-card mt-3" id="admin-comments" aria-labelledby="admin-comments-title" data-admin-comments data-label="{{ 'comments.selected'|trans }}">
+    <h2 class="card-header h6 mb-0" id="admin-comments-title">{{ 'comments.title'|trans }}{% if open %} <span class="badge text-bg-secondary">{{ open|length }}</span>{% endif %}</h2>
+    <div class="card-body d-grid gap-3">
+        {% for thread in comments.threads %}
+            {% set done = thread.comment.resolvedAt is not null %}
+            <{{ done ? 'details' : 'div' }} class="admin-comment">
+                {% if done %}<summary>{{ 'comments.resolved'|trans({'%user%': thread.comment.resolvedBy}) }} · {{ thread.comment.text|slice(0, 60) }}{{ thread.comment.text|length > 60 ? '…' }}</summary>{% endif %}
+                {% for comment in [thread.comment, ...thread.answers] %}
+                    <article class="{{ loop.first ? '' : 'ms-4 mt-2' }}">
+                        {{ _self.meta(comment) }}
+                        {% if loop.first and thread.label %}<span class="small text-body-secondary">· {{ thread.label }}</span>{% endif %}
+                        {% if comment.passage %}<blockquote class="admin-comment-passage" dir="auto"{% if not done %} data-passage="{{ comment.field }}"{% endif %}>{{ comment.passage }}</blockquote>{% endif %}
+                        <p class="mb-1" dir="auto">{{ comment.text|nl2br }}</p>
+                    </article>
+                {% endfor %}
+                <form method="post" action="{{ url }}" class="d-flex flex-wrap gap-2 ms-4 mt-2">
+                    <input type="hidden" name="_token" value="{{ csrf_token('ajroud_admin_comments') }}">
+                    <input type="hidden" name="comment" value="{{ thread.comment.id }}">
+                    {% if not done %}
+                        <input class="form-control form-control-sm admin-comment-answer" name="text" maxlength="5000" required dir="auto" aria-label="{{ 'comments.answer'|trans }}" placeholder="{{ 'comments.answer'|trans }}">
+                        <button class="btn btn-sm btn-outline-secondary">{{ 'comments.send'|trans }}</button>
+                    {% endif %}
+                    <button class="btn btn-sm btn-outline-secondary" name="do" value="{{ done ? 'reopen' : 'resolve' }}" formnovalidate>{{ (done ? 'comments.reopen' : 'comments.resolve')|trans }}</button>
+                    {% if comments.mayDelete(thread.comment) %}<button class="btn btn-sm btn-link text-danger" name="do" value="delete" formnovalidate>{{ 'crud.delete'|trans }}</button>{% endif %}
+                </form>
+            </{{ done ? 'details' : 'div' }}>
+        {% endfor %}
+        <form method="post" action="{{ url }}" class="d-grid gap-2" data-comment-form>
+            <input type="hidden" name="_token" value="{{ csrf_token('ajroud_admin_comments') }}">
+            <input type="hidden" name="passage" value="">
+            <blockquote class="admin-comment-passage" dir="auto" data-comment-passage hidden></blockquote>
+            <div>
+                <label class="form-label small" for="comment-text">{{ 'comments.new'|trans }}</label>
+                <textarea class="form-control" id="comment-text" name="text" rows="2" maxlength="5000" required dir="auto"></textarea>
+            </div>
+            <div class="d-flex flex-wrap gap-2 align-items-end">
+                <div>
+                    <label class="form-label small" for="comment-field">{{ 'comments.about'|trans }}</label>
+                    <select class="form-select form-select-sm" id="comment-field" name="field">
+                        <option value="">{{ 'comments.whole'|trans }}</option>
+                        {% for input, label in comments.fields %}<option value="{{ input }}">{{ label }}</option>{% endfor %}
+                    </select>
+                </div>
+                <button class="btn btn-sm btn-primary">{{ 'comments.add'|trans }}</button>
+            </div>
+        </form>
+    </div>
+</section>
+{% endif -%}

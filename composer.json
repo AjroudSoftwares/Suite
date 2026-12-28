@@ -4,7 +4,7 @@
   "minimum-stability": "stable",
   "prefer-stable": true,
   "provide": {
-    "ajroud-suite/core": "0.32.0"
+    "ajroud-suite/core": "0.33.0"
   },
   "require": {
     "php": ">=8.5",
@@ -150,7 +150,8 @@
     "symfony/maker-bundle": "^1.52",
     "symfony/phpunit-bridge": "8.1.*",
     "symfony/stopwatch": "8.1.*",
-    "symfony/web-profiler-bundle": "8.1.*"
+    "symfony/web-profiler-bundle": "8.1.*",
+    "symfony/workflow": "8.1.*"
   },
   "repositories": [
     {

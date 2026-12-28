@@ -1,6 +1,9 @@
 {#-
     Detail page of a record. Receives `resource` and `entity`.
+    @block detail_publishing: State of the record, with the buttons to change it, and the changes that wait (admins with a workflow).
+    @block detail_sources: Sources of the record (admins with sources()).
     @block detail_body: The list of fields and values.
+    @block detail_comments: Remarks of the team (admins with comments()).
 -#}
 {% extends admin_layout(resource.name) %}
 {% trans_default_domain 'AjroudAdmin' %}
@@ -8,6 +11,12 @@
 {% block page_title %}{{ admin_record(entity) }}{% endblock %}
 
 {% block page_actions %}
+    {% if resource.config.getPreview() and (admin_can(resource, 'edit') or is_granted(resource.metadata.publishAttribute())) %}
+        <a class="btn btn-outline-secondary" href="{{ path(resource.metadata.routePrefix ~ 'preview', {id: admin_id(entity)}) }}">{{ admin_icon('bi:link-45deg') }}<span>{{ 'publishing.preview.button'|trans }}</span></a>
+    {% endif %}
+    {% if resource.config.getRevisions() %}
+        <a class="btn btn-outline-secondary" href="{{ path(resource.metadata.routePrefix ~ 'history', {id: admin_id(entity)}) }}">{{ admin_icon('bi:arrow-counterclockwise') }}<span>{{ 'publishing.history.button'|trans }}</span></a>
+    {% endif %}
     {% for action in admin_actions(resource, 'row') %}
         {{ include(admin_template('crud/_action_button.html.twig', resource.name), {action: action, entity: entity, back: app.request.requestUri, form: null}) }}
     {% endfor %}
@@ -21,13 +30,19 @@
 
 {% block content %}
     <p><a href="{{ admin_path(resource, 'index') }}">{{ admin_icon('bi:chevron-left', {class: 'admin-icon admin-icon-sm admin-flip-rtl'}) }} {{ admin_resource_label(resource) }}</a></p>
+    {% block detail_publishing %}
+        {% if resource.config.getPublishing() %}{{ include(admin_template('publishing/_card.html.twig', resource.name)) }}{% endif %}
+    {% endblock %}
+    {% block detail_sources %}
+        {% if resource.config.getSources() %}{{ include(admin_template('sources/_card.html.twig', resource.name)) }}{% endif %}
+    {% endblock %}
     {% block detail_body %}
         <div class="card admin-card">
             <dl class="admin-detail mb-0">
                 {% for field in resource.detailFields %}
                     <div class="admin-detail-row">
                         <dt>{{ admin_field_label(resource, field) }}</dt>
-                        <dd>
+                        <dd{% if resource.config.hasComments() and not field.isTranslatable() %} data-comment-field="{{ field.name }}"{% endif %}>
                             {% if field.isTranslatable() %}
                                 {#- Every content locale: the entity's own value first, then the translations. -#}
                                 <dl class="admin-translations">
@@ -35,7 +50,7 @@
                                         {% set value = loop.first ? admin_value(entity, field) : (translations[locale][field.name] ?? null) %}
                                         <div class="admin-translation">
                                             <dt title="{{ admin_locale_name(locale) }}">{{ locale|upper }}</dt>
-                                            <dd lang="{{ locale }}" dir="{{ admin_settings().isRtl(locale) ? 'rtl' : 'ltr' }}">{{ include(admin_field_template(resource, field), {field: field, value: value, entity: entity, resource: resource, page: 'detail'}) }}</dd>
+                                            <dd{% if resource.config.hasComments() %} data-comment-field="{{ field.name ~ (loop.first ? '' : '__' ~ locale) }}"{% endif %} lang="{{ locale }}" dir="{{ admin_settings().isRtl(locale) ? 'rtl' : 'ltr' }}">{{ include(admin_field_template(resource, field), {field: field, value: value, entity: entity, resource: resource, page: 'detail'}) }}</dd>
                                         </div>
                                     {% endfor %}
                                 </dl>
@@ -47,5 +62,8 @@
                 {% endfor %}
             </dl>
         </div>
+    {% endblock %}
+    {% block detail_comments %}
+        {% if resource.config.hasComments() %}{{ include(admin_template('comments/_card.html.twig', resource.name)) }}{% endif %}
     {% endblock %}
 {% endblock %}

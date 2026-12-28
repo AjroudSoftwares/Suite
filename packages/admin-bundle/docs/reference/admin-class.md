@@ -35,8 +35,8 @@ Two admins cannot share a name: set `name` on one of them.
 | `configure(AdminConfig $config): void` | nothing | Page settings, below |
 | `query(QueryBuilder $query, string $alias): void` | nothing | Restrict the records: applies to the list, the detail, edit and delete pages (out-of-scope records give a 404) and relation filters |
 | `createEntity(string $class): object` | `new $class()` | The object behind the create form |
-| `beforeSave(object $entity, bool $creating): void` | nothing | The create (`$creating`) or edit form is valid, the record not yet saved: set computed values, stamp, sign. Throwing stops the save |
-| `afterSave(object $entity, bool $creating): void` | nothing | The record from the form is saved: send an email, dispatch a message |
+| `beforeSave(object $entity, bool $creating): void` | nothing | The create (`$creating`) or edit form is valid, the record not yet saved: set computed values, stamp, sign. Runs inside the transaction that saves the record and its translations: throwing stops the save, and anything written to the database is undone |
+| `afterSave(object $entity, bool $creating): void` | nothing | The record from the form and its translations are saved and committed: send an email, dispatch a message. Throwing here does not undo the save |
 
 The admin is a service: inject what you need in its constructor (for example `Security` to scope by user).
 
@@ -49,8 +49,16 @@ The admin is a service: inject what you need in its constructor (for example `Se
 | `defaultSort(string $field, string $direction = 'ASC')` | identifier, descending | Sort when the user has not clicked a header |
 | `perPage(int $perPage)` | 25 | Rows per page, 1 to 500 |
 | `importable(bool $importable = true)` | off | Adds **Import** to the list: rows of a CSV file become records through the create form ([Import CSV files](../how-to/import-csv.md)). Needs the create page |
+| `agents()` | nothing protected | Limits of connected AI apps on this admin: `protect('status')` (readable, never set), `hide('notes')` (neither read nor set), `draft(fn ($record) => …)` (prepares a record an AI creates), `publicWhen(fn ($record) => bool)` (what is public, for the *Read and write drafts* level). See [Connect AI apps](../how-to/connect-ai-apps.md) |
+| `publishing(string $field)` | no workflow | Draft, in review, approved, published, kept in this column; returns `perLanguage()` and `workflow(string $name, string ...$live)`. Needs `ajroud_admin.publishing: true`. See [Publish content](../how-to/publish-content.md) |
+| `revisions(int $keep = 50, array $except = [])` | no history | Keeps the last versions of each record, to compare and restore. Needs `ajroud_admin.publishing: true`. See [Keep revisions](../how-to/keep-revisions.md) |
+| `preview(string $route, \Closure $parameters)` | no preview | Signed links to the public page of a record before it is published: `preview('app_guide', fn (Guide $guide, string $locale) => ['id' => $guide->getId(), '_locale' => $locale])`. Needs `ajroud_admin.publishing: true`. See [Preview content](../how-to/preview-content.md) |
+| `safeEditing(bool $autosave = true)` | off | Keeps unsaved text and warns when two people edit the same record. Needs `ajroud_admin.editing: true`. See [Edit together](../how-to/edit-together.md) |
+| `siteSearch(array $fields, ?\Closure $visible = null)` | off | Fields of the public texts your site's search engine gets. `$visible(record, locale)` says what visitors may read; needed without `publishing()`. Needs `ajroud_admin.search`. See [Search your site](../how-to/search-your-site.md) |
+| `sources(bool $required = false)` | off | Sources of each record, cited in its texts with `[^1]`; what is missing stops publishing. Needs `ajroud_admin.sources: true`. See [Cite sources](../how-to/cite-sources.md) |
+| `comments()` | off | Comments of the team on a record, a field or a passage. Needs `ajroud_admin.comments: true`. See [Comment on content](../how-to/comment-on-content.md) |
 | `disable(Action ...$actions)` | all enabled | Removes pages (`Action::New`, `Edit`, `Detail`, `Delete`): their routes answer 403 and their buttons disappear. The list cannot be disabled |
 
 ## Security attributes
 
-Each page checks `ADMIN_<NAME>_<ACTION>` (name in upper case, dashes as underscores): granted when the action is enabled and the user has the admin's role, or a role that `ajroud_admin.access` lets in ([Restrict access](../how-to/restrict-access.md)). Custom actions check `ADMIN_<NAME>_RUN`, except the `readOnly` ones. Actions: `INDEX`, `NEW`, `EDIT`, `DETAIL`, `DELETE`, `AUTOCOMPLETE` (the JSON search used by `->autocomplete()` relation fields of other admins; same rule as the list, cannot be disabled).
+Each page checks `ADMIN_<NAME>_<ACTION>` (name in upper case, dashes as underscores): granted when the action is enabled and the user has the admin's role, or a role that `ajroud_admin.access` lets in ([Restrict access](../how-to/restrict-access.md)). Custom actions check `ADMIN_<NAME>_RUN`, except the `readOnly` ones. `ADMIN_<NAME>_PUBLISH` is the right to put records online ([Publish content](../how-to/publish-content.md)). Actions: `INDEX`, `NEW`, `EDIT`, `DETAIL`, `DELETE`, `AUTOCOMPLETE` (the JSON search used by `->autocomplete()` relation fields of other admins; same rule as the list, cannot be disabled).

@@ -26,3 +26,30 @@ Paths are relative to the prefix of the `ajroud_admin` route import (for example
 | `ajroud_admin_{name}_detail` | `/{name}/{id}` | GET |
 | `ajroud_admin_{name}_edit` | `/{name}/{id}/edit` | GET, POST |
 | `ajroud_admin_{name}_delete` | `/{name}/{id}/delete` | GET, POST |
+
+## MCP module
+
+Only with `ajroud_admin.mcp` enabled ([Connect AI apps](../how-to/connect-ai-apps.md)), from the `ajroud_admin_mcp` route import; the path of the server is `ajroud_admin.mcp.path`. The *AI apps* page (`ajroud_admin_mcp_apps`, below the admin's prefix) comes with the `ajroud_admin` import.
+
+| Name | Path | Methods |
+|---|---|---|
+| `ajroud_admin_mcp` | `/mcp` | POST, GET, DELETE |
+| `ajroud_admin_mcp_register` | `/oauth/register` | POST |
+| `ajroud_admin_mcp_authorize` | `/oauth/authorize` | GET, POST |
+| `ajroud_admin_mcp_token` | `/oauth/token` | POST |
+| `ajroud_admin_mcp_revoke` | `/oauth/revoke` | POST |
+| `ajroud_admin_mcp_protected_resource` | `/.well-known/oauth-protected-resource{suffix}` | GET |
+| `ajroud_admin_mcp_server_metadata` | `/.well-known/oauth-authorization-server{suffix}` | GET |
+| `ajroud_admin_mcp_openid_configuration` | `/.well-known/openid-configuration` | GET |
+
+## Publishing module
+
+Only with `ajroud_admin.publishing: true` ([Publish content](../how-to/publish-content.md)), in the `ajroud_admin` import.
+
+| Name | Path | Methods |
+|---|---|---|
+| `ajroud_admin_{name}_transition` | `/{name}/{id}/transition` | POST |
+| `ajroud_admin_{name}_schedule` | `/{name}/{id}/schedule` | POST |
+| `ajroud_admin_{name}_discard` | `/{name}/change/{change}/discard` | POST |
+| `ajroud_admin_{name}_history` | `/{name}/{id}/history` | GET |
+| `ajroud_admin_{name}_preview` | `/{name}/{id}/preview` | GET |

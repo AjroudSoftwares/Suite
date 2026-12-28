@@ -1,0 +1,19 @@
+{#- The images an image field can take, shown in its dialog by admin.js. Receives what media/index.html.twig does. -#}
+{% trans_default_domain 'AjroudAdmin' %}
+<h1 class="admin-modal-title" id="admin-media-title">{{ 'media.choose'|trans }}</h1>
+{{ include(admin_template('media/_search.html.twig')) }}
+{% if items %}
+    <ul class="admin-media-grid">
+        {% for media in items %}
+            <li>
+                <button type="button" data-media-pick="{{ media.id }}">
+                    <img src="{{ admin_upload_url(media.file) }}" alt="" loading="lazy">
+                    <span dir="auto">{{ media.alt(app.request.locale) ?: media.name }}</span>
+                </button>
+            </li>
+        {% endfor %}
+    </ul>
+{% else %}
+    <p class="text-body-secondary">{{ 'media.empty'|trans }}</p>
+{% endif %}
+{{ include(admin_template('media/_pages.html.twig')) }}

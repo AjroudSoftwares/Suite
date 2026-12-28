@@ -80,9 +80,8 @@ final readonly class TranslationFields
     }
 
     /** Stores the translation inputs of a submitted, valid form (after the entity itself was flushed). */
-    public function save(AdminResource $resource, object $entity, FormInterface $form): bool
+    public function save(AdminResource $resource, object $entity, FormInterface $form): void
     {
-        $saved = false;
         foreach ($resource->fieldsOn(Page::Form) as $field) {
             if (!$field->isTranslatable()) {
                 continue;
@@ -92,12 +91,9 @@ final readonly class TranslationFields
                 if ($form->has($name)) {
                     $value = $form->get($name)->getData();
                     $this->adapter->save($entity, $field->name, $locale, \is_scalar($value) ? (string) $value : null);
-                    $saved = true;
                 }
             }
         }
-
-        return $saved;
     }
 
     /**

@@ -5,16 +5,19 @@ declare(strict_types=1);
 namespace AjroudSoftwares\AdminBundle\Controller;
 
 use AjroudSoftwares\AdminBundle\Http\AdminResponse;
+use AjroudSoftwares\AdminBundle\Http\LocalUrl;
 use AjroudSoftwares\AdminBundle\Action\ActionResult;
 use AjroudSoftwares\AdminBundle\Config\Action;
 use AjroudSoftwares\AdminBundle\Config\ActionScope;
 use AjroudSoftwares\AdminBundle\Datagrid\ListQuery;
 use AjroudSoftwares\AdminBundle\Export\CsvExporter;
 use AjroudSoftwares\AdminBundle\Form\TranslationFields;
+use AjroudSoftwares\AdminBundle\Publishing\RevisionRecorder;
 use AjroudSoftwares\AdminBundle\Resource\ActionMetadata;
 use AjroudSoftwares\AdminBundle\Resource\AdminResource;
 use AjroudSoftwares\AdminBundle\Resource\ResourceRegistry;
 use AjroudSoftwares\AdminBundle\Twig\TemplateResolver;
+use AjroudSoftwares\AdminBundle\Upload\RecordFiles;
 use Doctrine\DBAL\Exception\ForeignKeyConstraintViolationException;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -50,6 +53,8 @@ final readonly class ActionController
         private TranslatorInterface $translator,
         private TranslationFields $translations,
         private CsvExporter $exporter,
+        private RecordFiles $files,
+        private ?RevisionRecorder $revisions = null,
     ) {
     }
 
@@ -82,7 +87,7 @@ final readonly class ActionController
             return $result->response;
         }
         if ($result->message !== null) {
-            $this->flash($request, $result->type, $this->translator->trans($result->message, $result->parameters));
+            $this->flash($request, $result->type, $this->translator->trans($result->message, $result->parameters, $result->domain));
         }
         return AdminResponse::done($request, $result->url ?? $back);
     }
@@ -101,7 +106,7 @@ final readonly class ActionController
     /** The built-in batch action of every admin whose delete page is enabled. */
     public static function deleteSelectedAction(): ActionMetadata
     {
-        return new ActionMetadata(self::DELETE_SELECTED, '', ActionScope::Batch, 'crud.delete_selected', 'bi:trash', true, null, 'danger');
+        return new ActionMetadata(self::DELETE_SELECTED, '', ActionScope::Batch, 'crud.delete_selected', 'bi:trash', true, null, 'danger', domain: 'AjroudAdmin');
     }
 
     private function resource(string $name): AdminResource
@@ -170,6 +175,9 @@ final readonly class ActionController
         if (!\is_callable($callable)) {
             throw new \LogicException(\sprintf('Action method %s::%s() is missing.', $target::class, $definition->method));
         }
+        foreach ($records as $record) {
+            $this->revisions?->remember($resource, $record);
+        }
         $result = match ($definition->scope) {
             ActionScope::Row => $callable($records[0]),
             ActionScope::Batch => $callable($records),
@@ -178,7 +186,13 @@ final readonly class ActionController
         if (!$result instanceof ActionResult) {
             throw new \LogicException(\sprintf('Action %s::%s() must return an ActionResult.', $target::class, $definition->method));
         }
-        $this->lists->manager($resource)->flush(); // changes made by the action on its records
+        $manager = $this->lists->manager($resource);
+        $manager->flush(); // changes made by the action on its records
+        foreach ($records as $record) {
+            if ($manager->contains($record)) {
+                $this->revisions?->recordNow($resource, $record, RevisionRecorder::ACTION, $definition->name);
+            }
+        }
 
         return $result;
     }
@@ -191,7 +205,7 @@ final readonly class ActionController
             $manager->remove($record);
         }
         try {
-            $manager->flush();
+            $this->files->flushDeletions($manager);
         } catch (ForeignKeyConstraintViolationException) {
             return ActionResult::error($this->translator->trans('crud.flash.delete_selected_failed', [], 'AjroudAdmin'));
         }
@@ -202,9 +216,9 @@ final readonly class ActionController
     /** Where to go after the action: the page it was started from (same site only), else the list. */
     private function back(Request $request, AdminResource $resource): string
     {
-        $back = $request->request->get('back') ?? $request->query->get('back');
+        $back = $request->request->all()['back'] ?? $request->query->all()['back'] ?? null;
 
-        return \is_string($back) && str_starts_with($back, '/') && !str_starts_with($back, '//') ? $back : $this->urls->generate($resource->metadata->routeName(Action::Index));
+        return LocalUrl::filter($back) ?? $this->urls->generate($resource->metadata->routeName(Action::Index));
     }
 
     private function flash(Request $request, string $type, string $message): void

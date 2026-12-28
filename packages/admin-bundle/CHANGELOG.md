@@ -4,14 +4,81 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [Sem
 
 ## Unreleased
 
+## 0.7.0 - 2026-12-28
+
+One release for everything since 0.3.0: 0.4 to 0.6 were never published. It has a security fix, so update even if you use none of the new features. The larger ones are off until you enable them.
+
+### Security
+- Return addresses (`?back=`, also the one sent to a dialog) are checked in one place, `LocalUrl::filter()`, which accepts only a path of the site: values that some browsers read as another site are refused, and the list page is used instead. If your own controllers read a return address from the request, use it there too.
+
+### Upgrading from 0.3
+- Most apps: `composer update ajroudsoftwares/admin-bundle`, then clear the cache. No table or column is added until you enable a module.
+- If you wrote a `TranslatableAdapter`, a `beforeSave()` or a Doctrine `postFlush` listener, read *Changed* below.
+- Each module you enable adds tables; generate a migration ([decision 0012](docs/decisions/0012-optional-features.md)):
+
+  | Module | Tables |
+  |---|---|
+  | `mcp` | `mcp_client`, `mcp_grant`, `mcp_permission`, `mcp_call`, `admin_change`; also a firewall and a route import (docs/how-to/connect-ai-apps.md) |
+  | `publishing` | `admin_language_state`, `admin_revision`, `admin_schedule`, `admin_change` |
+  | `editing` | `admin_open_form` |
+  | `sources` | `admin_source` |
+  | `comments` | `admin_comment` |
+  | `media` | `admin_media` |
+  | `two_factor` | `admin_two_factor` |
+  | `search` | `admin_search_queue` |
+- A template of yours that replaces `crud/form.html.twig` without extending it does not show the notice above a proposed change.
+- `AdminVoter` answers a new attribute, `ADMIN_<NAME>_PUBLISH`: rename a custom one of yours with the same name.
+
 ### Added
 - Interface in Spanish, German, Italian and Portuguese (add `es`, `de`, `it`, `pt` to `ajroud_admin.locales`); imports read yes and no in those languages too.
 - `Field::path()`: a field read and written at a property path, such as a key of a JSON column (`extra[size]`), in forms, pages, CSV import and export; not sortable, searchable nor filterable (docs/how-to/extend-an-admin.md, user-defined fields).
+- `RecordFiles::flushDeletions()`: the same clean-up of files for code of yours that deletes records (docs/how-to/upload-images.md).
 - Access by role: `ajroud_admin.access` opens some admins to a role, to see, edit or delete (docs/how-to/restrict-access.md). Security attribute `ADMIN_<NAME>_RUN` for custom actions, and `#[AsAction(readOnly: true)]` for those that change nothing. Imports only create missing related records the user may create. Without `access`, nothing changes.
+- MCP server (`ajroud_admin.mcp`, off by default): AI apps such as Claude connect with one address, a person logs in and approves them, and they list, read, create and update the records of the admins opened on the new *AI apps* page: no access, read, drafts, or write for each admin. They go through the access rules, `Admin::query()` and the edit form, never delete, and are logged without values. At the *drafts* level a change that would be public waits until a person saves it from the edit form (docs/how-to/connect-ai-apps.md, [decision 0010](docs/decisions/0010-mcp-server-in-the-bundle.md)).
+- `AdminConfig::agents()`: fields AI apps never set or see, how a draft is prepared, and what is public.
+- `ToolProvider`, `PromptProvider`, `AppsSection`, `PermissionSubjects`: your own tools, prompts, page sections and permission lines.
+- `form_change` block in `crud/form.html.twig`.
+- Publishing module (`ajroud_admin.publishing`, off by default), for the admins that call `$config->publishing('status')`: a workflow (draft, in review, approved, published, or your own Symfony workflow), a right to publish (`publish` level of `ajroud_admin.access`, `ADMIN_<NAME>_PUBLISH`), and `perLanguage()`, one state for each content language. Someone without the right can change what is published, but their change waits for someone who has it (docs/how-to/publish-content.md, [decision 0011](docs/decisions/0011-publishing-in-the-bundle.md)).
+- History (`$config->revisions()`): the last versions of each record, who made them (AI apps are marked), a word-by-word comparison and restore; `Revisions::record()` for your own code (docs/how-to/keep-revisions.md).
+- Preview links (`$config->preview()`): signed, for 1, 7 or 30 days, never indexed nor cached; the page of your site asks `PreviewLinks::isValid()` (docs/how-to/preview-content.md).
+- `Publications` for your site's pages: `onlyLive()`, `isLive()`, `liveLanguages()`.
+- `<admin>_submit` tool for AI apps; where an admin has a workflow they never publish, whatever their level.
+- `history_list` and `history_comparison` blocks (`publishing/history.html.twig`); Twig functions `admin_revision_event`, `admin_revision_fields`.
+- `detail_publishing` and `list_held` blocks; Twig functions `admin_states`, `admin_transitions`, `admin_held_changes`; command `admin:publishing:init`.
+- Safe editing (`ajroud_admin.editing`, off by default; `$config->safeEditing()`): unsaved text is kept and can be brought back, people see who else has the record open, and two changes of the same field no longer overwrite each other silently (docs/how-to/edit-together.md).
+- Scheduled publishing (`$config->publishing()->schedulable()`): those who may publish choose when a record goes online or offline, for each language; `admin:publishing:run` or `Schedules::run()` does it (docs/how-to/schedule-publishing.md).
+- Media library (`ajroud_admin.media`, off by default): an *Images* page, *Choose from the library* in every image field, alternative text by language, credit, licence and where each image is used; `admin_media()` and `MediaLibrary` for your site, `admin:media:index` for existing images (docs/how-to/media-library.md).
+- Content blocks: `$fields->blocks('extras')`, a field beside rich text for quotes, callouts and references, in the order the editor chooses, with your own types and templates; `admin_blocks()` shows them on your site (docs/how-to/content-blocks.md).
+- Sources and citations (`ajroud_admin.sources`, off by default; `$config->sources()`): each record has its sources, texts cite them with `[^1]`, and what still says `[source?]` or cites a source that does not exist is not published; `admin_cite()` and `admin_sources()` for your site, `<admin>_sources` and `<admin>_add_source` for AI apps (docs/how-to/cite-sources.md).
+- Moderation of what visitors write: extend `ModerationAdmin` for an entity that implements `Moderated`, and get tabs for pending, approved and spam, and buttons to approve or mark as spam, one by one or several at once. An AI app can never approve (docs/how-to/moderate-comments.md).
+- `#[AsAction(domain: …)]` and `ActionResult::withDomain()`: translation domain of a button's label and message.
+- `list_moderation` block in `crud/index.html.twig`.
+- Editorial comments (`ajroud_admin.comments`, off by default; `$config->comments()`): on a record, a field or a selected passage, with answers and *resolved*; AI apps can read and add them (docs/how-to/comment-on-content.md).
+- Two-factor login (`ajroud_admin.two_factor`, off by default; `true` or `required`): a code from an authenticator app after the password, eight recovery codes, `admin:two-factor:reset` for a lost phone (docs/how-to/two-factor-login.md).
+- Search of your site (`ajroud_admin.search`, off by default; `$config->siteSearch([...])`): Meilisearch, or an engine of yours, always has the public texts of each language; `SiteSearch` finds them, `admin:search:index` fills it, `admin:search:sync` sends what waited (docs/how-to/search-your-site.md).
+- MCP resources: a `ResourceProvider` gives connected AI apps texts to read (a style guide, a glossary); prompts and resources can depend on a role and on a line of the permission table (docs/how-to/guide-ai-apps.md).
+- The tests also run on PostgreSQL and MySQL (`ADMIN_TEST_DATABASE_URL`).
+- Checks of accessibility, right-to-left pages, readable colors and speed with 100,000 records (docs/concepts/quality-checks.md); theme variables `--admin-secondary-text`, `--admin-success-text` and `--admin-danger-text`.
+- `detail_sources` and `detail_comments` blocks in `crud/detail.html.twig`.
+- `form_editing` block in `crud/form.html.twig`; Twig function `admin_input_labels`.
+
+### Changed
+- **A `TranslatableAdapter` of your own:** in `searchCondition()`, return `TextSearch::contains($query, $column, $parameter)` instead of `LOWER(column) LIKE :parameter`. The text filters call this method too, so its query aliases must be unique per `$parameter`.
+- `beforeSave()` runs inside the transaction that saves the record, so what it writes to the database is undone if the save fails; keep slow work (HTTP calls, emails) in `afterSave()`, which runs after the commit. Doctrine `postFlush` listeners of your app now run before that commit when the admin saves a form.
 
 ### Fixed
+- Arabic text is found however it is written: vowel marks, Quranic signs and tatweel are ignored, `أ إ آ ٱ` match `ا`, `ى` matches `ي`, and `ة` matches `ه`, in the list search, the autocomplete, the text filters and translations. Stored text is not changed, and no column is added (docs/how-to/search-text.md).
+- Rich text is saved whole: texts over 20,000 bytes (about 10,000 Arabic letters) were cut without a message, by the default limit of Symfony's HTML sanitizer.
+- `%` and `_` typed in a search or a text filter are ordinary characters.
+- Text filters also look into translations, as the search does.
+- Deleting a record deletes the files of its image fields: from the delete page, *Delete selected* and the undo of an import. Files another record still uses are kept, also when an image is replaced or removed. A storage error is logged and no longer fails the request. Files left by earlier deletes are not cleaned up.
+- A record and its translations are saved in one transaction: a failure in between saves neither, and the files uploaded with the form are deleted.
 - Imports that create missing related records work without a session (a worker, an import resumed by a scheduled job).
+- The installation guide said that Symfony Flex registers the bundle: add it to `config/bundles.php` yourself.
 - The table of a `children` field on a detail page no longer breaks words letter by letter.
+- PostgreSQL: an id or a filter that is not a number (`/admin/article/abc`), and an import that finds related records by name, ended in an error. MySQL: a name such as `3 rivers` found record 3.
+- The menu highlighted two entries when the name of one admin starts like another's (`guide` and `guide-comment`).
+- Secondary and delete buttons, links in buttons and neutral badges were slightly too pale on the page background, in both themes. *Cancel* links and tabs now have the brand color.
 
 ## 0.3.0 - 2026-12-19
 

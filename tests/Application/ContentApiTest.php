@@ -79,6 +79,22 @@ class ContentApiTest extends WebTestCase
         $this->assertSelectorTextContains('h1', 'Code audit');
     }
 
+    public function testHtmlIsCleanedLikeTheEditors(): void
+    {
+        $this->requireWrites();
+        $arabic = str_repeat('قِصَّةُ مُوسَى ۝ ٱلرَّحْمَٰنِ ', 1000) . 'end';
+        $created = $this->call('POST', '/api/content/service', [
+            'title' => ['fr' => 'Audit'],
+            'description' => [
+                'fr' => '<h2 onclick="a()">Titre</h2><script>alert(1)</script><p><a href="javascript:alert(1)">lien</a><img src="/x.png" onerror="a()"></p>',
+                'ar' => "<p>$arabic</p>",
+            ],
+        ]);
+        $this->assertResponseStatusCodeSame(201);
+        $this->assertSame('<h2>Titre</h2><p><a>lien</a><img src="/x.png" /></p>', $created['description']['fr']);
+        $this->assertSame("<p>$arabic</p>", $created['description']['ar'], 'the text itself is unchanged, however long');
+    }
+
     public function testRejectsBadInput(): void
     {
         $this->requireWrites();

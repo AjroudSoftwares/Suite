@@ -8,6 +8,8 @@ use AjroudSoftwares\AdminBundle\Datagrid\ListQuery;
 use AjroudSoftwares\AdminBundle\Field\Field;
 use AjroudSoftwares\AdminBundle\Field\FieldType;
 use AjroudSoftwares\AdminBundle\Form\CrudFormFactory;
+use AjroudSoftwares\AdminBundle\Publishing\LiveGuard;
+use AjroudSoftwares\AdminBundle\Publishing\RevisionRecorder;
 use AjroudSoftwares\AdminBundle\Resource\AdminResource;
 use AjroudSoftwares\AdminBundle\Resource\ResourceRegistry;
 use Doctrine\DBAL\Exception as DbalException;
@@ -31,6 +33,8 @@ final readonly class LineImporter
         private ResourceRegistry $registry,
         private PropertyAccessorInterface $properties,
         private TranslatorInterface $translator,
+        private ?LiveGuard $guard = null,
+        private ?RevisionRecorder $revisions = null,
     ) {
     }
 
@@ -131,6 +135,9 @@ final readonly class LineImporter
                 $form = $this->forms->create($resource, $entity, $creating, csrf: false);
                 $before = $creating ? null : ImportUndo::snapshot($form, array_keys($data));
                 $form->submit($data, false);
+                if (!$creating) {
+                    $this->guard?->refuse($resource, $entity, $form);
+                }
                 $lineErrors = $form->isValid() ? [] : [$first => $this->importer->errors($form)];
                 $children = [];
                 if ($creating && $lineErrors === []) {
@@ -189,8 +196,10 @@ final readonly class LineImporter
                 ++$result[$creating ? 'created' : 'updated'];
                 $result['lines'] += \count($children);
                 if ($save) {
+                    $this->revisions?->recordNow($resource, $entity, $creating ? RevisionRecorder::CREATED : RevisionRecorder::IMPORTED);
                     $changes[] = ['admin' => $resource->name(), 'id' => $this->lists->identifierValue($resource, $entity), 'before' => $before, 'after' => ImportUndo::snapshot($this->forms->create($resource, $entity), array_keys($data))];
                     foreach ($children as [$record, $names]) {
+                        $this->revisions?->recordNow($child, $record, RevisionRecorder::CREATED);
                         $changes[] = ['admin' => $child->name(), 'id' => $this->lists->identifierValue($child, $record), 'before' => null, 'after' => ImportUndo::snapshot($this->forms->create($child, $record), $names)];
                     }
                 }

@@ -7,7 +7,10 @@ namespace AjroudSoftwares\AdminBundle\Import;
 use AjroudSoftwares\AdminBundle\Datagrid\ListQuery;
 use AjroudSoftwares\AdminBundle\Form\CrudFormFactory;
 use AjroudSoftwares\AdminBundle\Resource\AdminResource;
+use AjroudSoftwares\AdminBundle\Publishing\LiveGuard;
+use AjroudSoftwares\AdminBundle\Publishing\RevisionRecorder;
 use AjroudSoftwares\AdminBundle\Resource\ResourceRegistry;
+use AjroudSoftwares\AdminBundle\Upload\RecordFiles;
 use Doctrine\DBAL\Exception as DbalException;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Mapping\ClassMetadata;
@@ -26,6 +29,9 @@ final readonly class ImportUndo
         private ResourceRegistry $registry,
         private CrudFormFactory $forms,
         private ListQuery $lists,
+        private RecordFiles $files,
+        private ?LiveGuard $guard = null,
+        private ?RevisionRecorder $revisions = null,
     ) {
     }
 
@@ -80,6 +86,7 @@ final readonly class ImportUndo
                 $manager->remove($entity);
             } else {
                 $form->submit($change['before'], false);
+                $this->guard?->refuse($resource, $entity, $form);
                 if (!$form->isValid()) {
                     $manager->refresh($entity);
                     ++$kept;
@@ -87,7 +94,10 @@ final readonly class ImportUndo
                 }
             }
             try {
-                $manager->flush();
+                $this->files->flushDeletions($manager);
+                if ($change['before'] !== null) {
+                    $this->revisions?->recordNow($resource, $entity, RevisionRecorder::IMPORTED);
+                }
                 ++$undone;
             } catch (DbalException) {
                 ++$kept;

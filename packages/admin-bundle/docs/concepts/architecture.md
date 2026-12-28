@@ -26,7 +26,7 @@ GET /admin/article/12/edit                   route ajroud_admin_article_edit {_a
   → layout.html.twig                         admin_menu() → MenuBuilder (dashboard + admins) → BuildMenuEvent listeners
 ```
 
-The list page goes through `ListQuery::list()`: scope, joins for the relations shown, search, filters (`FilterApplier`), sort, then Doctrine's `OffsetPaginator`.
+The list page goes through `ListQuery::list()`: scope, joins for the relations shown, search, filters (`FilterApplier`), both comparing text with `TextSearch`, sort, then Doctrine's `OffsetPaginator`.
 
 ## Code map
 
@@ -36,7 +36,7 @@ The list page goes through `ListQuery::list()`: scope, joins for the relations s
 | `src/Attribute/` | `#[AsAdmin]` |
 | `src/Resource/` | `Admin` base class, `ResourceMetadata`, `AdminResource`, `ResourceRegistry` |
 | `src/Field/` | `Fields` (builder), `Field`, `FieldType`, `Page`, `FieldGuesser` (Doctrine metadata) |
-| `src/Datagrid/` | List queries: `ListQuery`, `FilterApplier`, `ListResult` |
+| `src/Datagrid/` | List queries: `ListQuery`, `FilterApplier`, `TextSearch`, `ListResult` |
 | `src/Form/` | `CrudFormFactory`: fields → Symfony form |
 | `src/Security/` | `AdminVoter` (`ADMIN_<NAME>_<ACTION>`) |
 | `src/Command/` | `admin:debug` |
@@ -54,6 +54,18 @@ The list page goes through `ListQuery::list()`: scope, joins for the relations s
 | `translations/` | Interface messages, domain `AjroudAdmin` |
 | `tools/`, `bin/docs-generate` | Documentation generator (not shipped as API) |
 | `tests/App/` | Demo app used by the functional tests; it loads `docs/examples/` |
+| `src/Publishing/` | Publishing module, off by default ([decision 0011](../decisions/0011-publishing-in-the-bundle.md)): `RecordStates` (state in each language), `Transitions` (rights and checks), `LiveGuard` (changes that wait), `Publications` (for the site); services in `config/publishing.php` |
+| `src/Editing/` | Safe editing, off by default ([decision 0012](../decisions/0012-optional-features.md)): `EditSessions` (conflicts, unsaved text), `OpenForms` (its table); services in `config/editing.php` |
+| `src/Module/` | `OptionalModules`: the switch, services, entities and tables of each optional feature; its routes are in `src/Routing/ModuleRoutes.php` |
+| `src/Moderation/` | `ModerationAdmin`, base of an admin for public comments; `Moderated`, the interface of their entity |
+| `src/Media/` | Media library, off by default: `MediaLibrary` (for the site), `MediaUsage` (where an image is used) |
+| `src/Search/` | Search of the site, off by default: `SiteSearch` (for the site), `SearchEngine` (Meilisearch or yours), `SearchQueue` (what changed), `SearchIndexer` (sends the public texts) |
+| `src/TwoFactor/` | Two-factor login, off by default: `TwoFactorListener` (holds a login back until its code), `Enrolments` (who has one, are codes right), `Totp`, `QrCode` |
+| `src/Comment/` | Editorial comments, off by default: `Comments` (threads, answers), `CommentAccess` (who reads and writes them) |
+| `src/Block/` | Content blocks: `BlockType` (a kind of block), `Blocks` (reads and cleans the stored JSON), `BlockRenderer` (their templates, `templates/blocks/`) |
+| `src/Source/` | Sources and citations, off by default: `Sources` (for the site), `SourceCheck` (what stops publishing), `Citations` (the marks); services in `config/sources.php` |
+| `src/Change/` | `admin_change`: changes held for a person, shared by the MCP and publishing modules |
+| `src/Mcp/` | MCP module, off by default ([decision 0010](../decisions/0010-mcp-server-in-the-bundle.md)): `OAuth/` (login of AI apps), `Server/` (protocol, tools, activity log), `Record/` (tools made from the admins, held changes), `Apps/` (the *AI apps* page), `Entity/`; services in `config/mcp.php` |
 
 ## Assets
 

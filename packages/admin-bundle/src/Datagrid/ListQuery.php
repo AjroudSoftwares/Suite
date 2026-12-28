@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace AjroudSoftwares\AdminBundle\Datagrid;
 
+use AjroudSoftwares\AdminBundle\Field\Field;
 use AjroudSoftwares\AdminBundle\Field\FieldType;
 use AjroudSoftwares\AdminBundle\Field\Page;
+use AjroudSoftwares\AdminBundle\Publishing\LiveCondition;
 use AjroudSoftwares\AdminBundle\Resource\AdminResource;
 use AjroudSoftwares\AdminBundle\Translation\TranslatableAdapter;
 use Doctrine\DBAL\Types\ConversionException;
@@ -30,6 +32,7 @@ final readonly class ListQuery
         private ManagerRegistry $doctrine,
         private FilterApplier $filters,
         private TranslatableAdapter $translations,
+        private ?LiveCondition $states = null,
     ) {
     }
 
@@ -90,7 +93,16 @@ final readonly class ListQuery
         $active = [];
         $requested = $request->query->all('filter');
         foreach ($resource->fieldsOn(Page::Filter) as $field) {
-            $value = $this->filters->apply($query, $alias, $field, $requested[$field->name] ?? null);
+            $value = $requested[$field->name] ?? null;
+            $rules = $resource->config->getPublishing();
+            if ($this->states !== null && $rules?->field === $field->name) {
+                $value = \is_string($value) && isset(((array) $field->getChoices())[$value]) ? $value : null; // a place of the workflow
+                if ($value !== null) {
+                    $this->states->filter($query, $alias, $this->manager($resource)->getClassMetadata($resource->metadata->entity), $rules, $value);
+                }
+            } else {
+                $value = $this->filters->apply($query, $alias, $resource->metadata->entity, $field, $value);
+            }
             if ($value !== null) {
                 $active[$field->name] = $value;
             }
@@ -135,6 +147,9 @@ final readonly class ListQuery
         // Bound with the column's Doctrine type, so ids stored differently from their URL form (ULID or UUID in
         // binary) match; an id that cannot be converted matches nothing.
         $type = $this->manager($resource)->getClassMetadata($resource->metadata->entity)->getTypeOfField($identifier);
+        if (!ColumnValue::fits($id, $type)) {
+            return null;
+        }
         try {
             $record = $this->scoped($resource)
                 ->andWhere(\sprintf('%s.%s = :id', self::ALIAS, $identifier))
@@ -172,9 +187,30 @@ final readonly class ListQuery
         return $this->doctrine->getRepository($class)->findBy([], null, $limit);
     }
 
+    /** How many records in the admin's scope have this value. */
+    public function countWhere(AdminResource $resource, string $property, mixed $value): int
+    {
+        $count = $this->scoped($resource)->select(\sprintf('COUNT(%s)', self::ALIAS))
+            ->andWhere(\sprintf('%s.%s = :value', self::ALIAS, $property))->setParameter('value', $value)
+            ->getQuery()->getSingleScalarResult();
+
+        return is_numeric($count) ? (int) $count : 0;
+    }
+
     public function identifierValue(AdminResource $resource, object $entity): string
     {
-        $values = $this->manager($resource)->getClassMetadata($resource->metadata->entity)->getIdentifierValues($entity);
+        return $this->identifierOf($entity, $resource->metadata->entity);
+    }
+
+    /**
+     * Identifier of any record, as text.
+     *
+     * @param class-string|null $class
+     */
+    public function identifierOf(object $entity, ?string $class = null): string
+    {
+        $class ??= $entity::class;
+        $values = $this->doctrine->getManagerForClass($class)?->getClassMetadata($class)->getIdentifierValues($entity) ?? [];
         $value = reset($values);
 
         return \is_scalar($value) || $value instanceof \Stringable ? (string) $value : '';
@@ -196,25 +232,19 @@ final readonly class ListQuery
         return $direction === 'DESC' ? \SortDirection::Descending : \SortDirection::Ascending;
     }
 
-    /** One searchable field contains the text (case-insensitive), in the column or a translation. No condition when the text is empty. */
+    /** One searchable field contains the text (see TextSearch), in the column or a translation. No condition when the text is empty. */
     private function applySearch(QueryBuilder $query, AdminResource $resource, string $search): void
     {
-        if ($search === '') {
+        $fields = array_filter($resource->fields, static fn (Field $field): bool => $field->isSearchable());
+        if ($fields === [] || !TextSearch::bind($query, 'search', $search)) {
             return;
         }
         $conditions = [];
-        foreach ($resource->fields as $field) {
-            if ($field->isSearchable()) {
-                $conditions[] = \sprintf('LOWER(%s.%s) LIKE :search', self::ALIAS, $field->name);
-                $translated = $this->translations->searchCondition($query, self::ALIAS, $resource->metadata->entity, $field->name, 'search');
-                if ($translated !== null) {
-                    $conditions[] = $translated;
-                }
-            }
+        foreach ($fields as $field) {
+            $conditions[] = TextSearch::contains($query, self::ALIAS . '.' . $field->name, 'search');
+            $conditions[] = $this->translations->searchCondition($query, self::ALIAS, $resource->metadata->entity, $field->name, 'search');
         }
-        if ($conditions !== []) {
-            $query->andWhere(implode(' OR ', $conditions))->setParameter('search', '%' . mb_strtolower($search) . '%');
-        }
+        $query->andWhere(implode(' OR ', array_filter($conditions, \is_string(...))));
     }
 
     private function scoped(AdminResource $resource): QueryBuilder

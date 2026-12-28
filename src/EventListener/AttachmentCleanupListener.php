@@ -10,7 +10,9 @@ use App\Service\UploadService;
 use Doctrine\Bundle\DoctrineBundle\Attribute\AsDoctrineListener;
 use Doctrine\ORM\Event\OnFlushEventArgs;
 use Doctrine\ORM\Events;
+use League\Flysystem\FilesystemException;
 use Psr\Container\ContainerInterface;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\AutowireLocator;
 
 /** A deleted record takes its attachments along; their files go after the commit, so a refused deletion keeps them. */
@@ -25,6 +27,7 @@ final class AttachmentCleanupListener
     public function __construct(
         #[AutowireLocator([Attachments::class, UploadService::class])]
         private readonly ContainerInterface $services,
+        private readonly LoggerInterface $logger,
     ) {
     }
 
@@ -53,7 +56,11 @@ final class AttachmentCleanupListener
             return;
         }
         foreach ($paths as $path) {
-            $this->services->get(UploadService::class)->deletePrivate($path);
+            try {
+                $this->services->get(UploadService::class)->deletePrivate($path);
+            } catch (FilesystemException $e) { // the record is already deleted
+                $this->logger->error('The attachment "{file}" could not be deleted: {error}', ['file' => $path, 'error' => $e->getMessage()]);
+            }
         }
     }
 }

@@ -1,0 +1,12 @@
+{#- An AI app that cannot be trusted asked to connect (MCP module). Receives `reason`, in English, for the person setting the app up. Nothing is sent back to the app. -#}
+{% extends admin_layout() %}
+{% trans_default_domain 'AjroudAdmin' %}
+
+{% block page_title %}{{ 'mcp.authorize.title'|trans }}{% endblock %}
+
+{% block content %}
+    <div class="alert alert-danger" role="alert">
+        <p class="mb-1">{{ admin_icon('bi:exclamation-triangle') }} {{ 'mcp.authorize.invalid'|trans }}</p>
+        <p class="small mb-0" lang="en" dir="ltr">{{ reason }}</p>
+    </div>
+{% endblock %}

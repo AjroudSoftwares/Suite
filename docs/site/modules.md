@@ -29,9 +29,13 @@ The repository lists only the modules your licence covers.
 ```bash
 composer config repositories.ajroud-suite composer https://ajroudsoftwares.tn/composer
 composer config http-basic.ajroudsoftwares.tn <licence id> "$SUITE_LICENCE"
-composer require ajroud-suite/mcp          # or portal, billing-pro, cloud
+composer require 'ajroud-suite/mcp:*'      # or portal, billing-pro, cloud, exchange
 php bin/console app:migrate                # or Paramètres → Migrations
 ```
+
+Keep the `:*`: Composer then takes the module version made for your core at each update. Without it, it stays on the version you installed first.
+
+Installing a module changes `composer.json`, `composer.lock`, `symfony.lock` and `config/bundles.php`: commit them in your copy, or the next `git pull` is refused.
 
 `auth.json` (where Composer keeps the login) is ignored by git: never commit it. A module requires a core at least as recent as itself. If Composer refuses, upgrade the suite first.
 

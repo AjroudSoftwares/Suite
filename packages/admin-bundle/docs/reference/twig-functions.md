@@ -47,6 +47,10 @@ Available in every template of the app. A test fails if a function exists withou
 
 `admin_logout_url(): ?string`. Logout URL of the current firewall, or `null` when the firewall has no logout configured.
 
+### admin_two_factor_url
+
+`admin_two_factor_url(): ?string`. Page where people set up the [second step of their login](../how-to/two-factor-login.md), or `null` when `ajroud_admin.two_factor` is off.
+
 ### admin_locale_name
 
 `admin_locale_name(locale): string`. Name of a language in that language (`fr` → "Français").
@@ -164,3 +168,67 @@ Available in every template of the app. A test fails if a function exists withou
 ### admin_delete_token
 
 `admin_delete_token(resource, entity): string`. CSRF token value for the delete form of a record.
+
+## Publishing
+
+They answer an empty list when the admin has no workflow ([Publish content](../how-to/publish-content.md)).
+
+### admin_states
+
+`admin_states(resource, entity, texts = false): list`. State of a record in each language, the main one first: `locale`, `place`, `label`, `color` (Bootstrap), `live`, and `text` (whether the language has a text; only looked up with `texts: true`, for one record at a time).
+
+### admin_transitions
+
+`admin_transitions(resource, entity, locale): list`. What the current user can do with a record in a language: `name`, `label`, `style`.
+
+### admin_held_changes
+
+`admin_held_changes(resource, entity = null): list`. The latest 20 changes that wait for someone who may publish, only given to them; of one record, or of the whole admin: `change`, `item`, `fields` (labels), `url` (the form filled with the change, or `null`).
+
+### admin_schedule
+
+`admin_schedule(resource, entity): array|null`. What is planned for a record (`rows`, each with `planned` and `label`), what can be planned (`transitions`) and the server's time `zone`; `null` for those who may not publish, or without `schedulable()`.
+
+### admin_input_labels
+
+`admin_input_labels(resource, inputs): list`. Labels of form inputs: "Title (AR)" for `title__ar`.
+
+### admin_blocks
+
+`admin_blocks(text, record = null): string`. The [content blocks](../how-to/content-blocks.md) of a field as HTML, each with its template. Given the record, their `[^1]` marks link to its sources.
+
+### admin_block_label
+
+`admin_block_label(label): string`. The translated label of a block type or of one of its inputs.
+
+### admin_sources
+
+`admin_sources(record): list`. The [sources](../how-to/cite-sources.md) of a record, by number: `number`, `title`, `author`, `publisher`, `date`, `locator`, `url`; printed, a source is one line. For the pages of your site too. Empty when the module is off.
+
+### admin_cite
+
+`admin_cite(html, record): string`. Cleans a rich text and links its `[^1]` marks to `#source-1`. Needs `ajroud_admin.sources: true`.
+
+### admin_media
+
+`admin_media(file): Media|null`. The image of the [media library](../how-to/media-library.md) with this file, as an image field holds it: `alt(locale)`, `credit`, `licence`, `name`. Null when it is not there or the module is off.
+
+### admin_moderation
+
+`admin_moderation(resource): object|null`. For an admin that extends `ModerationAdmin`: `property`, `statuses` and `counts` by status, for the tabs of its list. Null for the others.
+
+### admin_comments
+
+`admin_comments(resource, entity): object|null`. The [comments of the team](../how-to/comment-on-content.md) for the card of the detail page: `threads` (`comment`, `label`, `answers`) and `fields`. Null when the module is off or the user may not read them.
+
+### admin_source_problems
+
+`admin_source_problems(resource, entity): list`. What is missing before the record can be published: messages in the user's language.
+
+### admin_revision_event
+
+`admin_revision_event(resource, revision): string`. How a version came to be, for the history page: "Changed", "Import", "Publish (AR)".
+
+### admin_revision_fields
+
+`admin_revision_fields(resource, revision): list`. Labels of the fields a version changed.

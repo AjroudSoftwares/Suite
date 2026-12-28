@@ -29,9 +29,18 @@ final class AdminSettingsTest extends TestCase
     public function testDefaults(): void
     {
         $this->assertSame(
-            ['title' => 'Admin', 'role' => 'ROLE_ADMIN', 'access' => [], 'locales' => ['en'], 'content_locales' => [], 'templates_dir' => 'admin', 'uploads_directory' => 'uploads', 'theme' => ['primary' => '#0d6efd']],
-            $this->process([]),
+            ['title' => 'Admin', 'role' => 'ROLE_ADMIN', 'access' => [], 'locales' => ['en'], 'content_locales' => [], 'templates_dir' => 'admin', 'uploads_directory' => 'uploads', 'theme' => ['primary' => '#0d6efd'], 'publishing' => false, 'editing' => false, 'media' => false, 'sources' => false, 'comments' => false, 'two_factor' => false, 'search' => ['enabled' => false, 'url' => 'http://localhost:7700', 'key' => '', 'prefix' => '']],
+            array_diff_key($this->process([]), ['mcp' => 0]),
         );
+    }
+
+    public function testTheMcpModuleIsOffAndSafeByDefault(): void
+    {
+        $mcp = $this->process([])['mcp'];
+        $this->assertIsArray($mcp);
+        $this->assertSame([false, true, 120, []], [$mcp['enabled'], $mcp['oauth_only'], $mcp['rate_limit'], $mcp['allowed_origins']]);
+        $this->expectException(InvalidConfigurationException::class);
+        $this->process(['mcp' => ['path' => 'https://example.com/mcp']]);
     }
 
     public function testThePrimaryColorMustBeAHexColor(): void

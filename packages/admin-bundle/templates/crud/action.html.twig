@@ -5,7 +5,7 @@
 {% extends admin_layout(resource.name) %}
 {% trans_default_domain 'AjroudAdmin' %}
 
-{% set label = action.label|trans({}, action.name == 'delete-selected' ? 'AjroudAdmin' : 'messages') %}
+{% set label = action.label|trans({}, action.domain) %}
 
 {% block page_title %}{{ label }}{% endblock %}
 

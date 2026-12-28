@@ -27,6 +27,7 @@ ajroud_admin:
 | `view` | The list, the detail page, exports, and actions marked `readOnly` |
 | `edit` | The same, plus creating, changing (forms, in the list, imports) and running the admin's actions |
 | `delete` | The list and detail page, plus deleting one or several records |
+| `publish` | The list and detail page, plus putting records online and taking them off ([Publish content](publish-content.md)) |
 
 Names are those of the admins (`php bin/console admin:debug` lists them). A name that does not exist is ignored, so the setting can mention the admins of an optional bundle. A user with several roles gets what each one opens. An admin the setting does not mention stays closed, a new one included.
 

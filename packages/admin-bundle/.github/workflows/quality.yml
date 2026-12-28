@@ -1,0 +1,37 @@
+# Slower checks: how pages look in both directions, and the speed with 100,000 records (docs/concepts/quality-checks.md).
+# Runs on the public repository (inactive while the bundle lives inside the AjroudSoftwares app).
+name: Quality
+
+on:
+  pull_request:
+    paths: ['assets/**', 'templates/**', 'src/Datagrid/**', 'src/Translation/**', 'tools/**']
+  schedule:
+    - cron: '0 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [screenshots, performance]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: intl, pdo_sqlite, gd
+          coverage: none
+      - uses: ramsey/composer-install@v3
+      - run: composer ${{ matrix.check }}
+        env:
+          ADMIN_PERFORMANCE_FACTOR: 2
+      - if: always() && matrix.check == 'screenshots'
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: var/screenshots/*.png

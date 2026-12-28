@@ -1,0 +1,5 @@
+{#- Content block "quote". Receives `block`: text, author, source. -#}
+<figure class="block block-quote">
+    <blockquote dir="auto"><p>{{ block.text|default('')|nl2br }}</p></blockquote>
+    {% if block.author is defined or block.source is defined %}<figcaption dir="auto">{{ block.author|default('') }}{{ block.author is defined and block.source is defined ? ', ' }}{% if block.source is defined %}<cite>{{ block.source }}</cite>{% endif %}</figcaption>{% endif %}
+</figure>

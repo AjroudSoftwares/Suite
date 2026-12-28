@@ -6,6 +6,7 @@ namespace AjroudSoftwares\AdminBundle\Datagrid;
 
 use AjroudSoftwares\AdminBundle\Field\Field;
 use AjroudSoftwares\AdminBundle\Field\FieldType;
+use AjroudSoftwares\AdminBundle\Translation\TranslatableAdapter;
 use Doctrine\ORM\QueryBuilder;
 
 /**
@@ -14,12 +15,18 @@ use Doctrine\ORM\QueryBuilder;
  *
  * @internal
  */
-final class FilterApplier
+final readonly class FilterApplier
 {
+    public function __construct(private TranslatableAdapter $translations)
+    {
+    }
+
     /**
+     * @param class-string $class the listed records' class
+     *
      * @return mixed the normalized value when the filter applies, null when it is ignored
      */
-    public function apply(QueryBuilder $query, string $alias, Field $field, mixed $value): mixed
+    public function apply(QueryBuilder $query, string $alias, string $class, Field $field, mixed $value): mixed
     {
         $column = $alias . '.' . $field->name;
         $param = 'filter_' . str_replace('.', '_', $field->name);
@@ -28,13 +35,15 @@ final class FilterApplier
             case FieldType::Text:
             case FieldType::Textarea:
             case FieldType::RichText:
+            case FieldType::Blocks:
             case FieldType::Email:
             case FieldType::Url:
             case FieldType::List:
-                if (!\is_string($value) || trim($value) === '') {
+                if (!\is_string($value) || !TextSearch::bind($query, $param, $value)) {
                     return null;
                 }
-                $query->andWhere(\sprintf('LOWER(%s) LIKE :%s', $column, $param))->setParameter($param, '%' . mb_strtolower(trim($value)) . '%');
+                $translated = $this->translations->searchCondition($query, $alias, $class, $field->name, $param);
+                $query->andWhere(TextSearch::contains($query, $column, $param) . ($translated !== null ? ' OR ' . $translated : ''));
 
                 return trim($value);
             case FieldType::Children:
@@ -64,14 +73,14 @@ final class FilterApplier
                 }
                 $choices = $field->getChoices();
                 $typed = \is_string($choices) && is_subclass_of($choices, \BackedEnum::class) ? $choices::tryFrom($value) : $value;
-                if ($typed === null) {
+                if ($typed === null || (\is_string($typed) && !ColumnValue::fits($typed, $query->getEntityManager()->getClassMetadata($class)->getTypeOfField($field->name)))) {
                     return null;
                 }
                 $query->andWhere(\sprintf('%s = :%s', $column, $param))->setParameter($param, $typed);
 
                 return $value;
             case FieldType::Relation:
-                if (!\is_string($value) || $value === '') {
+                if (!\is_string($value) || $value === '' || !ColumnValue::fits($value, self::identifierType($query, $field))) {
                     return null;
                 }
                 $query->andWhere(\sprintf($field->isMultiple() ? ':%2$s MEMBER OF %1$s' : 'IDENTITY(%1$s) = :%2$s', $column, $param))->setParameter($param, $value);
@@ -93,5 +102,13 @@ final class FilterApplier
 
                 return $applied !== [] ? $applied : null;
         }
+    }
+
+    private static function identifierType(QueryBuilder $query, Field $field): ?string
+    {
+        $target = $field->getTargetEntity();
+        $metadata = $target !== null ? $query->getEntityManager()->getClassMetadata($target) : null;
+
+        return $metadata?->getTypeOfField($metadata->getIdentifierFieldNames()[0] ?? '');
     }
 }

@@ -20,6 +20,7 @@ use InvalidArgumentException;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\HtmlSanitizer\HtmlSanitizerInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -59,6 +60,8 @@ final class ContentApiController extends AbstractController
         private readonly ContentNormalizer $normalizer,
         private readonly TokenStorageInterface $tokens,
         private readonly EventDispatcherInterface $dispatcher,
+        #[Autowire(service: 'html_sanitizer.sanitizer.ajroud_admin.rich_text')]
+        private readonly HtmlSanitizerInterface $richText,
         private readonly ?ContentApiWrites $writes = null,
         private readonly ?AgentAccess $agents = null,
     ) {
@@ -259,7 +262,9 @@ final class ContentApiController extends AbstractController
             'int' => is_int($value) ? $value : $fail('an integer'),
             'number' => is_int($value) || is_float($value) ? $value : $fail('a number'),
             'string' => is_string($value) && mb_strlen($value) <= $length ? (trim($value) === '' ? null : $value) : $fail("a string of at most $length characters"),
-            'text', 'html' => is_string($value) ? (trim($value) === '' ? null : $value) : $fail('a string'),
+            // Public pages print it as is: only what the admin's rich text editor keeps.
+            'html' => is_string($value) && mb_strlen($value = $this->richText->sanitize($value)) <= ($spec['length'] ?? PHP_INT_MAX) ? (trim($value) === '' ? null : $value) : $fail(isset($spec['length']) ? "HTML of at most $length characters" : 'a string of HTML'),
+            'text' => is_string($value) ? (trim($value) === '' ? null : $value) : $fail('a string'),
             'json' => is_array($value) ? $value : $fail('an array or an object'),
             'url' => is_string($value) && (str_starts_with($value, '/') || filter_var($value, FILTER_VALIDATE_URL) && preg_match('#^https?://#', $value)) ? $value : $fail('an http(s) URL or a path starting with /'),
             'enum' => in_array($value, $spec['choices'], true) ? $value : $fail('one of: ' . implode(', ', $spec['choices'])),

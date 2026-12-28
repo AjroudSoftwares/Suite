@@ -44,6 +44,8 @@ Blocks you can override from a template that extends a bundle page. Generated fr
 
 | Block | Purpose |
 |---|---|
+| `list_held` | Changes that wait for someone who may publish, only shown to them (admins with a workflow). |
+| `list_moderation` | Pending, approved and spam (admins that extend ModerationAdmin). |
 | `list_toolbar` | Search box, filter panel, import and export buttons above the table. |
 | `list_batch` | The "selected rows" bar (batch actions), shown when rows are selected. |
 | `list_table` | The table, or the empty state when there are no rows. |
@@ -54,6 +56,8 @@ Blocks you can override from a template that extends a bundle page. Generated fr
 
 | Block | Purpose |
 |---|---|
+| `form_change` | The notice above the form when it shows a proposed change or an old version (`revision`). |
+| `form_editing` | Unsaved text, other people who have the record open, and what they changed meanwhile (admins with safeEditing()). |
 | `form_errors_summary` | The list of errors at the top, each linking to its input. |
 | `form_body` | The inputs, in field order; translatable fields as language tabs (crud/_translatable_row.html.twig). |
 | `form_actions` | The bar with Save, Save and continue, Save and add another, Cancel. |
@@ -62,4 +66,14 @@ Blocks you can override from a template that extends a bundle page. Generated fr
 
 | Block | Purpose |
 |---|---|
+| `detail_publishing` | State of the record, with the buttons to change it, and the changes that wait (admins with a workflow). |
+| `detail_sources` | Sources of the record (admins with sources()). |
 | `detail_body` | The list of fields and values. |
+| `detail_comments` | Remarks of the team (admins with comments()). |
+
+## `publishing/history.html.twig`
+
+| Block | Purpose |
+|---|---|
+| `history_list` | The versions: when, who, how, and the fields changed. |
+| `history_comparison` | What the selected version changed, with the buttons to compare it with now and to restore it. |

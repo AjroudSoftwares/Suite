@@ -1,0 +1,13 @@
+{#- Above the edit form: the open remarks of the team, to read while editing. Receives `resource` and `entity`. -#}
+{%- trans_default_domain 'AjroudAdmin' -%}
+{%- set threads = (admin_comments(resource, entity).threads ?? [])|filter(t => t.comment.resolvedAt is null) -%}
+{%- if threads %}
+<details class="alert alert-secondary" open>
+    <summary>{{ 'comments.open'|trans({'%count%': threads|length}) }}</summary>
+    <ul class="mb-0 mt-2">
+        {% for thread in threads %}
+            <li dir="auto">{% if thread.label %}<strong>{{ thread.label }}</strong>: {% endif %}{% if thread.comment.passage %}<q>{{ thread.comment.passage|slice(0, 120) }}{{ thread.comment.passage|length > 120 ? '…' }}</q> {% endif %}{{ thread.comment.text }} <span class="text-body-secondary">({{ thread.comment.app ?? thread.comment.username }})</span></li>
+        {% endfor %}
+    </ul>
+</details>
+{% endif -%}

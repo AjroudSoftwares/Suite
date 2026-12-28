@@ -11,6 +11,8 @@ use AjroudSoftwares\AdminBundle\Controller\DashboardController;
 use AjroudSoftwares\AdminBundle\Controller\ExportController;
 use AjroudSoftwares\AdminBundle\Controller\ImportController;
 use AjroudSoftwares\AdminBundle\Controller\InlineEditController;
+use AjroudSoftwares\AdminBundle\Mcp\McpRouteLoader;
+use AjroudSoftwares\AdminBundle\Mcp\McpSettings;
 use AjroudSoftwares\AdminBundle\Resource\ResourceMetadata;
 use AjroudSoftwares\AdminBundle\Resource\ResourceRegistry;
 use Symfony\Component\Config\Loader\Loader;
@@ -33,8 +35,14 @@ final class AdminRouteLoader extends Loader
     public const string TYPE = 'ajroud_admin';
     public const string DASHBOARD = 'ajroud_admin_dashboard';
     public const string WIDGET = 'ajroud_admin_widget';
+    /** Exists with the media module. */
+    public const string MEDIA = 'ajroud_admin_media';
 
-    public function __construct(private readonly ResourceRegistry $registry)
+    /** Exists with the two-factor login. */
+    public const string TWO_FACTOR = 'ajroud_admin_two_factor';
+
+    /** @param list<string> $modules optional modules that are on */
+    public function __construct(private readonly ResourceRegistry $registry, private readonly ?McpSettings $mcp = null, private readonly array $modules = [])
     {
         parent::__construct();
     }
@@ -44,7 +52,19 @@ final class AdminRouteLoader extends Loader
         $routes = new RouteCollection();
         $routes->add(self::DASHBOARD, new Route('/', ['_controller' => DashboardController::class], methods: ['GET']));
         $routes->add(self::WIDGET, new Route('/widget/{name}', ['_controller' => DashboardController::class . '::widget'], requirements: ['name' => '[a-z0-9_-]+'], methods: ['GET']));
+        if ($this->mcp !== null) {
+            $routes->addCollection(McpRouteLoader::pageRoutes($this->mcp->page));
+        }
+        if (\in_array('media', $this->modules, true)) {
+            $routes->addCollection(ModuleRoutes::media());
+        }
+        if (\in_array('two_factor', $this->modules, true)) {
+            $routes->addCollection(ModuleRoutes::twoFactor());
+        }
         foreach ($this->registry->all() as $metadata) {
+            foreach ($this->modules as $module) {
+                $routes->addCollection(ModuleRoutes::of($module, $metadata));
+            }
             $routes->addCollection(self::routesFor($metadata));
         }
 

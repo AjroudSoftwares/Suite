@@ -7,6 +7,7 @@ namespace AjroudSoftwares\AdminBundle\Resource;
 use AjroudSoftwares\AdminBundle\Config\AdminConfig;
 use AjroudSoftwares\AdminBundle\Field\FieldGuesser;
 use AjroudSoftwares\AdminBundle\Field\Fields;
+use AjroudSoftwares\AdminBundle\Publishing\PublishingFields;
 use AjroudSoftwares\AdminBundle\Translation\TranslatableAdapter;
 use Doctrine\Persistence\ManagerRegistry;
 use Doctrine\ORM\Mapping\ClassMetadata;
@@ -27,6 +28,7 @@ final class ResourceRegistry implements ResetInterface
     private array $resources = [];
 
     /**
+     * @param list<string> $modules optional modules that are on ("publishing", "editing")
      * @param list<array{name: string, entity: class-string, label: string, singular: string, icon: ?string, group: ?string, role: ?string, order: int, serviceId: string, extensions?: list<string>, actions: list<array{name: string, method: string, scope: string, label: string, icon: ?string, confirm: bool, role: ?string, style: string, extension?: ?string}>}> $metadata
      */
     public function __construct(
@@ -35,6 +37,8 @@ final class ResourceRegistry implements ResetInterface
         private readonly ManagerRegistry $doctrine,
         private readonly FieldGuesser $guesser,
         private readonly TranslatableAdapter $translations,
+        private readonly ?PublishingFields $publishing = null,
+        private readonly array $modules = [],
     ) {
         foreach ($metadata as $data) {
             $this->metadata[$data['name']] = ResourceMetadata::fromArray($data);
@@ -45,6 +49,11 @@ final class ResourceRegistry implements ResetInterface
     public function all(): array
     {
         return $this->metadata;
+    }
+
+    public function hasModule(string $name): bool
+    {
+        return \in_array($name, $this->modules, true);
     }
 
     public function has(string $name): bool
@@ -75,6 +84,13 @@ final class ResourceRegistry implements ResetInterface
             $extension->fields($fields);
             $extension->configure($config);
         }
+        foreach (array_diff_key($config->neededModules(), array_flip($this->modules)) as $module => $setting) {
+            throw new \LogicException(\sprintf('The admin "%s" calls $config->%s(): add "%s: true" under "ajroud_admin" in config/packages/ajroud_admin.yaml.', $name, $setting, $module));
+        }
+        if ($config->getSiteSearch() !== null && $config->getSiteSearch()->visible === null && $config->getPublishing() === null) {
+            throw new \LogicException(\sprintf('The admin "%s" calls $config->siteSearch() without publishing(): say which records visitors may read, with visible: static fn (object $record, string $locale): bool => ….', $name));
+        }
+        $this->publishing?->prepare($config, $fields, $this->classMetadata($metadata->entity));
 
         return $this->resources[$name] = new AdminResource($metadata, $admin, $fields->lock(), $config->lock(), $extensions);
     }
@@ -86,6 +102,16 @@ final class ResourceRegistry implements ResetInterface
 
         return array_find($this->metadata, static fn (ResourceMetadata $m): bool => $class === $m->entity)
             ?? array_find($this->metadata, static fn (ResourceMetadata $m): bool => is_a($class, $m->entity, true));
+    }
+
+    /**
+     * @param class-string $class
+     *
+     * @return list<string> names of the admins of this class or of a parent of it
+     */
+    public function namesFor(string $class): array
+    {
+        return array_keys(array_filter($this->all(), static fn (ResourceMetadata $metadata): bool => is_a($class, $metadata->entity, true)));
     }
 
     /**

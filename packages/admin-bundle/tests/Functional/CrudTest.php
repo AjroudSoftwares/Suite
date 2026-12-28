@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace AjroudSoftwares\AdminBundle\Tests\Functional;
 
+use AjroudSoftwares\AdminBundle\Resource\Admin;
 use AjroudSoftwares\AdminBundle\Tests\App\DemoData;
+use App\Admin\CategoryAdmin;
 use App\Entity\Article;
 use App\Entity\ArticleStatus;
+use App\Entity\Category;
 use Doctrine\ORM\EntityManagerInterface;
 use Gedmo\Translatable\Entity\Translation;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
@@ -162,7 +165,7 @@ final class CrudTest extends WebTestCase
         $this->browser->submit($crawler->selectButton('Save and continue editing')->form([
             'entity[title__fr]' => 'Article deux',
             'entity[title__ar]' => 'المقالة الثانية',
-            'entity[content]' => '<p>Hello <strong>world</strong><script>alert(1)</script></p>',
+            'entity[content]' => '<p>Hello <strong>world</strong><script>alert(1)</script></p><p>' . str_repeat('قِصَّةٌ ', 3000) . 'end</p>',
         ]));
         $this->assertResponseRedirects("/admin/article/$id/edit");
         $this->em()->clear();
@@ -170,6 +173,7 @@ final class CrudTest extends WebTestCase
         $this->assertSame('Article 02', $saved?->getTitle(), 'the entity column keeps the default locale');
         $this->assertStringContainsString('<strong>world</strong>', (string) $saved?->getContent());
         $this->assertStringNotContainsString('<script', (string) $saved?->getContent(), 'rich text is sanitized on save');
+        $this->assertStringContainsString(str_repeat('قِصَّةٌ ', 3000) . 'end', (string) $saved?->getContent(), 'a long text is saved whole');
 
         $crawler = $this->browser->request('GET', "/admin/article/$id");
         $this->assertSelectorTextContains('.admin-translations dd[lang="fr"]', 'Article deux');
@@ -281,6 +285,18 @@ final class CrudTest extends WebTestCase
         $this->assertResponseStatusCodeSame(404);
     }
 
+    /** SQLite compares anything with anything; other databases stop with an error. */
+    public function testIdsAndFiltersThatAreNoNumbers(): void
+    {
+        foreach (['/admin/article/abc', '/admin/article/1x/edit', '/admin/article/99999999999'] as $url) {
+            $this->browser->request('GET', $url);
+            $this->assertResponseStatusCodeSame(404, $url);
+        }
+        $this->browser->request('GET', '/admin/article?f[category]=abc&f[id]=1x&f[price]=cheap');
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorCount(20, 'tbody tr', 'ignored, as other filters that make no sense');
+    }
+
     public function testDeleteNeedsConfirmationAndToken(): void
     {
         $article = $this->em()->getRepository(Article::class)->findOneBy(['title' => 'Article 05']);
@@ -312,6 +328,25 @@ final class CrudTest extends WebTestCase
         $this->assertSelectorNotExists('[name="entity[articles]"]', 'inverse side of a relation is not guessed');
 
         $this->assertSelectorTextSame('.admin-nav-heading', 'Content');
+    }
+
+    /** A record may refuse to be shown as text until it has a name, as a user without a login does. */
+    public function testCreateFormDoesNotNameTheNewRecord(): void
+    {
+        $this->browser->disableReboot();
+        static::getContainer()->set(CategoryAdmin::class, new class extends Admin {
+            public function createEntity(string $class): object
+            {
+                return new class extends Category {
+                    public function __toString(): string
+                    {
+                        throw new \LogicException('No name yet.');
+                    }
+                };
+            }
+        });
+        $this->browser->request('GET', '/admin/category/new');
+        $this->assertResponseIsSuccessful();
     }
 
     public function testUsersWithoutTheRoleSeeNothing(): void

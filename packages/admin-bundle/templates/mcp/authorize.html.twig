@@ -1,0 +1,38 @@
+{#-
+    Consent page of the MCP module: a person lets an AI app act as them. Receives `client`, `client_host` (the site that
+    vouches for the app's name, or null), `destination`, `local` (it returns to this computer), `permissions` and `params`.
+    @block mcp_consent: Everything the person reads before approving.
+-#}
+{% extends admin_layout() %}
+{% trans_default_domain 'AjroudAdmin' %}
+
+{% block page_title %}{{ 'mcp.authorize.title'|trans }}{% endblock %}
+
+{% block content %}
+    <form method="post" action="{{ path('ajroud_admin_mcp_authorize') }}" class="card admin-card admin-confirm">
+        <div class="card-body">
+            {% block mcp_consent %}
+                <p class="fs-5 mb-2">{{ 'mcp.authorize.intro'|trans({'%client%': client.name, '%user%': app.user.userIdentifier}) }}</p>
+                <ul class="mb-3">
+                    <li>{{ client_host ? 'mcp.authorize.verified'|trans({'%host%': client_host}) : 'mcp.authorize.unverified'|trans }}</li>
+                    <li>{{ (local ? 'mcp.authorize.local' : 'mcp.authorize.destination')|trans({'%host%': destination}) }}</li>
+                </ul>
+                {% if permissions is empty %}
+                    <div class="alert alert-warning">{{ 'mcp.authorize.nothing'|trans }}</div>
+                {% else %}
+                    <p class="mb-1">{{ 'mcp.authorize.can'|trans }}</p>
+                    <ul class="mb-3">
+                        {% for row in permissions %}<li>{{ row.label }}: {{ ('mcp.level.' ~ row.level.value)|trans }}</li>{% endfor %}
+                    </ul>
+                {% endif %}
+                <p class="small text-body-secondary">{{ 'mcp.authorize.later'|trans }}</p>
+            {% endblock %}
+            <input type="hidden" name="_token" value="{{ csrf_token(csrf_id) }}">
+            {% for name, value in params %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+            <div class="d-flex flex-wrap gap-2">
+                <button class="btn btn-primary" name="decision" value="approve">{{ 'mcp.authorize.approve'|trans }}</button>
+                <button class="btn btn-outline-secondary" name="decision" value="deny">{{ 'mcp.authorize.deny'|trans }}</button>
+            </div>
+        </div>
+    </form>
+{% endblock %}

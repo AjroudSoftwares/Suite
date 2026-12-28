@@ -1,0 +1,47 @@
+{#- Planned publications of a record, and the form that plans one: for those who may publish. Receives `resource`, `entity` and `states`. -#}
+{%- trans_default_domain 'AjroudAdmin' -%}
+{%- set plan = admin_schedule(resource, entity) -%}
+{%- if plan %}
+<section class="card admin-card mb-3" aria-labelledby="admin-schedule">
+    <h2 class="card-header h6" id="admin-schedule">{{ 'publishing.schedule.title'|trans }}</h2>
+    <div class="card-body d-grid gap-3">
+        {% for row in plan.rows %}
+            <form method="post" action="{{ path(resource.metadata.routePrefix ~ 'schedule', {id: admin_id(entity)}) }}" class="d-flex flex-wrap align-items-center gap-2">
+                <input type="hidden" name="_token" value="{{ csrf_token('ajroud_admin_publishing') }}">
+                <input type="hidden" name="back" value="{{ app.request.requestUri }}">
+                <span class="me-auto">
+                    <strong>{{ row.label }}{{ states|length > 1 ? ' (' ~ row.planned.locale|upper ~ ')' }}</strong>
+                    <span class="text-body-secondary">{{ admin_format_date(row.planned.dueAt, true) }} · {{ row.planned.username }}</span>
+                    {% if row.planned.error %}<br><span class="text-danger">{{ 'publishing.schedule.failed'|trans({'%error%': row.planned.error}) }}</span>{% endif %}
+                </span>
+                <button class="btn btn-sm btn-outline-secondary" name="cancel" value="{{ row.planned.id }}">{{ 'publishing.schedule.cancel'|trans }}</button>
+            </form>
+        {% endfor %}
+        <form method="post" action="{{ path(resource.metadata.routePrefix ~ 'schedule', {id: admin_id(entity)}) }}" class="d-flex flex-wrap align-items-end gap-2">
+            <input type="hidden" name="_token" value="{{ csrf_token('ajroud_admin_publishing') }}">
+            <input type="hidden" name="back" value="{{ app.request.requestUri }}">
+            <div>
+                <label class="form-label small" for="schedule-transition">{{ 'publishing.schedule.what'|trans }}</label>
+                <select class="form-select form-select-sm" id="schedule-transition" name="transition">
+                    {% for name, label in plan.transitions %}<option value="{{ name }}">{{ label }}</option>{% endfor %}
+                </select>
+            </div>
+            {% if states|length > 1 %}
+                <div>
+                    <label class="form-label small" for="schedule-locale">{{ 'publishing.schedule.language'|trans }}</label>
+                    <select class="form-select form-select-sm" id="schedule-locale" name="locale">
+                        {% for state in states %}<option value="{{ state.locale }}">{{ admin_locale_name(state.locale) }}</option>{% endfor %}
+                    </select>
+                </div>
+            {% else %}
+                <input type="hidden" name="locale" value="{{ states[0].locale }}">
+            {% endif %}
+            <div>
+                <label class="form-label small" for="schedule-due">{{ 'publishing.schedule.when'|trans({'%zone%': plan.zone}) }}</label>
+                <input class="form-control form-control-sm" id="schedule-due" type="datetime-local" name="due" required>
+            </div>
+            <button class="btn btn-sm btn-outline-primary">{{ 'publishing.schedule.plan'|trans }}</button>
+        </form>
+    </div>
+</section>
+{% endif -%}

@@ -21,6 +21,7 @@ final readonly class ActionResult
         public array $parameters = [],
         public ?string $url = null,
         public ?Response $response = null,
+        public string $domain = 'messages',
     ) {
     }
 
@@ -48,6 +49,12 @@ final readonly class ActionResult
     public static function redirect(string $url, ?string $message = null): self
     {
         return new self('success', $message, [], $url);
+    }
+
+    /** Translation domain of the message, instead of "messages". */
+    public function withDomain(string $domain): self
+    {
+        return new self($this->type, $this->message, $this->parameters, $this->url, $this->response, $domain);
     }
 
     /** Sends this response as is (a download, your own page). */

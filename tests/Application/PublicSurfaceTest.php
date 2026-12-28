@@ -32,6 +32,13 @@ class PublicSurfaceTest extends WebTestCase
         $crawler = $client->request('GET', '/en');
 
         $this->assertCount(0, $crawler->filter('script[src*="googletagmanager"]'));
+        $company = static::getContainer()->get('twig')->getGlobals()['company'];
+        if (($company['analytics']['google'] ?? '') === '') { // the public edition ships without an ID
+            $this->assertStringNotContainsString('gtag', (string) $client->getResponse()->getContent());
+            $this->assertSelectorNotExists('[data-consent]');
+
+            return;
+        }
         $this->assertStringContainsString("analytics_storage: 'denied'", (string) $client->getResponse()->getContent());
         $this->assertSelectorExists('[data-consent][hidden] [data-consent-choice="granted"]');
     }

@@ -14,22 +14,37 @@ Working on the bundle itself: read AGENTS.md first. Using it in an app: pick a p
 - [Add menu items](docs/how-to/add-menu-items.md): Add links, sections or entries inside an admin group to the sidebar with a BuildMenuEvent listener, optionally restricted to a role.
 - [Add your own pages](docs/how-to/add-pages.md): Show your own controllers inside the admin (layout, menu entry, access) and add items to the top bar, such as a notification bell.
 - [Build the dashboard](docs/how-to/build-the-dashboard.md): Fill the admin home page with stat cards (with trend), Chart.js charts, latest-record tables and links, each loading on its own.
+- [Cite sources](docs/how-to/cite-sources.md): Give any record a list of sources, cite them in its texts with [^1], and refuse to publish while one is missing.
+- [Comment on content](docs/how-to/comment-on-content.md): Let the team comment on a record, on one of its fields or on a passage of its text, answer, and mark comments as resolved.
+- [Connect AI apps (MCP)](docs/how-to/connect-ai-apps.md): Turn on the MCP server so that Claude and other AI apps read and write records after a login, within limits an administrator sets, as drafts if you want.
+- [Add content blocks](docs/how-to/content-blocks.md): Give editors quotes, callouts and references beside rich text, in the order they choose, and add your own kinds of block.
 - [Create an admin](docs/how-to/create-an-admin.md): Give an entity list, create, edit, detail and delete pages with one class, from zero configuration to custom fields, sorting and scope.
 - [Customize the theme](docs/how-to/customize-theme.md): Set the brand color in config, then adjust spacing, fonts and dark-mode colors with --admin-* CSS variables, without a build.
+- [Edit together](docs/how-to/edit-together.md): Keep what is typed until it is saved, see who else has a record open, and stop two people from overwriting each other.
 - [Export with profiles](docs/how-to/export-profiles.md): Let users choose export columns (related fields too), format, encoding and period, save them as profiles, and run them from the list or a command.
 - [Extend an admin](docs/how-to/extend-an-admin.md): Add fields, settings and action buttons to an admin you don't own (another bundle's, or the app's from an optional bundle) with
+- [Guide AI apps with texts and prompts](docs/how-to/guide-ai-apps.md): Give connected AI apps your style guide or glossary to read (MCP resources), and people ready-made requests to pick (MCP prompts), limited to who may use them.
 - [Import CSV files](docs/how-to/import-csv.md): Let users create or update records from a CSV or Excel file with importable(), per-field rules, saved profiles and ready-made presets, a dry run, rejected lines to download and undo.
+- [Keep revisions](docs/how-to/keep-revisions.md): Keep the last versions of each record, see who changed what and when, compare two versions word by word and bring an old one back.
+- [Reuse images with the media library](docs/how-to/media-library.md): Keep every uploaded image in one library, choose from it in any image field, give images an alternative text, a credit and a licence, and see where each is used.
 - [Migrate from Sonata Admin](docs/how-to/migrate-from-sonata.md): Replace SonataAdminBundle screen by screen - concept map, admin class translation, pages, dashboard blocks, routes, removal steps and deploy pitfalls.
+- [Moderate public comments](docs/how-to/moderate-comments.md): Receive comments from visitors as pending, approve them or mark them as spam in the admin, and show only the approved ones on your site.
 - [Override templates](docs/how-to/override-templates.md): Change any part of the admin (layout, one page of one admin, how one field is displayed) by overriding one Twig block or one small template.
+- [Preview content](docs/how-to/preview-content.md): Share a signed link that shows a record on your site before it is published, for a few days, without a login and out of search engines.
+- [Publish content](docs/how-to/publish-content.md): Give the records of an admin a workflow (draft, in review, approved, published), a separate right to publish and a state for each language.
 - [Restrict access](docs/how-to/restrict-access.md): Open only some admins to a role, to see, edit or delete, with the ajroud_admin.access setting; the rest stays closed.
+- [Schedule publishing](docs/how-to/schedule-publishing.md): Choose when a record goes online or offline, in each language, and run the command that does it on time.
+- [Search text](docs/how-to/search-text.md): How the list search, autocomplete and text filters compare text (case, Arabic vowel marks, wildcards), and how to use the same search in your own queries.
+- [Search your site with Meilisearch](docs/how-to/search-your-site.md): Give visitors a fast search that forgives typing mistakes, always up to date with what is published in each language, with Meilisearch or an engine of your own.
 - [Translate fields](docs/how-to/translate-fields.md): Edit translatable fields (Gedmo Translatable) as language tabs, choose the content languages, and use the rich-text editor.
+- [Add a second step to the login](docs/how-to/two-factor-login.md): Ask for a code from an authenticator app after the password, for those who want it or for everyone who opens the admin, with recovery codes for a lost phone.
 - [Upload images](docs/how-to/upload-images.md): Add an image field (upload, replace, remove, thumbnail) and choose where files are stored with the FileStorage interface.
 
 ## Reference
 
 - [Admin class](docs/reference/admin-class.md): The
 - [Configuration](docs/reference/configuration.md): Every ajroud_admin configuration key with its default value and meaning.
-- [Console commands](docs/reference/console-commands.md): admin:make writes an admin class for an entity; admin:debug shows how admins are resolved (fields, pages, routes, templates), as text or JSON.
+- [Console commands](docs/reference/console-commands.md): admin:make writes an admin class; admin:debug shows how admins are resolved, as text or JSON; admin:publishing:init and admin:publishing:run serve the workflow.
 - [Field options](docs/reference/field-options.md): Every method available on a field in fields(): label, help, visibility per page, sorting, search, filters, choices, templates, form type.
 - [Field types](docs/reference/field-types.md): Every field type: what it shows, its form input, how it filters, its template, and how types are guessed from Doctrine.
 - [PHP API](docs/reference/php-api.md): Public PHP classes of the bundle (AsAdmin, Admin, Fields, Field, FieldType, AdminConfig, menu classes, template objects); everything else is internal.
@@ -42,7 +57,8 @@ Working on the bundle itself: read AGENTS.md first. Using it in an app: pick a p
 
 - [Architecture](docs/concepts/architecture.md): How a request flows through the bundle, which class does what, and where each concern lives in the code.
 - [Design rules](docs/concepts/design-rules.md): The rules every change to the bundle follows (small classes, config as data, one template per page, dependency policy, docs with code).
-- [Roadmap](docs/concepts/roadmap.md): Milestones from the layout shell (M0) to 1.0 (M5), what each adds, and what is available today.
+- [Quality checks](docs/concepts/quality-checks.md): How the bundle checks accessibility, right-to-left pages, readable colors and speed with 100,000 records, on your computer or in a CI, and how to run the same checks on your admin.
+- [Roadmap](docs/concepts/roadmap.md): Milestones from the layout shell (M0) to 1.0, what each adds, and what is available today.
 - [Template resolution](docs/concepts/template-resolution.md): The order in which the bundle looks for page and field templates (field option, admin, app, bundle) and how to see which one won.
 
 ## Decisions (ADRs)
@@ -56,3 +72,6 @@ Working on the bundle itself: read AGENTS.md first. Using it in an app: pick a p
 - [0007: Own dialogs instead of Turbo Frames](docs/decisions/0007-own-dialogs.md): Why pages open in dialogs with a small built-in script and a bare layout, instead of depending on Turbo.
 - [0008: Docs website built with Jekyll 4 by a workflow](docs/decisions/0008-docs-site-jekyll-4.md): Why the docs website is built by a GitHub Actions workflow with Liquid turned off, instead of GitHub Pages' own Jekyll 3 build.
 - [0009: What 1.0 promises (backward compatibility)](docs/decisions/0009-what-1-0-promises.md): What Semantic Versioning covers from 1.0 (documented PHP API, attributes, field options, config, routes, Twig blocks and functions, translation keys), what it does not, and how things are deprecated.
+- [0010: An MCP server inside the bundle, off by default](docs/decisions/0010-mcp-server-in-the-bundle.md): Why AI apps connect through the bundle's own MCP and OAuth server, act through the admin's forms, and hold changes to public records for a person.
+- [0011: Publishing features in the bundle, off by default](docs/decisions/0011-publishing-in-the-bundle.md): Why the main language's state stays in the entity, changes to published records wait, the bundle compares saved versions only, and AI apps submit but never publish.
+- [0012: Optional features are modules](docs/decisions/0012-optional-features.md): Editing, media, sources, moderation, two-factor login and search are separate switches, each with its own tables and routes, all off by default.

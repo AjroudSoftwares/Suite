@@ -1,0 +1,24 @@
+{#- Changes that wait for someone who may publish. Receives `resource` and `changes` (admin_held_changes()). -#}
+{%- trans_default_domain 'AjroudAdmin' -%}
+{% if changes is not empty %}
+    <section class="card admin-card mb-3" aria-labelledby="admin-held">
+        <h2 class="card-header h6" id="admin-held">{{ 'publishing.change.title'|trans }} <span class="badge rounded-pill text-bg-primary">{{ changes|length }}</span></h2>
+        <div class="card-body">
+            <p class="small text-body-secondary">{{ 'publishing.change.help'|trans }}</p>
+            {% for row in changes %}
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 py-2 border-top">
+                    <div>
+                        <strong>{{ row.item }}</strong>
+                        <div class="small text-body-secondary">{% if row.change.app %}{{ admin_icon('bi:robot', {class: 'admin-icon admin-icon-sm'}) }} {{ row.change.app }} · {% endif %}{{ row.change.username }} · {{ admin_format_date(row.change.createdAt, true) }} · {{ row.fields|join(', ') }}</div>
+                    </div>
+                    <form method="post" action="{{ path(resource.metadata.routePrefix ~ 'discard', {change: row.change.id}) }}" class="d-flex gap-2">
+                        <input type="hidden" name="_token" value="{{ csrf_token('ajroud_admin_publishing') }}">
+                        <input type="hidden" name="back" value="{{ app.request.requestUri }}">
+                        {% if row.url %}<a class="btn btn-sm btn-primary" href="{{ row.url }}">{{ 'publishing.change.open'|trans }}</a>{% endif %}
+                        <button class="btn btn-sm btn-outline-danger">{{ 'publishing.change.discard'|trans }}</button>
+                    </form>
+                </div>
+            {% endfor %}
+        </div>
+    </section>
+{% endif %}

@@ -7,8 +7,13 @@ namespace AjroudSoftwares\AdminBundle\Menu;
 use AjroudSoftwares\AdminBundle\Config\Action;
 use AjroudSoftwares\AdminBundle\Config\AdminSettings;
 use AjroudSoftwares\AdminBundle\Event\BuildMenuEvent;
+use AjroudSoftwares\AdminBundle\Mcp\McpRouteLoader;
+use AjroudSoftwares\AdminBundle\Mcp\McpSettings;
+use AjroudSoftwares\AdminBundle\Media\MediaLibrary;
+use AjroudSoftwares\AdminBundle\Resource\ResourceMetadata;
 use AjroudSoftwares\AdminBundle\Resource\ResourceRegistry;
 use AjroudSoftwares\AdminBundle\Routing\AdminRouteLoader;
+use AjroudSoftwares\AdminBundle\Security\MediaVoter;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
@@ -33,6 +38,8 @@ final class MenuBuilder implements ResetInterface
         private readonly RequestStack $requestStack,
         private readonly ResourceRegistry $registry,
         private readonly AdminSettings $settings,
+        private readonly ?McpSettings $mcp = null,
+        private readonly ?MediaLibrary $media = null,
     ) {
     }
 
@@ -45,6 +52,8 @@ final class MenuBuilder implements ResetInterface
         $event = new BuildMenuEvent([
             MenuItem::route('menu.dashboard', AdminRouteLoader::DASHBOARD, icon: 'bi:speedometer2')->withTranslationDomain('AjroudAdmin')->withRole($this->settings->role),
             ...$this->adminItems(),
+            ...$this->media !== null ? [MenuItem::route('media.title', AdminRouteLoader::MEDIA, icon: 'bi:images')->withTranslationDomain('AjroudAdmin')->withRole(MediaVoter::ATTRIBUTE)->withActiveRoutes(AdminRouteLoader::MEDIA)] : [],
+            ...$this->mcp !== null ? [MenuItem::route('mcp.menu', McpRouteLoader::APPS, icon: 'bi:robot')->withTranslationDomain('AjroudAdmin')->withRole($this->settings->role)] : [],
         ]);
         $this->dispatcher->dispatch($event);
 
@@ -119,6 +128,15 @@ final class MenuBuilder implements ResetInterface
         return $entries;
     }
 
+    /** Whether a page belongs to a menu entry, and not to an admin of the menu whose name starts the same ("guide", "guide-comment"). */
+    private function owns(string $prefix, string $route): bool
+    {
+        return str_starts_with($route, $prefix) && !array_any(
+            [...$this->registry->all()],
+            static fn (ResourceMetadata $admin): bool => $admin->menu && \strlen($admin->routePrefix()) > \strlen($prefix) && str_starts_with($route, $admin->routePrefix()),
+        );
+    }
+
     private function resolve(MenuItem $item): ?MenuEntry
     {
         if ($item->role !== null && !$this->authorization->isGranted($item->role)) {
@@ -136,7 +154,7 @@ final class MenuBuilder implements ResetInterface
         if ($item->route !== null) {
             $href = $this->urlGenerator->generate($item->route, $item->routeParameters);
             $current = $this->requestStack->getCurrentRequest()?->attributes->get('_route');
-            $active = \is_string($current) && ($current === $item->route || ($item->activeRoutePrefix !== null && str_starts_with($current, $item->activeRoutePrefix)));
+            $active = \is_string($current) && ($current === $item->route || ($item->activeRoutePrefix !== null && $this->owns($item->activeRoutePrefix, $current)));
 
             return new MenuEntry($item->label, $item->translationDomain, $href, $item->icon, $active, false);
         }

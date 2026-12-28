@@ -1,0 +1,32 @@
+{# templates/guide/show.html.twig #}
+<h1>{{ guide.title }}</h1>
+{% for language in languages %}
+    <link rel="alternate" hreflang="{{ language }}" href="{{ url('app_guide', {id: guide.id, _locale: language}) }}">
+{% endfor %}
+{% set image = admin_media(guide.cover) %}
+{% if guide.cover %}
+    <figure>
+        <img src="{{ admin_upload_url(guide.cover) }}" alt="{{ image ? image.alt(app.request.locale) }}">
+        {% if image and image.credit %}<figcaption>{{ image.credit }}{% if image.licence %} ({{ image.licence }}){% endif %}</figcaption>{% endif %}
+    </figure>
+{% endif %}
+{{ admin_cite(guide.body, guide) }}
+{{ admin_blocks(guide.extras, guide) }}
+{% for source in admin_sources(guide) %}
+    {% if loop.first %}<h2>Sources</h2><ol>{% endif %}
+    <li id="source-{{ source.number }}" value="{{ source.number }}">
+        {%- if source.url %}<a href="{{ source.url }}">{{ source }}</a>{% else %}{{ source }}{% endif -%}
+    </li>
+    {% if loop.last %}</ol>{% endif %}
+{% endfor %}
+<h2>Comments</h2>
+{% if app.request.query.has('thanks') %}<p role="status">Thank you. Your comment appears once it is approved.</p>{% endif %}
+{% for comment in comments %}
+    <article class="comment"><strong>{{ comment.author }}</strong><p>{{ comment.text|nl2br }}</p></article>
+{% endfor %}
+<form method="post" action="{{ path('app_guide_comment', {id: guide.id, _locale: app.request.locale}) }}">
+    <label>Name <input name="author" maxlength="100" required></label>
+    <label>Comment <textarea name="text" maxlength="5000" required></textarea></label>
+    <div hidden><label>Leave this empty <input name="website" tabindex="-1" autocomplete="off"></label></div>
+    <button>Send</button>
+</form>

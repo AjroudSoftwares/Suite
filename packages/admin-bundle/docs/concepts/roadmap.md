@@ -1,7 +1,7 @@
 ---
 title: Roadmap
-summary: Milestones from the layout shell (M0) to 1.0 (M5), what each adds, and what is available today.
-applies_to: 0.1
+summary: Milestones from the layout shell (M0) to 1.0, what each adds, and what is available today.
+applies_to: 0.3
 related: [concepts/design-rules.md, concepts/architecture.md]
 ---
 
@@ -22,12 +22,13 @@ related: [concepts/design-rules.md, concepts/architecture.md]
 | **M5b Release** | Docs website (GitHub Pages from `docs/`), Sonata migration guide, public release | ✅ 0.1.0 |
 | **0.2.0** | From real use (Ajroud Suite modules): admin extensions, create/edit-only fields (`hideOnCreate()`, `hideOnEdit()`), save hooks (`beforeSave()`, `afterSave()`), translated enum choices; what 1.0 promises ([decision 0009](../decisions/0009-what-1-0-promises.md)) | ✅ 0.2.0 (2026-12-13) |
 | **0.3.0** | Import and export: CSV and Excel import through the admin's forms (rules, modes, key fields, documents with lines, exact dry run, profiles, presets, history and undo, background imports through `BackgroundImports`), export profiles (related fields, periods, CSV, Excel, JSON), `ImportRunner` and `ProfileExporter` for code, APIs and AI agents | ✅ 0.3.0 (2026-12-19) |
-| **1.0** | Stable API under [decision 0009](../decisions/0009-what-1-0-promises.md), after 0.2 has run in production with no API change needed | after 0.3 |
+| **0.7.0** | Access by role (`ajroud_admin.access`), user-defined fields (`Field::path()`), four more interface languages; checked return addresses, files deleted with their records, Arabic search, record and translations saved together. MCP server: AI apps connect with a login, permissions for each admin, drafts and changes held for a person, own tools ([decision 0010](../decisions/0010-mcp-server-in-the-bundle.md)). Publishing: workflow, right to publish, state for each language, history, preview links ([decision 0011](../decisions/0011-publishing-in-the-bundle.md)). Optional features, each with its switch ([decision 0012](../decisions/0012-optional-features.md)): safe editing, scheduled publishing, sources, content blocks, editorial comments, media library, moderation, two-factor login, site search with Meilisearch, MCP resources; checks of accessibility, right-to-left and speed ([Quality checks](quality-checks.md)) | ✅ 0.7.0 (2026-12-28) |
+| **1.0** | Stable API under [decision 0009](../decisions/0009-what-1-0-promises.md), after a release has run in production with no API change needed | after 0.7 |
 
 ## Road to 1.0
 
 1. Close the gaps found in real use, while breaking is still allowed: done in 0.2 (above).
 2. Write down what 1.0 promises: [decision 0009](../decisions/0009-what-1-0-promises.md).
-3. Release 0.2.0 (public repository, Packagist) and run it in production (ajroudsoftwares.tn and Ajroud Suite installs).
-4. One more review of the documented API (names, defaults, argument order) with what step 3 teaches; anything renamed goes into 0.4 with upgrade notes.
+3. Release 0.2.0 (public repository, Packagist) and run it in production (ajroudsoftwares.tn and Ajroud Suite installs): done, 0.3.0 and 0.7.0 followed.
+4. One more review of the documented API (names, defaults, argument order) with what step 3 teaches; anything renamed goes into the next minor release with upgrade notes.
 5. Tag 1.0.0 when a release has run in production for a few weeks without needing an API change.

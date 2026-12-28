@@ -7,12 +7,13 @@ namespace AjroudSoftwares\AdminBundle\Import;
 use AjroudSoftwares\AdminBundle\Datagrid\ListQuery;
 use AjroudSoftwares\AdminBundle\Field\Field;
 use AjroudSoftwares\AdminBundle\Field\FieldType;
+use AjroudSoftwares\AdminBundle\Form\FormErrors;
 use AjroudSoftwares\AdminBundle\Form\CrudFormFactory;
+use AjroudSoftwares\AdminBundle\Publishing\LiveGuard;
+use AjroudSoftwares\AdminBundle\Publishing\RevisionRecorder;
 use AjroudSoftwares\AdminBundle\Resource\AdminResource;
 use AjroudSoftwares\AdminBundle\Twig\LabelTranslator;
 use Doctrine\DBAL\Exception as DbalException;
-use Symfony\Component\Form\FormError;
-use Symfony\Component\Form\FormErrorIterator;
 use Symfony\Component\Form\FormInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -39,6 +40,8 @@ final readonly class CsvImporter
         private LabelTranslator $labels,
         private ValueReader $values,
         private TranslatorInterface $translator,
+        private ?LiveGuard $guard = null,
+        private ?RevisionRecorder $revisions = null,
     ) {
     }
 
@@ -133,6 +136,9 @@ final readonly class CsvImporter
                 $form = $this->forms->create($resource, $entity, $creating, csrf: false);
                 $before = $creating ? null : ImportUndo::snapshot($form, array_keys($data));
                 $form->submit($data, false);
+                if (!$creating) {
+                    $this->guard?->refuse($resource, $entity, $form);
+                }
                 if (!$form->isValid()) {
                     $result['errors'][$line] = $this->errors($form);
                     if (!$creating) {
@@ -158,6 +164,7 @@ final readonly class CsvImporter
                 }
                 ++$result[$creating ? 'created' : 'updated'];
                 if ($save) {
+                    $this->revisions?->recordNow($resource, $entity, $creating ? RevisionRecorder::CREATED : RevisionRecorder::IMPORTED);
                     $after = ImportUndo::snapshot($this->forms->create($resource, $entity), array_keys($data));
                     $changes[] = ['admin' => $resource->name(), 'id' => $this->lists->identifierValue($resource, $entity), 'before' => $before, 'after' => $after];
                 }
@@ -241,27 +248,11 @@ final readonly class CsvImporter
     public function errors(FormInterface $form): array
     {
         $errors = [];
-        foreach ($form->getErrors(true) as $error) {
-            if (($message = self::message($error)) !== null) {
-                $errors[] = $message;
-            }
+        foreach (FormErrors::of($form) as $error) {
+            $label = $error->getOrigin()?->getConfig()->getOption('label');
+            $errors[] = (\is_string($label) && $label !== '' ? $label . ': ' : '') . $error->getMessage();
         }
 
         return $errors;
-    }
-
-    /**
-     * An error with the label of its field; flattened errors hold no iterator, older Symfony types say they may.
-     *
-     * @param FormError|FormErrorIterator<FormError> $error
-     */
-    private static function message(FormError|FormErrorIterator $error): ?string
-    {
-        if ($error instanceof FormErrorIterator) {
-            return null;
-        }
-        $label = $error->getOrigin()?->getConfig()->getOption('label');
-
-        return (\is_string($label) && $label !== '' ? $label . ': ' : '') . $error->getMessage();
     }
 }

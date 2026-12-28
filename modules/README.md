@@ -17,9 +17,11 @@ With a licence: the modules are Composer packages (`ajroud-suite/<name>`) in our
 ```bash
 composer config repositories.ajroud-suite composer https://ajroudsoftwares.tn/composer
 composer config http-basic.ajroudsoftwares.tn <licence id> "$SUITE_LICENCE"
-composer require ajroud-suite/portal        # or billing-pro, cloud, exchange, mcp
+composer require 'ajroud-suite/portal:*'    # or billing-pro, cloud, exchange, mcp
 php bin/console app:migrate                 # if the module has migrations (or Paramètres → Migrations)
 ```
+
+Keep the `:*`, which follows your core's version: Composer's own choice (`^0.32.0`) would never accept 0.33.
 
 `composer config http-basic` saves the login in `auth.json`, which `.gitignore` keeps out of git: never commit it. A module requires a core at least as recent as itself (`ajroud-suite/core`, provided by the root `composer.json`): if Composer refuses it, update the suite first (`git pull`, `composer install`).
 

@@ -23,7 +23,7 @@ The first start takes a few minutes (image pull, `suite:install`); the output gi
 
 ## Enterprise
 
-The public image is the Community edition. Enterprise modules come from the AjroudSoftwares Composer repository, where your licence key is the password (opens with the first Enterprise release). In a clone of the repository, add it and the modules you licensed (`composer config repositories.suite composer https://ajroudsoftwares.tn/composer` then `composer require ajroud-suite/portal …`), build your own image with your licence, push it to your registry and pass it as `image`:
+The public image is the Community edition. Enterprise modules come from the AjroudSoftwares Composer repository, where your licence key is the password (opens with the first Enterprise release). In a clone of the repository, add it and the modules you licensed (`composer config repositories.suite composer https://ajroudsoftwares.tn/composer` then `composer require 'ajroud-suite/portal:*' …`), build your own image with your licence, push it to your registry and pass it as `image`:
 
 ```bash
 COMPOSER_AUTH='{"http-basic":{"ajroudsoftwares.tn":{"username":"<licence id>","password":"<licence key>"}}}' docker compose build

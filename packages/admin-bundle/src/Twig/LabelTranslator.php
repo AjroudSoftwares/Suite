@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace AjroudSoftwares\AdminBundle\Twig;
 
 use AjroudSoftwares\AdminBundle\Field\Field;
+use AjroudSoftwares\AdminBundle\Form\TranslationFields;
 use AjroudSoftwares\AdminBundle\Resource\AdminResource;
 use AjroudSoftwares\AdminBundle\Resource\ResourceMetadata;
 use Symfony\Component\Translation\TranslatorBagInterface;
@@ -67,5 +68,16 @@ final readonly class LabelTranslator
     private function defined(string $key): bool
     {
         return $this->translator instanceof TranslatorBagInterface && $this->translator->getCatalogue()->has($key);
+    }
+
+    /** "Title (AR)" for the input "title__ar". */
+    public function input(AdminResource $resource, string $input): string
+    {
+        $parts = explode(TranslationFields::SEPARATOR, $input, 2);
+        $name = $parts[0];
+        $locale = $parts[1] ?? null;
+        $field = $resource->field($name);
+
+        return ($field !== null ? $this->field($resource, $field) : $name) . ($locale !== null ? ' (' . strtoupper($locale) . ')' : '');
     }
 }

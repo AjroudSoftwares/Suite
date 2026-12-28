@@ -1,0 +1,4 @@
+# config/routes/ajroud_admin.yaml
+ajroud_admin_mcp:
+    resource: .
+    type: ajroud_admin_mcp   # no prefix: these addresses are fixed by the standards

@@ -1,0 +1,17 @@
+# config/packages/ajroud_admin.yaml
+ajroud_admin:
+    publishing: true
+    editing: true
+    media: true
+    sources: true
+    comments: true
+    two_factor: true
+    search:
+        url: '%env(MEILISEARCH_URL)%'
+        key: '%env(MEILISEARCH_KEY)%'
+    access:
+        ROLE_WRITER:
+            edit: [guide]
+        ROLE_REVIEWER:
+            edit: [guide]
+            publish: [guide]

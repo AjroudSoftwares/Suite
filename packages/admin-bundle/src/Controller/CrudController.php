@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace AjroudSoftwares\AdminBundle\Controller;
 
 use AjroudSoftwares\AdminBundle\Http\AdminResponse;
+use AjroudSoftwares\AdminBundle\Http\LocalUrl;
 use AjroudSoftwares\AdminBundle\Config\Action;
 use AjroudSoftwares\AdminBundle\Datagrid\ListQuery;
 use AjroudSoftwares\AdminBundle\Field\FieldType;
@@ -12,11 +13,18 @@ use AjroudSoftwares\AdminBundle\Field\Page;
 use AjroudSoftwares\AdminBundle\Form\CrudFormFactory;
 use Symfony\Component\PropertyAccess\PropertyAccessorInterface;
 use AjroudSoftwares\AdminBundle\Form\TranslationFields;
-use AjroudSoftwares\AdminBundle\Form\UploadFields;
+use AjroudSoftwares\AdminBundle\Form\RecordSaver;
+use AjroudSoftwares\AdminBundle\Change\HeldChanges;
+use AjroudSoftwares\AdminBundle\Editing\EditSessions;
+use AjroudSoftwares\AdminBundle\Publishing\LiveGuard;
+use AjroudSoftwares\AdminBundle\Publishing\RecordStates;
+use AjroudSoftwares\AdminBundle\Publishing\RevisionRestorer;
+use AjroudSoftwares\AdminBundle\Publishing\RevisionSource;
 use AjroudSoftwares\AdminBundle\Resource\AdminResource;
 use AjroudSoftwares\AdminBundle\Resource\ResourceRegistry;
 use AjroudSoftwares\AdminBundle\Twig\TemplateResolver;
 use AjroudSoftwares\AdminBundle\Twig\ValueFormatter;
+use AjroudSoftwares\AdminBundle\Upload\RecordFiles;
 use Doctrine\DBAL\Exception\ForeignKeyConstraintViolationException;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -52,8 +60,14 @@ final readonly class CrudController
         private TranslatorInterface $translator,
         private ValueFormatter $formatter,
         private TranslationFields $translations,
-        private UploadFields $uploads,
+        private RecordSaver $saver,
+        private RecordFiles $files,
         private PropertyAccessorInterface $properties,
+        private ?HeldChanges $held = null,
+        private ?LiveGuard $guard = null,
+        private ?RecordStates $states = null,
+        private ?RevisionRestorer $restorer = null,
+        private ?EditSessions $editing = null,
     ) {
     }
 
@@ -61,7 +75,10 @@ final readonly class CrudController
     {
         $resource = $this->resource($_admin, Action::Index);
 
-        return $this->render($resource, 'crud/index.html.twig', ['list' => $this->lists->list($resource, $request)]);
+        $list = $this->lists->list($resource, $request);
+        $this->states?->preload($resource, $list->items);
+
+        return $this->render($resource, 'crud/index.html.twig', ['list' => $list]);
     }
 
     public function new(Request $request, string $_admin): Response
@@ -104,7 +121,7 @@ final readonly class CrudController
         $item = $this->formatter->record($entity);
         try {
             $manager->remove($entity);
-            $manager->flush();
+            $this->files->flushDeletions($manager);
         } catch (ForeignKeyConstraintViolationException) {
             $this->flash($request, 'error', 'crud.flash.delete_failed', $item);
 
@@ -134,12 +151,9 @@ final readonly class CrudController
     private function done(Request $request, string $url, bool $allowBack = true): Response
     {
         // ?back=… (a local URL) returns to the page the form was opened from, e.g. a parent's detail page.
-        $back = $request->query->get('back');
-        if ($allowBack && \is_string($back) && str_starts_with($back, '/') && !str_starts_with($back, '//')) {
-            $url = $back;
-        }
+        $back = $allowBack ? LocalUrl::filter($request->query->all()['back'] ?? null) : null;
 
-        return AdminResponse::done($request, $url);
+        return AdminResponse::done($request, $back ?? $url);
     }
 
     /** CSRF token id of the delete form of one record; templates get the token with admin_delete_token(). */
@@ -151,23 +165,31 @@ final readonly class CrudController
     private function form(Request $request, AdminResource $resource, object $entity, Action $action): Response
     {
         $creating = $action === Action::New;
+        $id = $creating ? '' : $this->lists->identifierValue($resource, $entity);
         $form = $this->forms->create($resource, $entity, $creating);
+        $editing = $this->editing?->open($request, $resource, $id, $form);
         $form->handleRequest($request);
-        if ($form->isSubmitted() && $form->isValid()) {
-            $manager = $this->lists->manager($resource);
-            $replacedFiles = $this->uploads->apply($resource, $entity, $form);
-            foreach ([$resource->admin, ...array_values($resource->extensions)] as $hooks) {
-                $hooks->beforeSave($entity, $creating);
+        $change = $request->query->has(HeldChanges::PARAMETER) ? $this->held?->find($request->query->getInt(HeldChanges::PARAMETER), $resource->name(), $creating ? null : $id) : null;
+        $revision = $creating ? null : $this->restorer?->open($request, $resource, $entity, $form);
+        $change ??= $creating || $revision !== null ? null : $this->guard?->pending($resource, $entity);
+        if ($change !== null && !$form->isSubmitted()) {
+            $this->held?->fill($form, $change);
+        }
+        $editing?->fill($form);
+        $item = $creating ? '' : $this->formatter->record($entity); // now: holding a change forgets the record
+        $mayBeSaved = $editing?->mayBeSaved() !== false;
+        if (!$creating && $mayBeSaved && $form->isSubmitted() && $form->isValid() && $this->guard?->hold($resource, $entity, $form, $request) === true) {
+            $this->editing?->saved($resource, $id);
+            $this->flash($request, 'success', 'publishing.flash.held', $item);
+
+            return $this->done($request, $this->url($resource, Action::Index));
+        }
+        if ($mayBeSaved && $form->isSubmitted() && $form->isValid()) {
+            $this->saver->save($resource, $entity, $form, $creating, RevisionSource::of($change, $revision));
+            if ($change !== null) {
+                $this->held?->remove((int) $change->getId());
             }
-            $manager->persist($entity);
-            $manager->flush();
-            if ($this->translations->save($resource, $entity, $form)) {
-                $manager->flush();
-            }
-            $this->uploads->delete($replacedFiles); // only once the new values are saved
-            foreach ([$resource->admin, ...array_values($resource->extensions)] as $hooks) {
-                $hooks->afterSave($entity, $creating);
-            }
+            $this->editing?->saved($resource, $id);
             $this->flash($request, 'success', $action === Action::New ? 'crud.flash.created' : 'crud.flash.updated', $this->formatter->record($entity));
             $id = $this->lists->identifierValue($resource, $entity);
 
@@ -182,6 +204,9 @@ final readonly class CrudController
             'form' => $form->createView(),
             'entity' => $entity,
             'action' => $action->value,
+            'change' => $change,
+            'revision' => $revision,
+            'editing' => $editing,
         ], $form->isSubmitted() ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK);
     }
 

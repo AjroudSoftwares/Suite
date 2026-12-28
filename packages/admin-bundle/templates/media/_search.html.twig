@@ -1,0 +1,10 @@
+{#- Search of the media library. Receives `search` and `undescribed`. -#}
+{%- trans_default_domain 'AjroudAdmin' -%}
+<form method="get" role="search" class="d-flex flex-wrap align-items-center gap-2 mb-3">
+    <input type="search" name="q" value="{{ search }}" class="form-control admin-media-search" placeholder="{{ 'crud.search'|trans }}" aria-label="{{ 'crud.search'|trans }}">
+    <div class="form-check mb-0">
+        <input class="form-check-input" type="checkbox" name="undescribed" value="1" id="media-undescribed"{{ undescribed ? ' checked' }}>
+        <label class="form-check-label" for="media-undescribed">{{ 'media.undescribed'|trans }}</label>
+    </div>
+    <button class="btn btn-outline-secondary">{{ 'media.search'|trans }}</button>
+</form>

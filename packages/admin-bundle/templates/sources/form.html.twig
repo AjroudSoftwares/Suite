@@ -1,0 +1,21 @@
+{#- One source of a record: add, change, delete. Receives `resource`, `entity`, `source`, `form` and `back` (address of the record). -#}
+{% extends admin_layout(resource.name) %}
+{% trans_default_domain 'AjroudAdmin' %}
+{% form_theme form 'bootstrap_5_layout.html.twig' %}
+
+{% block page_title %}{{ source.id ? 'sources.edit'|trans({'%number%': source.number}) : 'sources.add'|trans }}{% endblock %}
+
+{% block content %}
+    <div class="card admin-card">
+        <div class="card-body">
+            {{ form_start(form) }}
+                {{ form_widget(form) }}
+                <div class="d-flex flex-wrap gap-2 mt-3">
+                    <button class="btn btn-primary">{{ 'crud.save'|trans }}</button>
+                    <a class="btn btn-link" href="{{ back }}" data-admin-close>{{ 'crud.cancel'|trans }}</a>
+                    {% if source.id %}<button class="btn btn-outline-danger ms-auto" name="delete" value="1" formnovalidate>{{ admin_icon('bi:trash') }}<span>{{ 'crud.delete'|trans }}</span></button>{% endif %}
+                </div>
+            {{ form_end(form) }}
+        </div>
+    </div>
+{% endblock %}

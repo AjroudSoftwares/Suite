@@ -227,3 +227,233 @@ Domain `AjroudAdmin`. Shipped languages: `ar`, `de`, `en`, `es`, `fr`, `it`, `pt
 | `autocomplete.placeholder` | Type to search… |
 | `autocomplete.no_results` | No match |
 | `autocomplete.remove` | Remove |
+| `mcp.menu` | AI apps |
+| `mcp.title` | AI apps |
+| `mcp.migrate` | The tables of the AI apps module are missing or out of date: run the database migrations. Until then no app can connect. |
+| `mcp.level.none` | No access |
+| `mcp.level.read` | Read |
+| `mcp.level.draft` | Read and write drafts |
+| `mcp.level.write` | Read and write |
+| `mcp.connect.title` | Connect an AI app |
+| `mcp.connect.help` | Give this address to an AI app that supports MCP servers. It opens this site: log in and approve it. There is no password or token to copy. |
+| `mcp.change.title` | Changes waiting for a person |
+| `mcp.change.help` | These AI changes would be public, so they were not saved. Open one to read it in the form; nothing changes until you save. |
+| `mcp.change.new` | new |
+| `mcp.change.open` | Open |
+| `mcp.change.discard` | Discard |
+| `mcp.change.notice` | %app% (%user%) proposed these values on %date%. Read them, correct them if needed, then save. Nothing has changed yet. |
+| `mcp.permissions.title` | What AI apps may do |
+| `mcp.permissions.help` | For every connected app, from its next request. An app never does more than the person who approved it, and never deletes anything. "Drafts": what is public, or would become public, waits for a person. |
+| `mcp.permissions.subject` | Data |
+| `mcp.connections.title` | Connected apps |
+| `mcp.connections.empty` | No app is connected yet. |
+| `mcp.connections.app` | App |
+| `mcp.connections.user` | Acts as |
+| `mcp.connections.created` | Approved |
+| `mcp.connections.last_used` | Last used |
+| `mcp.connections.status` | Status |
+| `mcp.connections.status_active` | Active |
+| `mcp.connections.status_expired` | Expired |
+| `mcp.connections.status_revoked` | Revoked |
+| `mcp.connections.revoke` | Revoke |
+| `mcp.activity.title` | Latest activity |
+| `mcp.activity.help` | What the apps did in the last 90 days: names of the fields only, never their content. |
+| `mcp.activity.date` | Date |
+| `mcp.activity.tool` | Tool |
+| `mcp.activity.record` | Record |
+| `mcp.activity.fields` | Fields |
+| `mcp.activity.failed` | refused |
+| `mcp.authorize.title` | Connect an AI app |
+| `mcp.authorize.intro` | "%client%" wants to work on this site as you (%user%). |
+| `mcp.authorize.verified` | Its name is confirmed by %host%. |
+| `mcp.authorize.unverified` | Nothing confirms this name: approve only if you have just started this connection yourself. |
+| `mcp.authorize.destination` | After your answer you return to %host%. |
+| `mcp.authorize.local` | After your answer you return to an app on this computer (%host%). |
+| `mcp.authorize.nothing` | Nothing is open to AI apps yet: choose what to open on the "AI apps" page. |
+| `mcp.authorize.can` | It will be able to work on: |
+| `mcp.authorize.later` | You can revoke it at any time on the "AI apps" page. |
+| `mcp.authorize.approve` | Approve |
+| `mcp.authorize.deny` | Refuse |
+| `mcp.authorize.invalid` | This app cannot be connected. Nothing was sent to it. |
+| `mcp.flash.saved` | Permissions saved. |
+| `mcp.flash.revoked` | Connection revoked: the app must be approved again. |
+| `mcp.flash.discarded` | Proposed change discarded. |
+| `publishing.place.draft` | Draft |
+| `publishing.place.in_review` | In review |
+| `publishing.place.approved` | Approved |
+| `publishing.place.published` | Published |
+| `publishing.transition.submit` | Submit for review |
+| `publishing.transition.approve` | Approve |
+| `publishing.transition.publish` | Publish |
+| `publishing.transition.request_changes` | Request changes |
+| `publishing.transition.unpublish` | Unpublish |
+| `publishing.card.title` | Publishing |
+| `publishing.card.no_text` | No text in this language yet. |
+| `publishing.change.title` | Changes waiting for approval |
+| `publishing.change.help` | These changes touch something published. Open one to read it in the form: nothing changes online until you save. |
+| `publishing.change.open` | Open |
+| `publishing.change.discard` | Discard |
+| `publishing.change.notice` | %user% proposed these values on %date%. Read them, correct them if needed, then save. Nothing has changed yet. |
+| `publishing.change.yours` | The form shows the change you proposed on %date%. It is waiting for someone who may publish; what is online has not changed. |
+| `publishing.flash.done` | "%item%" (%locale%): %place%. |
+| `publishing.flash.held` | Your change of "%item%" is waiting for someone who may publish. What is online has not changed. |
+| `publishing.flash.discarded` | Change discarded. |
+| `publishing.error.language` | There is no state for the language "%locale%". |
+| `publishing.error.right` | You may not do this: it needs the right to publish. |
+| `publishing.error.no_text` | There is no text in this language yet (%locale%). |
+| `publishing.error.invalid` | Not ready to be published. %errors% |
+| `publishing.error.state` | Its state has changed since: this is no longer possible. |
+| `publishing.error.image` | The image of something published can only be changed by someone who may publish. |
+| `publishing.error.live` | This is published: only someone who may publish can change it here. Use the edit form to propose the change. |
+| `publishing.history.title` | History of "%item%" |
+| `publishing.history.button` | History |
+| `publishing.history.versions` | Versions |
+| `publishing.history.empty` | No version is kept yet: the first one is added with the next change. |
+| `publishing.history.nobody` | Outside the admin |
+| `publishing.history.by_ai` | With an AI app |
+| `publishing.history.changed` | What this version changed |
+| `publishing.history.since` | What changed since this version |
+| `publishing.history.with_current` | Compare with now |
+| `publishing.history.with_previous` | Compare with the version before |
+| `publishing.history.restore` | Restore… |
+| `publishing.history.restoring` | The form shows the version of %date%. Save to bring it back; its state does not change. |
+| `publishing.history.same` | Nothing differs. |
+| `publishing.history.first` | This is the oldest version kept. |
+| `publishing.history.before` | Before |
+| `publishing.history.after` | After |
+| `publishing.event.create` | Created |
+| `publishing.event.update` | Changed |
+| `publishing.event.proposed` | Changed, proposed by %note% |
+| `publishing.event.restore` | Restored the version of %note% |
+| `publishing.event.import` | Import |
+| `publishing.event.action` | Action "%note%" |
+| `publishing.event.outside` | Changed outside the admin |
+| `publishing.event.first` | First version kept |
+| `publishing.event.code` | Changed by the site |
+| `publishing.preview.title` | Preview of "%item%" |
+| `publishing.preview.button` | Preview |
+| `publishing.preview.help` | Whoever has a link sees the page as it is saved now or later, even unpublished, until %date%. A link cannot be cancelled before that date. |
+| `publishing.preview.duration` | How long the links work |
+| `publishing.preview.days` | %count% day(s) |
+| `publishing.preview.copy` | Copy |
+| `publishing.preview.copied` | Copied |
+| `publishing.preview.open` | Open |
+| `publishing.schedule.title` | Planned |
+| `publishing.schedule.what` | What |
+| `publishing.schedule.language` | Language |
+| `publishing.schedule.when` | When (%zone%) |
+| `publishing.schedule.plan` | Plan |
+| `publishing.schedule.cancel` | Cancel |
+| `publishing.schedule.planned` | Planned. |
+| `publishing.schedule.cancelled` | No longer planned. |
+| `publishing.schedule.past` | Choose a time in the future. |
+| `publishing.schedule.failed` | Not done: %error% |
+| `publishing.schedule.crashed` | An error occurred; the details are in the log. |
+| `editing.saved` | Kept, not saved yet |
+| `editing.open` | %user% has this open too. |
+| `editing.conflict.title` | Somebody changed these fields after you opened the page: |
+| `editing.conflict.by` | %user% changed these fields after you opened the page: |
+| `editing.conflict.help` | Nothing was saved. The form still shows your text: save again to replace theirs. |
+| `editing.conflict.compare` | See what is saved now |
+| `editing.unsaved.found` | You typed something here on %date% and did not save it. |
+| `editing.unsaved.restored` | This is the text you typed on %date%. Save to keep it. |
+| `editing.unsaved.restore` | Bring it back |
+| `editing.unsaved.discard` | Discard |
+| `sources.title` | Sources |
+| `sources.add` | Add a source |
+| `sources.edit` | Source %number% |
+| `sources.open` | Open |
+| `sources.how` | Cite a source in a text with its mark, such as [^1]. Where one is still needed, write [source?]. |
+| `sources.field.title` | Title |
+| `sources.field.author` | Author |
+| `sources.field.publisher` | Publisher |
+| `sources.field.date` | Date |
+| `sources.field.locator` | Where in the source |
+| `sources.field.url` | Web address |
+| `sources.help.date` | As it is written in the source: 1377, May 2019… |
+| `sources.help.locator` | Volume, chapter, page… |
+| `sources.problem.none` | There is no source yet. |
+| `sources.problem.unknown` | %field% cites the source %number%, which does not exist. |
+| `sources.problem.missing` | %field% still says [source?]. |
+| `sources.problem.cited` | It is still cited in: %fields%. Remove the citation first. |
+| `sources.problem.live` | This is published: only someone who may publish can change its sources. |
+| `blocks.add` | Add |
+| `blocks.up` | Move up |
+| `blocks.down` | Move down |
+| `blocks.remove` | Remove |
+| `blocks.unknown` | Block of a type that no longer exists |
+| `blocks.type.text` | Text |
+| `blocks.type.quote` | Quote |
+| `blocks.type.callout` | Callout |
+| `blocks.type.reference` | Reference |
+| `blocks.field.html` | Text |
+| `blocks.field.text` | Text |
+| `blocks.field.author` | Author |
+| `blocks.field.source` | Work |
+| `blocks.field.kind` | Kind |
+| `blocks.field.title` | Title |
+| `blocks.field.url` | Web address |
+| `blocks.kind.note` | Note |
+| `blocks.kind.tip` | Tip |
+| `blocks.kind.warning` | Warning |
+| `comments.title` | Comments of the team |
+| `comments.selected` | Comment on the selection |
+| `comments.new` | New comment (never public) |
+| `comments.about` | About |
+| `comments.whole` | The whole record |
+| `comments.add` | Comment |
+| `comments.answer` | Answer |
+| `comments.send` | Send |
+| `comments.resolve` | Resolve |
+| `comments.reopen` | Reopen |
+| `comments.resolved` | Resolved by %user% |
+| `comments.open` | {1}One open comment\|]1,Inf]%count% open comments |
+| `media.title` | Images |
+| `media.choose` | Choose from the library |
+| `media.chosen` | Chosen: it is used when you save. |
+| `media.gone` | This image is no longer in the library. |
+| `media.upload` | Add images |
+| `media.add` | Upload |
+| `media.search` | Search |
+| `media.undescribed` | Without alternative text |
+| `media.no_alt` | No alternative text |
+| `media.empty` | No image found. |
+| `media.alt` | Alternative text |
+| `media.alt_help` | What the image shows, for those who cannot see it. |
+| `media.credit` | Credit |
+| `media.licence` | Licence |
+| `media.licence_help` | For example CC BY 4.0. |
+| `media.usage` | Where it is used |
+| `media.unused` | Nothing uses this image. |
+| `media.used_elsewhere` | An older version, or a record you cannot see, uses this image. |
+| `moderation.title` | Status of the comments |
+| `moderation.all` | All |
+| `moderation.approve` | Approve |
+| `moderation.spam` | Spam |
+| `moderation.pending` | Back to pending |
+| `moderation.status.pending` | Pending |
+| `moderation.status.approved` | Approved |
+| `moderation.status.spam` | Spam |
+| `moderation.done.pending` | Back to pending: %number%. |
+| `moderation.done.approved` | Approved: %number%. |
+| `moderation.done.spam` | Marked as spam: %number%. |
+| `two_factor.title` | Two-factor login |
+| `two_factor.ask_title` | One more step |
+| `two_factor.ask` | Type the code your authenticator app shows, or one of your recovery codes. |
+| `two_factor.code` | Code |
+| `two_factor.log_in` | Log in |
+| `two_factor.wrong` | This code is not right, or it was already used. Wait for the next one and try again. |
+| `two_factor.locked` | Too many wrong codes. Try again in 15 minutes. |
+| `two_factor.required` | This admin asks everyone for two steps. Set yours up to continue. |
+| `two_factor.intro` | After your password, you will type a code from your phone. Someone who learns your password then cannot log in. |
+| `two_factor.scan` | Scan this image with an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password…). |
+| `two_factor.type` | Or type this key in the app: |
+| `two_factor.confirm` | Type the code the app shows. |
+| `two_factor.enable` | Turn on |
+| `two_factor.on` | Two-factor login is on. |
+| `two_factor.save_codes` | Keep these recovery codes somewhere safe, away from your phone. Each one replaces a code once, if you lose the phone. They are not shown again. |
+| `two_factor.saved` | I have saved them |
+| `two_factor.left` | Recovery codes left: %number%. |
+| `two_factor.renew` | New recovery codes |
+| `two_factor.disable` | Turn off |
+| `two_factor.again` | Set up another phone |

@@ -163,6 +163,15 @@ final class ImportTest extends WebTestCase
         $this->assertSame($count + 1, $articles->count());
     }
 
+    public function testANameThatStartsWithANumberIsNoId(): void
+    {
+        $token = $this->upload("Name;Cat\nBrand new;2 rivers\n");
+        $this->browser->request('POST', '/admin/article/import', ['_token' => $token, '_step' => 'import', 'settings' => [
+            'fields' => ['title' => ['column' => 'Name'], 'category' => ['column' => 'Cat'], 'status' => ['column' => '__fixed', 'rules' => 'draft']], 'mode' => 'create', 'createMissing' => '1',
+        ]]);
+        $this->assertSame('2 rivers', $this->em()->getRepository(Article::class)->findOneBy(['title' => 'Brand new'])?->getCategory()?->getName());
+    }
+
     /** Settings saved as a profile, downloaded as JSON, applied to the next file; the import is listed and undone. */
     public function testProfilesHistoryAndUndo(): void
     {

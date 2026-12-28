@@ -1,0 +1,172 @@
+{#-
+    "AI apps" page of the MCP module. Receives `ready` (its tables exist), `url`, `sections` (HTML of AppsSection services),
+    `permissions`, `levels`, `grants`, `changes` ({change, url}) and `calls`.
+    @block mcp_connect: The address to give to an AI app.
+    @block mcp_changes: Changes proposed by AI apps that wait for a person.
+    @block mcp_permissions: The table saying what AI apps may do.
+    @block mcp_connections: The connected apps, with the button that revokes them.
+    @block mcp_activity: The latest calls.
+-#}
+{% extends admin_layout() %}
+{% trans_default_domain 'AjroudAdmin' %}
+
+{% block page_title %}{{ 'mcp.title'|trans }}{% endblock %}
+
+{% block content %}
+    {% if not ready %}
+        <div class="alert alert-warning" role="alert">{{ admin_icon('bi:exclamation-triangle') }} {{ 'mcp.migrate'|trans }}</div>
+    {% endif %}
+
+    {% block mcp_connect %}
+        <section class="card admin-card mb-3">
+            <h2 class="card-header h6">{{ 'mcp.connect.title'|trans }}</h2>
+            <div class="card-body">
+                <p class="mb-2">{{ 'mcp.connect.help'|trans }}</p>
+                <p class="mb-0" dir="ltr"><code class="user-select-all">{{ url }}</code></p>
+            </div>
+        </section>
+    {% endblock %}
+
+    {% for section in sections %}{{ section|raw }}{% endfor %}
+
+    {% block mcp_changes %}
+        {% if changes is not empty %}
+            <section class="card admin-card mb-3" id="changes">
+                <h2 class="card-header h6">{{ 'mcp.change.title'|trans }} <span class="badge text-bg-warning">{{ changes|length }}</span></h2>
+                <div class="card-body">
+                    <p class="small text-body-secondary">{{ 'mcp.change.help'|trans }}</p>
+                    {% for row in changes %}
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 border-top py-2">
+                            <div>
+                                <code>{{ row.change.admin }}{{ row.change.record ? ' #' ~ row.change.record }}</code>
+                                {% if not row.change.record %}<span class="badge text-bg-secondary">{{ 'mcp.change.new'|trans }}</span>{% endif %}
+                                <span class="small text-body-secondary">{{ row.change.app }} · {{ row.change.username }} · {{ admin_format_date(row.change.createdAt, true) }}</span>
+                            </div>
+                            <form method="post" action="{{ path('ajroud_admin_mcp_apps_discard', {id: row.change.id}) }}" class="d-flex gap-2">
+                                <input type="hidden" name="_token" value="{{ csrf_token(csrf_id) }}">
+                                {% if row.url %}<a class="btn btn-sm btn-primary" href="{{ row.url }}">{{ 'mcp.change.open'|trans }}</a>{% endif %}
+                                <button class="btn btn-sm btn-outline-danger">{{ 'mcp.change.discard'|trans }}</button>
+                            </form>
+                        </div>
+                    {% endfor %}
+                </div>
+            </section>
+        {% endif %}
+    {% endblock %}
+
+    {% block mcp_permissions %}
+        <form method="post" action="{{ path('ajroud_admin_mcp_apps_permissions') }}" class="card admin-card mb-3">
+            <input type="hidden" name="_token" value="{{ csrf_token(csrf_id) }}">
+            <h2 class="card-header h6">{{ 'mcp.permissions.title'|trans }}</h2>
+            <div class="card-body">
+                <p class="small text-body-secondary">{{ 'mcp.permissions.help'|trans }}</p>
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle mb-3">
+                        <thead>
+                            <tr>
+                                <th scope="col">{{ 'mcp.permissions.subject'|trans }}</th>
+                                {% for level in levels %}<th scope="col" class="text-center">{{ ('mcp.level.' ~ level.value)|trans }}</th>{% endfor %}
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for name, row in permissions %}
+                                <tr>
+                                    <th scope="row" class="fw-normal">{{ row.label }}<div class="small text-body-secondary"><code>{{ name }}</code></div></th>
+                                    {% for level in levels %}
+                                        <td class="text-center">
+                                            <input type="radio" class="form-check-input" name="access[{{ name }}]" value="{{ level.value }}" aria-label="{{ row.label }}: {{ ('mcp.level.' ~ level.value)|trans }}"
+                                                {{ row.level == level ? 'checked' }} {{ level in row.levels ? '' : 'disabled' }}>
+                                        </td>
+                                    {% endfor %}
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <button class="btn btn-primary" {{ ready ? '' : 'disabled' }}>{{ 'crud.save'|trans }}</button>
+            </div>
+        </form>
+    {% endblock %}
+
+    {% block mcp_connections %}
+        <section class="card admin-card mb-3">
+            <h2 class="card-header h6">{{ 'mcp.connections.title'|trans }}</h2>
+            <div class="card-body">
+                {% if grants is empty %}
+                    <p class="text-body-secondary mb-0">{{ 'mcp.connections.empty'|trans }}</p>
+                {% else %}
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th scope="col">{{ 'mcp.connections.app'|trans }}</th>
+                                    <th scope="col">{{ 'mcp.connections.user'|trans }}</th>
+                                    <th scope="col">{{ 'mcp.connections.created'|trans }}</th>
+                                    <th scope="col">{{ 'mcp.connections.last_used'|trans }}</th>
+                                    <th scope="col">{{ 'mcp.connections.status'|trans }}</th>
+                                    <th scope="col"><span class="visually-hidden">{{ 'mcp.connections.revoke'|trans }}</span></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for grant in grants %}
+                                    <tr>
+                                        <td>{{ grant.client.name }}<div class="small text-body-secondary">{{ grant.redirectUri|split('/')[2] ?? '' }}</div></td>
+                                        <td>{{ grant.username }}</td>
+                                        <td>{{ admin_format_date(grant.createdAt, true) }}</td>
+                                        <td>{{ grant.lastUsedAt ? admin_format_date(grant.lastUsedAt, true) : '—' }}</td>
+                                        <td><span class="badge text-bg-{{ grant.status == 'active' ? 'success' : 'secondary' }}">{{ ('mcp.connections.status_' ~ grant.status)|trans }}</span></td>
+                                        <td class="text-end">
+                                            {% if grant.status == 'active' %}
+                                                <form method="post" action="{{ path('ajroud_admin_mcp_apps_revoke', {id: grant.id}) }}">
+                                                    <input type="hidden" name="_token" value="{{ csrf_token(csrf_id) }}">
+                                                    <button class="btn btn-sm btn-outline-danger">{{ 'mcp.connections.revoke'|trans }}</button>
+                                                </form>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% endif %}
+            </div>
+        </section>
+    {% endblock %}
+
+    {% block mcp_activity %}
+        <section class="card admin-card">
+            <h2 class="card-header h6">{{ 'mcp.activity.title'|trans }}</h2>
+            <div class="card-body">
+                <p class="small text-body-secondary">{{ 'mcp.activity.help'|trans }}</p>
+                {% if calls is not empty %}
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th scope="col">{{ 'mcp.activity.date'|trans }}</th>
+                                    <th scope="col">{{ 'mcp.connections.app'|trans }}</th>
+                                    <th scope="col">{{ 'mcp.connections.user'|trans }}</th>
+                                    <th scope="col">{{ 'mcp.activity.tool'|trans }}</th>
+                                    <th scope="col">{{ 'mcp.activity.record'|trans }}</th>
+                                    <th scope="col">{{ 'mcp.activity.fields'|trans }}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for call in calls %}
+                                    <tr>
+                                        <td class="text-nowrap">{{ admin_format_date(call.createdAt, true) }}</td>
+                                        <td>{{ call.app }}</td>
+                                        <td>{{ call.username }}</td>
+                                        <td><code>{{ call.tool }}</code>{% if call.failed %} <span class="badge text-bg-warning">{{ 'mcp.activity.failed'|trans }}</span>{% endif %}</td>
+                                        <td>{{ call.subject }}{{ call.record ? ' #' ~ call.record }}</td>
+                                        <td class="small">{{ call.fields|join(', ') }}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% endif %}
+            </div>
+        </section>
+    {% endblock %}
+{% endblock %}

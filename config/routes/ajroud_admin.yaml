@@ -4,3 +4,8 @@ ajroud_admin:
     resource: .
     type: ajroud_admin
     prefix: /admin
+
+# AI apps (MCP server and its OAuth login): no route unless a module turns ajroud_admin.mcp on (modules/mcp does).
+ajroud_admin_mcp:
+    resource: .
+    type: ajroud_admin_mcp

@@ -1,0 +1,16 @@
+{#- Pending, approved and spam above the list of an admin that extends ModerationAdmin. Receives `resource` and `list`. -#}
+{%- trans_default_domain 'AjroudAdmin' -%}
+{%- set moderation = admin_moderation(resource) -%}
+{%- if moderation %}
+<nav class="mb-3" aria-label="{{ 'moderation.title'|trans }}">
+    <ul class="nav nav-pills">
+        {% for status in moderation.statuses %}
+            {% set active = (list.filters[moderation.property] ?? null) == status.value %}
+            <li class="nav-item">
+                <a class="nav-link{{ active ? ' active' }}"{% if active %} aria-current="page"{% endif %} href="?{{ {filter: {(moderation.property): status.value}}|url_encode }}">{{ status|trans }} <span class="badge {{ status.value == 'pending' and moderation.counts.pending ? 'text-bg-warning' : 'text-bg-secondary' }}">{{ admin_format_number(moderation.counts[status.value]) }}</span></a>
+            </li>
+        {% endfor %}
+        <li class="nav-item"><a class="nav-link{{ (list.filters[moderation.property] ?? null) is null ? ' active' }}" href="?">{{ 'moderation.all'|trans }}</a></li>
+    </ul>
+</nav>
+{% endif -%}

@@ -2,9 +2,11 @@
 
 Lets AI agents (Claude, ChatGPT, Microsoft Copilot Studio, VS Code, Codex, Gemini CLI, Cursor, any [Model Context Protocol](https://modelcontextprotocol.io) client) read and change the install's data: website content, requests, prospects, clients, quotes, invoices. The module also unlocks writing through the data API itself (`POST`/`PATCH`, read-only in the Community edition: `ApiWrites` provides `App\Api\ContentApiWrites`). The MCP server is a thin layer over the data API ([docs/08-content-api.md](../../docs/08-content-api.md)): same token, same resources, same validation, same write log.
 
+The generic half lives in the admin bundle's MCP module (MIT, [how-to](../../packages/admin-bundle/docs/how-to/connect-ai-apps.md)): the protocol, the OAuth login, the permissions page and the activity log. This module turns it on (`McpBundle::prependExtension()`) and adds what is specific to the Suite: the data API's tools (`McpTools`, `McpOps`), the prompts (`McpPrompts`), the permission table by API resource (`ResourceSubjects`) and the review of AI changes (`AgentReviews`, `ReviewSection`). The bundle's own tools, made from the admins, stay off here (`admin_tools: false`).
+
 ## Endpoint
 
-`POST /api/content/_mcp`, Streamable HTTP transport (JSON answers, no streaming, no session), protocol versions 2025-06-18 and 2025-03-26.
+`POST /api/content/_mcp`, Streamable HTTP transport (JSON answers, no streaming, no session), protocol versions 2026-07-28, 2025-11-25, 2025-06-18 and 2025-03-26. Arguments are checked against each tool's schema: an unknown argument or a wrong type is refused with what is accepted.
 Authentication: `Authorization: Bearer <CONTENT_API_TOKEN>`. Set the env vars `CONTENT_API_TOKEN` (random, 32+ characters, e.g. `openssl rand -hex 32`) and `CONTENT_API_USER` (the admin username the agent acts as, recorded as author of each change). Either one empty = every call answers 401. The token reads personal and financial data: keep it like the admin password.
 
 ## Tools
@@ -78,13 +80,13 @@ How it works, for reviewers:
 
 | Step | Endpoint | Notes |
 |---|---|---|
-| Discovery | 401 from `/api/content/*` with `WWW-Authenticate: Bearer resource_metadata=…`; `/.well-known/oauth-protected-resource/api/content/_mcp` (RFC 9728); `/.well-known/oauth-authorization-server` (RFC 8414) | `OAuthMetadataController` |
-| Registration | `POST /oauth/register` (RFC 7591) | Open, grants nothing. Up to 10 redirect URIs: https, http on localhost, or a known desktop app's scheme (`OAuthController::APP_SCHEMES`: Cursor, VS Code). Clients nobody approved within a day are deleted |
+| Discovery | 401 from `/api/content/*` with `WWW-Authenticate: Bearer resource_metadata=…`; `/.well-known/oauth-protected-resource/api/content/_mcp` (RFC 9728); `/.well-known/oauth-authorization-server` (RFC 8414) | the metadata announces both ways of identifying an app |
+| Identification | A metadata document (the app's `client_id` is an https address, as Claude does), or `POST /oauth/register` (RFC 7591) | Registration is open and grants nothing. Up to 10 redirect URIs: https, http on localhost, or a known desktop app's scheme (`ajroud_admin.mcp.redirect_schemes`: Cursor, VS Code). Apps nobody approved within a day are deleted |
 | Consent | `GET/POST /oauth/authorize` | `ROLE_ADMIN`, CSRF, exact redirect URI match (only the port of a loopback address may differ, RFC 8252: VS Code and Codex pick a free one at login), PKCE S256 required, code valid 5 minutes, once |
-| Tokens | `POST /oauth/token` | `authorization_code` and `refresh_token`. Access token 1 hour, refresh token 30 days, both replaced at each refresh. Only SHA-256 hashes are stored (`mcp_grant`) |
+| Tokens | `POST /oauth/token` | `authorization_code` and `refresh_token`. Access token 1 hour, refresh token 30 days, both replaced at each refresh; a code or refresh token used twice closes the connection. Bound to this site's address. Only SHA-256 hashes are stored (`mcp_grant`) |
 | Revocation | `POST /oauth/revoke` (RFC 7009), or *Revoke* in the admin | |
 
-The core only knows the interface `App\Api\AgentAccess` (`AgentTokens` implements it): `ContentApiAuthenticator` accepts the agents' tokens besides `CONTENT_API_TOKEN` and `ContentApiController` checks the permissions, so the REST API and the MCP tools apply the same limits. `CONTENT_API_TOKEN` itself is not limited by the permissions (scripts, the owner's Claude Code). Tables `mcp_client`, `mcp_grant`, `mcp_permission`: migration `Version20261213120000` (Paramètres → Migrations); before it runs, agents simply cannot connect.
+The core only knows the interface `App\Api\AgentAccess` (`AgentTokens` implements it): `ContentApiAuthenticator` accepts the agents' tokens besides `CONTENT_API_TOKEN` and `ContentApiController` checks the permissions, so the REST API and the MCP tools apply the same limits. `CONTENT_API_TOKEN` itself is not limited by the permissions (scripts, the owner's Claude Code). Tables `mcp_client`, `mcp_grant`, `mcp_permission`: migration `Version20261213120000`; `mcp_call` (activity log, 90 days, names only), `admin_change` (unused here) and new columns: `Version20261230090000`. Run the latter **before** deploying the code that needs it: until it has run, connected apps get `503` (they keep their login) and only `CONTENT_API_TOKEN` works.
 
 ## AI changes are reviewed
 
@@ -122,6 +124,6 @@ Claude Desktop / other clients (`mcpServers` JSON):
 
 ## How it works
 
-`Controller/McpController` handles JSON-RPC (`initialize`, `ping`, `tools/list`, `tools/call`, notifications answered 202). `McpTools` turns each tool call into a sub-request to the data API, so the API's rules apply unchanged. The route sits under the `content_api` firewall of `config/packages/security.yaml` (pattern `^/api/content`), which the core already has.
+The admin bundle handles the protocol; `McpTools` turns each tool call into a sub-request to the data API, so the API's rules apply unchanged. The route sits under the `content_api` firewall of `config/packages/security.yaml` (pattern `^/api/content`), which the core already has.
 
-Tests: `modules/mcp/tests/McpTest.php`, `modules/mcp/tests/AgentOAuthTest.php` (the whole OAuth flow).
+Tests: `modules/mcp/tests/McpTest.php`, `modules/mcp/tests/AgentOAuthTest.php` (the apps we document), `modules/mcp/tests/BundleModuleTest.php` (connections made before the move); the bundle tests the login and the protocol themselves.

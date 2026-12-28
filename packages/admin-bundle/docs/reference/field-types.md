@@ -31,6 +31,7 @@ Generated from `FieldType`. The display template is resolved as described in [te
 | `list` | `$fields->list()` | A list of strings (JSON or simple_array column), edited one item per line, shown as badges. | `ListType` | contains the text (case-insensitive) | `field/list.html.twig` |
 | `image` | `$fields->image()` | An image file: the column keeps what FileStorage returns (a path by default); uploaded, replaced or removed in forms, shown as a thumbnail. | `FileType` | has an image / has none | `field/image.html.twig` |
 | `children` | `$fields->children()` | The records pointing to this one (inverse one-to-many), listed on the detail page with edit, delete and add buttons that open the child admin in a dialog. | — | not filterable | `field/children.html.twig` |
+| `blocks` | `$fields->blocks()` | Content blocks in an order the editor chooses: text, quote, callout, reference, and your own types. A text column holds their JSON. | `BlocksType` | contains the text (case-insensitive) | `field/blocks.html.twig` |
 
 ## Guessing
 

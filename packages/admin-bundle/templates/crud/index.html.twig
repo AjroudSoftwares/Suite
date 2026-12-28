@@ -1,5 +1,7 @@
 {#-
     List page of an admin. Receives `resource` and `list` (items, total, page, sort, search, filters).
+    @block list_held: Changes that wait for someone who may publish, only shown to them (admins with a workflow).
+    @block list_moderation: Pending, approved and spam (admins that extend ModerationAdmin).
     @block list_toolbar: Search box, filter panel, import and export buttons above the table.
     @block list_batch: The "selected rows" bar (batch actions), shown when rows are selected.
     @block list_table: The table, or the empty state when there are no rows.
@@ -26,6 +28,10 @@
 {% endblock %}
 
 {% block content %}
+    {% block list_held %}
+        {% if resource.config.getPublishing() %}{{ include(admin_template('publishing/_held.html.twig', resource.name), {changes: admin_held_changes(resource)}) }}{% endif %}
+    {% endblock %}
+    {% block list_moderation %}{{ include(admin_template('moderation/_tabs.html.twig', resource.name)) }}{% endblock %}
     <div class="card admin-card admin-list">
         {% block list_toolbar %}
             <div class="admin-toolbar">
@@ -81,7 +87,7 @@
                         <span class="admin-batchbar-count" data-admin-selected-count data-label="{{ 'crud.selected'|trans({'%count%': '#'}) }}"></span>
                         {% for action in batch_actions %}
                             <button type="submit" class="btn btn-sm btn-outline-{{ action.style }}" formaction="{{ admin_action_path(resource, action) }}">
-                                {%- if action.icon %}{{ admin_icon(action.icon) }}{% endif %}<span>{{ action.label|trans({}, action.name == 'delete-selected' ? 'AjroudAdmin' : 'messages') }}</span>
+                                {%- if action.icon %}{{ admin_icon(action.icon) }}{% endif %}<span>{{ action.label|trans({}, action.domain) }}</span>
                             </button>
                         {% endfor %}
                     </div>
@@ -134,7 +140,7 @@
                                         {% endif %}
                                         {% for field in resource.indexFields %}
                                             <td data-label="{{ admin_field_label(resource, field) }}">
-                                                {% set display = include(admin_field_template(resource, field), {field: field, value: admin_value(entity, field), entity: entity, resource: resource, page: 'index'}) %}
+                                                {% set display %}{{ include(admin_field_template(resource, field), {field: field, value: admin_value(entity, field), entity: entity, resource: resource, page: 'index'}) }}{% endset %}
                                                 {% if field.isEditableInList() and can_edit %}
                                                     <div class="admin-inline" data-admin-inline="{{ admin_inline_path(resource, entity, field) }}"{% if field.type.value == 'boolean' %} data-admin-inline-toggle{% endif %} tabindex="0" title="{{ 'crud.inline.edit'|trans }}">{{ display }}</div>
                                                 {% else %}

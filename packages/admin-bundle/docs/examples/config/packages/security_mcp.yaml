@@ -1,0 +1,10 @@
+# config/packages/security.yaml
+security:
+    firewalls:
+        # Before "main". The pattern is ajroud_admin.mcp.path; the provider is the one of the admin's users.
+        mcp:
+            pattern: ^/mcp$
+            stateless: true
+            provider: users
+            custom_authenticators: [AjroudSoftwares\AdminBundle\Mcp\McpAuthenticator]
+            entry_point: AjroudSoftwares\AdminBundle\Mcp\McpAuthenticator

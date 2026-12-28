@@ -50,13 +50,14 @@ abstract class Admin
 
     /**
      * Runs when the create ($creating) or edit form was submitted and is valid, before the record is saved: set
-     * computed values, stamp, sign. Throwing stops the save.
+     * computed values, stamp, sign. It runs in the transaction that saves the record and its translations: throwing
+     * stops the save and undoes what was written.
      */
     public function beforeSave(object $entity, bool $creating): void
     {
     }
 
-    /** Runs once the record from the create or edit form is saved: send an email, dispatch a message. */
+    /** Runs once the record from the create or edit form is saved and committed: send an email, dispatch a message. */
     public function afterSave(object $entity, bool $creating): void
     {
     }

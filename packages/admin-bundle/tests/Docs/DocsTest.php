@@ -7,6 +7,8 @@ namespace AjroudSoftwares\AdminBundle\Tests\Docs;
 use AjroudSoftwares\AdminBundle\Tools\DocsGenerator;
 use AjroudSoftwares\AdminBundle\Twig\AdminExtension;
 use AjroudSoftwares\AdminBundle\Twig\CrudExtension;
+use AjroudSoftwares\AdminBundle\Twig\PublishingExtension;
+use AjroudSoftwares\AdminBundle\Twig\ContentExtension;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Twig\Environment;
 
@@ -31,7 +33,7 @@ final class DocsTest extends KernelTestCase
         self::bootKernel();
         $twig = self::getContainer()->get('twig');
         $this->assertInstanceOf(Environment::class, $twig);
-        foreach ([AdminExtension::class, CrudExtension::class] as $class) {
+        foreach ([AdminExtension::class, CrudExtension::class, PublishingExtension::class, ContentExtension::class] as $class) {
             foreach ($twig->getExtension($class)->getFunctions() as $function) {
                 $this->assertMatchesRegularExpression('/^#{2,3} ' . preg_quote($function->getName(), '/') . '$/m', $page, $function->getName() . ' needs a section in docs/reference/twig-functions.md');
             }

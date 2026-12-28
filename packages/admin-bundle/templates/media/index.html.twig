@@ -1,0 +1,47 @@
+{#-
+    The media library. Receives `items` (Media), `total`, `page`, `pages`, `search`, `undescribed`, `errors` (refused files) and `types` (accepted image types).
+    @block media_upload: The form that adds images.
+    @block media_items: The images, each linking to its page.
+-#}
+{% extends admin_layout() %}
+{% trans_default_domain 'AjroudAdmin' %}
+
+{% block page_title %}{{ 'media.title'|trans }}{% endblock %}
+
+{% block content %}
+    {% if errors %}
+        <div class="alert alert-danger" role="alert" tabindex="-1" data-admin-focus><ul class="mb-0">{% for error in errors %}<li dir="auto">{{ error }}</li>{% endfor %}</ul></div>
+    {% endif %}
+    {% block media_upload %}
+        <form method="post" enctype="multipart/form-data" class="card admin-card mb-3">
+            <div class="card-body d-flex flex-wrap align-items-end gap-2">
+                <input type="hidden" name="_token" value="{{ csrf_token('ajroud_admin_media') }}">
+                <div class="flex-grow-1">
+                    <label class="form-label" for="media-files">{{ 'media.upload'|trans }}</label>
+                    <input class="form-control" type="file" id="media-files" name="files[]" multiple required accept="{{ types|join(',') }}">
+                    <div class="form-text">{{ 'crud.image_types'|trans }}</div>
+                </div>
+                <button class="btn btn-primary">{{ 'media.add'|trans }}</button>
+            </div>
+        </form>
+    {% endblock %}
+    {{ include(admin_template('media/_search.html.twig')) }}
+    {% block media_items %}
+        {% if items %}
+            <ul class="admin-media-grid">
+                {% for media in items %}
+                    <li>
+                        <a href="{{ path('ajroud_admin_media_edit', {id: media.id}) }}" data-admin-modal>
+                            <img src="{{ admin_upload_url(media.file) }}" alt="" loading="lazy">
+                            <span dir="auto">{{ media.alt(app.request.locale) ?: media.name }}</span>
+                            {% if not media.described %}<small class="text-warning-emphasis">{{ 'media.no_alt'|trans }}</small>{% endif %}
+                        </a>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p class="text-body-secondary">{{ 'media.empty'|trans }}</p>
+        {% endif %}
+    {% endblock %}
+    {{ include(admin_template('media/_pages.html.twig')) }}
+{% endblock %}

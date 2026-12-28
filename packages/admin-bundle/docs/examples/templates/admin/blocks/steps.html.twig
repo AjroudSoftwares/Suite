@@ -1,0 +1,4 @@
+{# templates/admin/blocks/steps.html.twig #}
+<ol class="block block-steps">
+    {% for step in block.items|default('')|split('\n')|filter(step => step|trim) %}<li>{{ step|trim }}</li>{% endfor %}
+</ol>

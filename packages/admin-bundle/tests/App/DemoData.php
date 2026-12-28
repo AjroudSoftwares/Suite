@@ -7,10 +7,12 @@ namespace AjroudSoftwares\AdminBundle\Tests\App;
 use App\Entity\Article;
 use App\Entity\ArticleStatus;
 use App\Entity\Category;
+use App\Entity\Guide;
+use App\Entity\GuideStatus;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
 
-/** Recreates the demo database: 3 categories, 25 visible articles and 1 archived one. */
+/** Recreates the demo database: 3 categories, 25 visible articles and 1 archived one, 3 guides for the publishing module. */
 final class DemoData
 {
     public static function load(EntityManagerInterface $em): void
@@ -34,6 +36,9 @@ final class DemoData
                 ->setCategory($categories[$i % 3]));
         }
         $em->persist((new Article())->setTitle('Old archived article')->setStatus(ArticleStatus::Archived));
+        foreach (['Published guide' => GuideStatus::Published, 'Guide in review' => GuideStatus::InReview, 'Draft guide' => GuideStatus::Draft] as $title => $status) {
+            $em->persist((new Guide())->setTitle($title)->setBody("Text of $title.")->setStatus($status));
+        }
         $em->flush();
         $em->clear();
     }

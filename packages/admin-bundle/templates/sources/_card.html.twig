@@ -1,0 +1,22 @@
+{#- Sources of a record, and what is missing before it can be published. Receives `resource` and `entity`. -#}
+{%- trans_default_domain 'AjroudAdmin' -%}
+{%- set route = resource.metadata.routePrefix ~ 'source' -%}
+<section class="card admin-card mb-3" aria-labelledby="admin-sources">
+    <div class="card-header d-flex align-items-center justify-content-between gap-2">
+        <h2 class="h6 mb-0" id="admin-sources">{{ 'sources.title'|trans }}</h2>
+        {% if admin_can(resource, 'edit') %}<a class="btn btn-sm btn-outline-secondary" href="{{ path(route ~ '_new', {id: admin_id(entity)}) }}" data-admin-modal>{{ admin_icon('bi:plus-lg') }}<span>{{ 'sources.add'|trans }}</span></a>{% endif %}
+    </div>
+    <div class="card-body">
+        {% for problem in admin_source_problems(resource, entity) %}<p class="text-warning-emphasis d-flex gap-2">{{ admin_icon('bi:exclamation-triangle', {class: 'admin-icon mt-1'}) }}<span>{{ problem }}</span></p>{% endfor %}
+        {% for source in admin_sources(entity) %}
+            {% if loop.first %}<ul class="list-unstyled d-grid gap-2 mb-2">{% endif %}
+            <li class="d-flex gap-2">
+                <code>[^{{ source.number }}]</code>
+                <span class="me-auto" dir="auto">{{ source }}{% if source.url %} · <a href="{{ source.url }}" target="_blank" rel="noopener noreferrer">{{ 'sources.open'|trans }}</a>{% endif %}</span>
+                {% if admin_can(resource, 'edit') %}<a href="{{ path(route, {id: admin_id(entity), number: source.number}) }}" data-admin-modal aria-label="{{ 'sources.edit'|trans({'%number%': source.number}) }}">{{ admin_icon('bi:pencil') }}</a>{% endif %}
+            </li>
+            {% if loop.last %}</ul>{% endif %}
+        {% endfor %}
+        <p class="small text-body-secondary mb-0">{{ 'sources.how'|trans }}</p>
+    </div>
+</section>

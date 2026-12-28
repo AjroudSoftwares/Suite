@@ -4,7 +4,7 @@
     "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
     "This file is @generated automatically"
   ],
-  "content-hash": "1e0a975c6adf38c1090243ec27f6674c",
+  "content-hash": "4f2e249cd76d7043bd19c39bc1bf2ee8",
   "packages": [
     {
       "name": "ajroudsoftwares/admin-bundle",
@@ -12,7 +12,7 @@
       "dist": {
         "type": "path",
         "url": "packages/admin-bundle",
-        "reference": "d49ab8af92a78a6dfac3fe06a01cfe64324bdeb1"
+        "reference": "eb7c8e251a506d234bc5affbed4877ea05d8d564"
       },
       "require": {
         "doctrine/dbal": "^4.5",
@@ -20,6 +20,7 @@
         "doctrine/orm": "^3.8",
         "ext-intl": "*",
         "php": ">=8.5",
+        "psr/log": "^3.0",
         "symfony/asset": "^8.1",
         "symfony/asset-mapper": "^8.1",
         "symfony/config": "^8.1",
@@ -39,7 +40,9 @@
         "symfony/property-access": "^8.1",
         "symfony/routing": "^8.1",
         "symfony/security-bundle": "^8.1",
+        "symfony/security-core": "^8.1",
         "symfony/security-csrf": "^8.1",
+        "symfony/security-http": "^8.1",
         "symfony/string": "^8.1",
         "symfony/translation": "^8.1",
         "symfony/twig-bundle": "^8.1",
@@ -53,11 +56,18 @@
         "symfony/browser-kit": "^8.1",
         "symfony/css-selector": "^8.1",
         "symfony/error-handler": "^8.1.5",
+        "symfony/http-client": "^8.1",
+        "symfony/rate-limiter": "^8.1",
+        "symfony/workflow": "^8.1",
         "symfony/yaml": "^8.1"
       },
       "suggest": {
+        "ext-sodium": "Two-factor login: encrypts the keys of the authenticator apps (part of PHP)",
         "ext-zip": "Excel (.xlsx) import and export",
-        "gedmo/doctrine-extensions": "Translatable fields as language tabs (Gedmo Translatable)"
+        "gedmo/doctrine-extensions": "Translatable fields as language tabs (Gedmo Translatable)",
+        "symfony/http-client": "Site search with Meilisearch; MCP module: AI apps that identify themselves with a metadata document, such as Claude",
+        "symfony/rate-limiter": "MCP module: limit of requests per minute (needed unless mcp.rate_limit is 0)",
+        "symfony/workflow": "Publishing module: draft, in review, approved, published"
       },
       "type": "symfony-bundle",
       "autoload": {
@@ -76,6 +86,12 @@
           "@php vendor/bin/phpstan analyse --no-progress",
           "@php vendor/bin/phpunit",
           "@php bin/docs-generate --check"
+        ],
+        "screenshots": [
+          "@php tools/screenshots.php"
+        ],
+        "performance": [
+          "@php tools/performance.php"
         ]
       },
       "license": [
@@ -1624,16 +1640,16 @@
     },
     {
       "name": "egulias/email-validator",
-      "version": "4.0.5",
+      "version": "4.0.7",
       "source": {
         "type": "git",
         "url": "https://github.com/egulias/EmailValidator.git",
-        "reference": "9bef884e12278a7b89b64adbfb9379c021d3c102"
+        "reference": "e5e9c9f956ab8539002cc7c5569f119cd7b599b5"
       },
       "dist": {
         "type": "zip",
-        "url": "https://api.github.com/repos/egulias/EmailValidator/zipball/9bef884e12278a7b89b64adbfb9379c021d3c102",
-        "reference": "9bef884e12278a7b89b64adbfb9379c021d3c102",
+        "url": "https://api.github.com/repos/egulias/EmailValidator/zipball/e5e9c9f956ab8539002cc7c5569f119cd7b599b5",
+        "reference": "e5e9c9f956ab8539002cc7c5569f119cd7b599b5",
         "shasum": ""
       },
       "require": {
@@ -1679,7 +1695,7 @@
       ],
       "support": {
         "issues": "https://github.com/egulias/EmailValidator/issues",
-        "source": "https://github.com/egulias/EmailValidator/tree/4.0.5"
+        "source": "https://github.com/egulias/EmailValidator/tree/4.0.7"
       },
       "funding": [
         {
@@ -1687,7 +1703,7 @@
           "type": "github"
         }
       ],
-      "time": "2026-11-22T16:52:20+00:00"
+      "time": "2026-12-28T15:37:14+00:00"
     },
     {
       "name": "gedmo/doctrine-extensions",
@@ -14040,6 +14056,96 @@
         }
       ],
       "time": "2026-12-16T07:51:08+00:00"
+    },
+    {
+      "name": "symfony/workflow",
+      "version": "v8.1.14",
+      "source": {
+        "type": "git",
+        "url": "https://github.com/symfony/workflow.git",
+        "reference": "de689143d2514c995b1df045a019345b286b2395"
+      },
+      "dist": {
+        "type": "zip",
+        "url": "https://api.github.com/repos/symfony/workflow/zipball/de689143d2514c995b1df045a019345b286b2395",
+        "reference": "de689143d2514c995b1df045a019345b286b2395",
+        "shasum": ""
+      },
+      "require": {
+        "php": ">=8.4.1"
+      },
+      "require-dev": {
+        "psr/log": "^1|^2|^3",
+        "symfony/config": "^7.4|^8.0",
+        "symfony/console": "^7.4|^8.0",
+        "symfony/dependency-injection": "^7.4|^8.0",
+        "symfony/error-handler": "^7.4|^8.0",
+        "symfony/event-dispatcher": "^7.4|^8.0",
+        "symfony/expression-language": "^7.4|^8.0",
+        "symfony/http-kernel": "^7.4|^8.0",
+        "symfony/security-core": "^7.4|^8.0",
+        "symfony/stopwatch": "^7.4|^8.0",
+        "symfony/validator": "^7.4|^8.0"
+      },
+      "type": "library",
+      "autoload": {
+        "psr-4": {
+          "Symfony\\Component\\Workflow\\": ""
+        },
+        "exclude-from-classmap": [
+          "/Tests/"
+        ]
+      },
+      "notification-url": "https://packagist.org/downloads/",
+      "license": [
+        "MIT"
+      ],
+      "authors": [
+        {
+          "name": "Fabien Potencier",
+          "email": "fabien@symfony.com"
+        },
+        {
+          "name": "Grégoire Pineau",
+          "email": "lyrixx@lyrixx.info"
+        },
+        {
+          "name": "Symfony Community",
+          "homepage": "https://symfony.com/contributors"
+        }
+      ],
+      "description": "Provides tools for managing a workflow or finite state machine",
+      "homepage": "https://symfony.com",
+      "keywords": [
+        "petrinet",
+        "place",
+        "state",
+        "statemachine",
+        "transition",
+        "workflow"
+      ],
+      "support": {
+        "source": "https://github.com/symfony/workflow/tree/v8.1.14"
+      },
+      "funding": [
+        {
+          "url": "https://symfony.com/sponsor",
+          "type": "custom"
+        },
+        {
+          "url": "https://github.com/fabpot",
+          "type": "github"
+        },
+        {
+          "url": "https://github.com/nicolas-grekas",
+          "type": "github"
+        },
+        {
+          "url": "https://tidelift.com/funding/github/packagist/symfony/symfony",
+          "type": "tidelift"
+        }
+      ],
+      "time": "2026-11-30T14:03:50+00:00"
     }
   ],
   "aliases": [],

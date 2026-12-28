@@ -109,6 +109,57 @@ document.querySelectorAll('form[data-admin-form]').forEach((form) => {
 });
 document.querySelector('[data-admin-focus]')?.focus();
 
+// Safe editing (crud/_editing.html.twig): tells the server the form is open, sends what was typed, shows who else is there.
+const initEditing = (scope) => scope.querySelectorAll('[data-admin-editing]').forEach((box) => {
+    const form = scope.querySelector('form[data-admin-form]');
+    if (!form) return;
+    const url = fetchable(box.dataset.adminEditing);
+    const others = box.querySelector('[data-admin-others]');
+    const saved = box.querySelector('[data-admin-saved]');
+    let typed = false;
+    let timer = null;
+    let sending = null;
+    const data = (extra = {}) => {
+        const body = new FormData();
+        body.set('_token', box.dataset.token);
+        Object.entries(extra).forEach(([name, value]) => body.set(name, value));
+        return body;
+    };
+    const send = async (withText) => {
+        const body = data();
+        if (withText) {
+            typed = false;
+            new FormData(form).forEach((value, name) => {
+                if (typeof value === 'string' && !name.endsWith('[_token]') && name !== '_token') body.append(name, value);
+            });
+        }
+        try {
+            const response = await fetch(url, { method: 'POST', body, headers: { Accept: 'application/json' } });
+            if (!response.ok) throw new Error(String(response.status));
+            const answer = await response.json();
+            others.hidden = answer.others.length === 0;
+            others.textContent = box.dataset.open.replace('#', answer.others.join(', '));
+            if (answer.saved) {
+                saved.hidden = false;
+                saved.textContent = `${box.dataset.saved} (${answer.saved})`;
+            }
+        } catch {
+            typed ||= withText; // tried again with the next beat
+        }
+    };
+    const beat = (withText) => { sending = (sending ?? Promise.resolve()).then(() => send(withText)); };
+    const interval = setInterval(() => (box.isConnected ? beat(typed && 'autosave' in box.dataset) : clearInterval(interval)), 30000);
+    form.addEventListener('input', () => {
+        typed = true;
+        if (!('autosave' in box.dataset)) return;
+        clearTimeout(timer);
+        timer = setTimeout(() => typed && box.isConnected && beat(true), 3000);
+    });
+    form.addEventListener('submit', () => { clearTimeout(timer); clearInterval(interval); });
+    window.addEventListener('pagehide', () => navigator.sendBeacon(url, data({ left: '1' })));
+    beat(false);
+});
+
 // Language tabs of translatable fields (ARIA tabs: click, arrow keys; the first tab with an error opens).
 // Each init function takes the element to search in: the document on load, a dialog's content when it opens.
 const initTabs = (scope) => scope.querySelectorAll('[data-admin-tabs]').forEach((container) => {
@@ -224,6 +275,188 @@ function mountRichText(container, Editor, StarterKit) {
     });
     toolbar.hidden = false;
 }
+
+// Content blocks (admin_blocks_widget): one card per block; the hidden textarea keeps their JSON, which is submitted.
+let blockCount = 0;
+const initBlocks = (scope) => scope.querySelectorAll('[data-admin-blocks]').forEach((box) => {
+    const source = box.querySelector('textarea');
+    const list = box.querySelector('[data-blocks-list]');
+    const adders = box.querySelector('[data-blocks-add]');
+    let blocks;
+    try {
+        blocks = JSON.parse(source.value || '[]');
+        if (!Array.isArray(blocks)) return;
+    } catch {
+        return; // not blocks: the text itself is shown
+    }
+    const input = (field) => field.querySelector('select, textarea, input');
+    const value = (card) => card.block ?? Object.fromEntries([
+        ['type', card.dataset.type],
+        ...[...card.querySelectorAll('[data-field]')].map((field) => [field.dataset.field, input(field).value]).filter(([, text]) => text !== ''),
+    ]);
+    const save = () => {
+        source.value = list.children.length > 0 ? JSON.stringify([...list.children].map(value)) : '';
+        source.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    const add = (block) => {
+        const known = [...box.querySelectorAll('template')].find((template) => template.dataset.block !== '' && template.dataset.block === block.type);
+        const card = (known ?? box.querySelector('template[data-block=""]')).content.firstElementChild.cloneNode(true);
+        blockCount += 1;
+        card.querySelectorAll('[id], [for]').forEach((element) => ['id', 'for'].forEach((name) => {
+            if (element.hasAttribute(name)) element.setAttribute(name, element.getAttribute(name).replace('__id__', blockCount));
+        }));
+        if (known) card.dataset.type = block.type;
+        else card.block = block; // kept as it is
+        card.querySelectorAll('[data-field]').forEach((field) => { if (block[field.dataset.field] !== undefined) input(field).value = block[field.dataset.field]; });
+        list.append(card);
+        initRichText(card);
+        return card;
+    };
+    blocks.forEach(add);
+    source.hidden = true;
+    source.required = false;
+    list.hidden = false;
+    adders.hidden = false;
+    list.addEventListener('input', save);
+    list.addEventListener('click', (event) => {
+        const button = event.target.closest('[data-move], [data-remove]');
+        const card = button?.closest('.admin-block');
+        if (!card) return;
+        if ('remove' in button.dataset) {
+            (card.nextElementSibling ?? card.previousElementSibling)?.querySelector('button')?.focus();
+            card.remove();
+        } else if (button.dataset.move === '-1') {
+            card.previousElementSibling?.before(card);
+            button.focus();
+        } else {
+            card.nextElementSibling?.after(card);
+            button.focus();
+        }
+        save();
+    });
+    adders.addEventListener('click', (event) => {
+        const type = event.target.closest('[data-add]')?.dataset.add;
+        if (!type) return;
+        input(add({ type }).querySelector('[data-field]')).focus();
+        save();
+    });
+});
+initBlocks(document);
+
+// Comments of the team on the detail page: a button on selected text fills the form; passages are marked in the text.
+const initComments = (card) => {
+    const form = card.querySelector('[data-comment-form]');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'btn btn-sm btn-primary admin-comment-button';
+    button.textContent = card.dataset.label;
+    button.hidden = true;
+    document.body.append(button);
+    let picked = null;
+    document.addEventListener('selectionchange', () => {
+        const selection = document.getSelection();
+        const text = selection.toString().trim();
+        const range = text !== '' && selection.rangeCount > 0 ? selection.getRangeAt(0) : null;
+        const container = range?.commonAncestorContainer;
+        const field = (container instanceof Element ? container : container?.parentElement)?.closest('[data-comment-field]');
+        button.hidden = !field;
+        if (!field) return;
+        picked = { field: field.dataset.commentField, text: text.slice(0, 1000) };
+        const box = range.getBoundingClientRect();
+        button.style.insetBlockStart = `${window.scrollY + box.bottom + 4}px`;
+        button.style.left = `${Math.max(8, Math.min(window.scrollX + box.left, document.documentElement.clientWidth - button.offsetWidth - 8))}px`;
+    });
+    button.addEventListener('mousedown', (event) => event.preventDefault()); // keeps the selection
+    button.addEventListener('click', () => {
+        form.elements.passage.value = picked.text;
+        form.elements.field.value = picked.field;
+        const quote = form.querySelector('[data-comment-passage]');
+        quote.textContent = picked.text;
+        quote.hidden = false;
+        button.hidden = true;
+        form.elements.text.focus();
+    });
+    form.elements.field.addEventListener('change', () => { // another field: the passage is not in it
+        form.elements.passage.value = '';
+        form.querySelector('[data-comment-passage]').hidden = true;
+    });
+    if (!('highlights' in CSS)) return;
+    const ranges = [];
+    card.querySelectorAll('[data-passage]').forEach((quote) => {
+        const field = document.querySelector(`[data-comment-field="${CSS.escape(quote.dataset.passage)}"]`);
+        if (!field) return;
+        // Spaces between words may differ: the selection adds line breaks between paragraphs.
+        const nodes = [];
+        const walker = document.createTreeWalker(field, NodeFilter.SHOW_TEXT);
+        let all = '';
+        while (walker.nextNode()) {
+            nodes.push([walker.currentNode, all.length]);
+            all += walker.currentNode.data;
+        }
+        const words = quote.textContent.trim().split(/\s+/).map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+        const match = new RegExp(words.join('\\s*')).exec(all);
+        if (!match) return;
+        const at = (offset) => nodes.findLast(([, start]) => start <= offset);
+        const range = new Range();
+        const [first, firstStart] = at(match.index);
+        const [last, lastStart] = at(match.index + match[0].length - 1);
+        range.setStart(first, match.index - firstStart);
+        range.setEnd(last, match.index + match[0].length - lastStart);
+        ranges.push(range);
+    });
+    CSS.highlights.set('admin-comment', new Highlight(...ranges));
+};
+document.querySelectorAll('[data-admin-comments]').forEach(initComments);
+
+// Media library: the button of an image field opens the images in a dialog of its own (the form may be in one too).
+document.addEventListener('click', (event) => {
+    const link = event.target.closest('a[data-media-for]');
+    if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.button !== 0) return;
+    event.preventDefault();
+    const dialog = document.createElement('dialog');
+    dialog.className = 'admin-modal';
+    dialog.setAttribute('aria-labelledby', 'admin-media-title');
+    const body = document.createElement('div');
+    body.className = 'admin-modal-body';
+    dialog.append(body);
+    const show = async (url) => {
+        const response = await fetch(fetchable(url), { headers: { Accept: 'text/html' } });
+        if (!response.ok) { window.location.href = link.href; return; }
+        body.innerHTML = await response.text(); // our own list
+        if (!dialog.open) dialog.showModal();
+        body.querySelector('input[type="search"]')?.focus();
+    };
+    dialog.addEventListener('close', () => { dialog.remove(); link.focus(); });
+    dialog.addEventListener('submit', (submitted) => {
+        submitted.preventDefault();
+        show(`${link.href}?${new URLSearchParams(new FormData(submitted.target))}`);
+    });
+    dialog.addEventListener('click', (clicked) => {
+        const page = clicked.target.closest('[data-media-page]');
+        const image = clicked.target.closest('[data-media-pick]');
+        if (clicked.target === dialog) dialog.close();
+        if (page) {
+            clicked.preventDefault();
+            show(page.href);
+        }
+        if (!image) return;
+        const row = link.closest('.admin-image-row');
+        const input = document.getElementById(link.dataset.mediaFor);
+        input.value = image.dataset.mediaPick;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        const file = row.querySelector('input[type="file"]');
+        file.value = '';
+        file.addEventListener('change', () => { input.value = ''; row.querySelector('[data-media-chosen]').textContent = ''; }, { once: true });
+        const preview = row.querySelector('img');
+        preview.src = image.querySelector('img').src;
+        preview.hidden = false;
+        const status = row.querySelector('[data-media-chosen]');
+        status.textContent = status.dataset.mediaChosen;
+        dialog.close();
+    });
+    document.body.append(dialog);
+    show(link.href);
+});
 
 // Relation autocomplete (ARIA combobox): a search box over the hidden select, results from the target admin.
 const initAutocomplete = (scope) => scope.querySelectorAll('select[data-admin-autocomplete]').forEach((select) => {
@@ -401,6 +634,7 @@ const fetchable = (url) => {
     clean.password = '';
     return clean.href;
 };
+initEditing(document);
 async function openModal(url, init = {}) {
     let response;
     try {
@@ -421,7 +655,9 @@ async function openModal(url, init = {}) {
     ensureModal();
     modalBody().innerHTML = await response.text(); // our own page, rendered by the server for this dialog
     initTabs(modalBody());
+    initEditing(modalBody());
     initAutocomplete(modalBody());
+    initBlocks(modalBody());
     initRichText(modalBody());
     modalBody().querySelectorAll('form').forEach((form) => {
         form.addEventListener('submit', (event) => {
@@ -599,3 +835,19 @@ if (reload) {
         }
     }, 1000 * (Number(reload.dataset.adminReload) || 5));
 }
+
+// Copy the value of an input (data-admin-copy="#id"); without clipboard access the text is selected instead.
+document.addEventListener('click', async (event) => {
+    const button = event.target.closest('[data-admin-copy]');
+    const input = button && document.querySelector(button.dataset.adminCopy);
+    if (!input) {
+        return;
+    }
+    input.select();
+    try {
+        await navigator.clipboard.writeText(input.value);
+        button.textContent = button.dataset.copied;
+    } catch {
+        input.focus();
+    }
+});

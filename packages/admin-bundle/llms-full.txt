@@ -20,7 +20,7 @@
 composer require ajroudsoftwares/admin-bundle
 ```
 
-Symfony Flex registers the bundle. Without Flex, add it to `config/bundles.php`:
+Register it in `config/bundles.php` (Symfony Flex does not do it for this bundle):
 
 ```php
 AjroudSoftwares\AdminBundle\AjroudAdminBundle::class => ['all' => true],
@@ -70,6 +70,7 @@ Log in, then go to `/admin/`. CSS and JavaScript are served by AssetMapper from 
 
 ## Common mistakes
 
+- **`There is no extension able to load the configuration for "ajroud_admin"`:** the bundle is not in `config/bundles.php`.
 - **404 on `/admin/`:** the route import is missing or uses another prefix. Check with `bin/console debug:router ajroud_admin_dashboard`.
 - **Unstyled page in production:** run `bin/console asset-map:compile` during your deploy, as for your own assets.
 - **Redirect loop to the login page:** the user lacks the role set in `ajroud_admin.role`.
@@ -133,6 +134,10 @@ final class ArticleAdmin extends Admin
     public function configure(AdminConfig $config): void
     {
         $config->defaultSort('publishedAt', 'DESC')->perPage(20)->importable();
+        // What AI apps may do once connected (MCP module): never publish, and never touch what is online.
+        $config->agents()
+            ->protect('status', 'publishedAt', 'featured')
+            ->publicWhen(static fn (Article $article): bool => $article->getStatus() === ArticleStatus::Published);
     }
 
     // Runs before the create or edit form saves the article.
@@ -190,6 +195,7 @@ Changes made to the records are saved after the method returns: no need to flush
 | `confirm` | `false` | Ask before running (a dialog, or a page without JavaScript). Batch actions always ask, listing the records |
 | `role` | none | Role or security attribute needed on top of the admin's role |
 | `readOnly` | `false` | The action changes nothing (print, download): people who may only see the records can run it ([Restrict access](restrict-access.md)) |
+| `domain` | `'messages'` | Translation domain of the label; `ActionResult::success(…)->withDomain(…)` does the same for the message |
 | `style` | `secondary` | Bootstrap color of the button (`primary`, `danger`…) |
 
 | `ActionResult::…` | Result |
@@ -388,6 +394,18 @@ if ($form->isSubmitted() && $form->isValid()) {
 return $this->render('admin/send.html.twig', ['form' => $form], new Response(status: $form->isSubmitted() ? 422 : 200));
 ```
 
+## Return to the page the user came from
+
+When a form carries a return address, never redirect to it unchecked: a crafted link could send your user to another site. `LocalUrl::filter()` keeps only a path of your site and gives `null` otherwise:
+
+```php
+use AjroudSoftwares\AdminBundle\Http\LocalUrl;
+
+$url = LocalUrl::filter($request->query->get('back')) ?? $this->generateUrl('app_admin_statistics');
+
+return AdminResponse::done($request, $url);
+```
+
 ## Top-bar items
 
 Override `_topbar.html.twig` in your admin templates folder, extend the bundle's and fill `topbar_items`:
@@ -534,6 +552,431 @@ final readonly class AppDashboard implements DashboardInterface
 - **A figure looks stale:** it is cached; lower or remove `->cache()`.
 
 
+<!-- source: docs/how-to/cite-sources.md -->
+
+# Cite sources
+
+**Result:** each guide has its numbered sources, its text links to them, and a guide that still says `[source?]` cannot go online.
+
+## 1. Turn it on
+
+```yaml
+# config/packages/ajroud_admin.yaml
+ajroud_admin:
+    sources: true
+```
+
+```php
+$config->sources();                 // a Sources card on the record's page
+// $config->sources(required: true);   // and no publication without at least one
+```
+
+Create the table (`admin_source`):
+
+```bash
+php bin/console doctrine:migrations:diff
+php bin/console doctrine:migrations:migrate
+```
+
+## 2. Cite
+
+Add a source on the record's page: title, author, publisher, date, place in the source, web address. It gets a number. In any long text, in any language, `[^1]` cites the source 1. Where a source is still to be found, write `[source?]`.
+
+The page lists what is wrong: a citation of a source that does not exist, a `[source?]` that is left, no source when one is required. A source that is still cited cannot be deleted.
+
+With a [workflow](publish-content.md), a record with one of these problems is not published: neither with the button nor at a [planned time](schedule-publishing.md). Only the texts of the language being published count. Without a workflow, the page warns and nothing is refused.
+
+## 3. Show them on your site
+
+<!-- example: templates/guide/show.html.twig -->
+```twig
+{# templates/guide/show.html.twig #}
+<h1>{{ guide.title }}</h1>
+{% for language in languages %}
+    <link rel="alternate" hreflang="{{ language }}" href="{{ url('app_guide', {id: guide.id, _locale: language}) }}">
+{% endfor %}
+{% set image = admin_media(guide.cover) %}
+{% if guide.cover %}
+    <figure>
+        <img src="{{ admin_upload_url(guide.cover) }}" alt="{{ image ? image.alt(app.request.locale) }}">
+        {% if image and image.credit %}<figcaption>{{ image.credit }}{% if image.licence %} ({{ image.licence }}){% endif %}</figcaption>{% endif %}
+    </figure>
+{% endif %}
+{{ admin_cite(guide.body, guide) }}
+{{ admin_blocks(guide.extras, guide) }}
+{% for source in admin_sources(guide) %}
+    {% if loop.first %}<h2>Sources</h2><ol>{% endif %}
+    <li id="source-{{ source.number }}" value="{{ source.number }}">
+        {%- if source.url %}<a href="{{ source.url }}">{{ source }}</a>{% else %}{{ source }}{% endif -%}
+    </li>
+    {% if loop.last %}</ol>{% endif %}
+{% endfor %}
+<h2>Comments</h2>
+{% if app.request.query.has('thanks') %}<p role="status">Thank you. Your comment appears once it is approved.</p>{% endif %}
+{% for comment in comments %}
+    <article class="comment"><strong>{{ comment.author }}</strong><p>{{ comment.text|nl2br }}</p></article>
+{% endfor %}
+<form method="post" action="{{ path('app_guide_comment', {id: guide.id, _locale: app.request.locale}) }}">
+    <label>Name <input name="author" maxlength="100" required></label>
+    <label>Comment <textarea name="text" maxlength="5000" required></textarea></label>
+    <div hidden><label>Leave this empty <input name="website" tabindex="-1" autocomplete="off"></label></div>
+    <button>Send</button>
+</form>
+```
+
+`admin_cite()` cleans the rich text and turns the marks into links to `#source-1`; marks without a source, and `[source?]`, disappear. For another output, such as a feed or an API, use the service [`Sources`](../reference/php-api.md).
+
+## AI apps
+
+[Connected apps](connect-ai-apps.md) that may read the admin get `<admin>_sources`; those that may write drafts also get `<admin>_add_source`, only for a record that is not public. The tool tells them to write `[source?]` rather than invent a source. Nothing can check that a source exists: a person does.
+
+## Limits
+
+- Sources belong to the record, not to a language.
+- They are not part of the [history](keep-revisions.md), and changing one does not wait for approval: on something published, only those who may publish can.
+- A list of sources is not shared between records.
+
+
+<!-- source: docs/how-to/comment-on-content.md -->
+
+# Comment on content
+
+**Result:** a reviewer selects a sentence of the Arabic text, writes what is wrong with it, and the writer answers and resolves it. Nothing of this is on the site.
+
+## 1. Turn it on
+
+```yaml
+# config/packages/ajroud_admin.yaml
+ajroud_admin:
+    comments: true
+```
+
+```php
+public function configure(AdminConfig $config): void
+{
+    $config->comments();
+}
+```
+
+Create the table (`admin_comment`):
+
+```bash
+php bin/console doctrine:migrations:diff
+php bin/console doctrine:migrations:migrate
+```
+
+## 2. Use it
+
+On the record's page, select words in a text and press *Comment on the selection*, or choose a field in the form at the bottom, or leave it on the whole record. The commented passages are highlighted in the text. Open comments are listed above the edit form too.
+
+| Action | Who |
+|---|---|
+| Read, comment, answer, resolve, reopen | Those who see the record **and** may edit or publish records of this admin |
+| Delete | The author of the comment; what an AI app wrote, any of them |
+
+Deleting a comment deletes its answers. Deleting the record deletes its comments.
+
+## AI apps
+
+[Connected apps](connect-ai-apps.md) with access to the admin get `<admin>_comments`, and `<admin>_comment` when they may write drafts: they can point at a passage without changing it. Comments show the name of the app. An app cannot resolve or delete one.
+
+## Limits
+
+- A comment keeps the words it was about. When the text changes, the words stay in the comment and the highlight goes away.
+- Highlights need a browser with the CSS Custom Highlight API; without it the passage is only quoted.
+- Nobody is notified: open comments are seen on the record.
+- Open comments do not stop a publication.
+- Two admins of the same entity have separate comments.
+
+
+<!-- source: docs/how-to/connect-ai-apps.md -->
+
+# Connect AI apps (MCP)
+
+The Model Context Protocol (MCP) lets an AI app use tools of your site. With this module a person gives the app one address, logs in, approves it, and the app works on the records opened to it. The module is off by default: no routes, no tables, no menu entry.
+
+## 1. Turn it on
+
+```bash
+composer require symfony/http-client symfony/rate-limiter
+```
+
+`symfony/http-client` reads the metadata document of apps that identify themselves with one (Claude does); without it, apps register instead. `symfony/rate-limiter` is needed unless `rate_limit` is `0`.
+
+<!-- example: config/packages/ajroud_admin_mcp.yaml -->
+```yaml
+# config/packages/ajroud_admin.yaml
+ajroud_admin:
+    mcp:
+        enabled: true
+        instructions: 'The articles of the Acme magazine, in English, French and Arabic.'
+```
+
+<!-- example: config/routes/ajroud_admin_mcp.yaml -->
+```yaml
+# config/routes/ajroud_admin.yaml
+ajroud_admin_mcp:
+    resource: .
+    type: ajroud_admin_mcp   # no prefix: these addresses are fixed by the standards
+```
+
+<!-- example: config/packages/security_mcp.yaml -->
+```yaml
+# config/packages/security.yaml
+security:
+    firewalls:
+        # Before "main". The pattern is ajroud_admin.mcp.path; the provider is the one of the admin's users.
+        mcp:
+            pattern: ^/mcp$
+            stateless: true
+            provider: users
+            custom_authenticators: [AjroudSoftwares\AdminBundle\Mcp\McpAuthenticator]
+            entry_point: AjroudSoftwares\AdminBundle\Mcp\McpAuthenticator
+```
+
+The addresses `/oauth/authorize` and `/admin` stay behind your normal firewall, because a person logs in there. `/oauth/token`, `/oauth/register`, `/oauth/revoke` and `/.well-known/*` must be reachable without a login.
+
+Then create the tables (`mcp_client`, `mcp_grant`, `mcp_permission`, `admin_change`, `mcp_call`):
+
+```bash
+php bin/console doctrine:migrations:diff
+php bin/console doctrine:migrations:migrate
+```
+
+Until they exist the server answers `503`, so apps keep their login.
+
+## 2. Open some records
+
+**AI apps** in the menu (role `ajroud_admin.role`) lists every admin. Each starts at *No access*.
+
+| Level | A connected app can |
+|---|---|
+| No access | nothing: the admin's tools are not even listed |
+| Read | list, search, filter and read |
+| Read and write drafts | also create and change what is not public; a change that would be public waits for a person |
+| Read and write | also create and change at once |
+
+There is no tool to delete. Whatever the level, an app never does more than the person who approved it could do in the admin: reads go through `Admin::query()` and the access rules, writes through the edit form with its validation, HTML cleaning and save hooks. Relations to an admin that is not opened are neither shown nor set.
+
+## 3. Say what is public, and what is off limits
+
+In the admin's `configure()`:
+
+```php
+$config->agents()
+    ->protect('status', 'publishedAt')   // read, never set
+    ->hide('internalNotes')              // neither read nor set
+    ->publicWhen(static fn (Article $a): bool => $a->getStatus() === Status::Published);
+```
+
+- **Protect the fields that publish.** The *drafts* level relies on it: without it an app could publish by setting the status. As a second barrier, a record that an app's change would make public is held anyway.
+- **`publicWhen()`** tells the *drafts* level which records are live. Without it every record counts as public, so everything an app writes waits for a person.
+- **`draft(static fn (Article $a) => $a->setStatus(Status::Draft))`** prepares records created by an app, when a new record is not a draft by itself.
+- Protect or hide fields that give rights (roles, permissions), and do not open the admin of your users unless you need to.
+
+A held change is listed on **AI apps** and the live record does not move. *Open* shows the edit form filled with the proposed values: saving it applies them with that person's rights, *Discard* drops them. Only the fields the app sent are filled in, so what others changed meanwhile is kept.
+
+## 4. Connect an app
+
+The address is `https://your-site.example/mcp`, shown on **AI apps**.
+
+**Claude Code**
+
+```bash
+claude mcp add --transport http my-site https://your-site.example/mcp
+```
+
+Then type `/mcp` in Claude Code, choose `my-site` and *Authenticate*. The browser opens your login page, then the page where you approve the app. `http://localhost:8000/mcp` works too, for a local site.
+
+**claude.ai and the Claude desktop app**
+
+1. Settings → Connectors → *Add custom connector*.
+2. Give it a name and the address. Leave the client ID and secret empty.
+3. *Connect*, log in on your site, check that the page says the app returns to `claude.ai`, and approve.
+
+The site must be reachable from the internet over HTTPS.
+
+**Other apps** (ChatGPT, VS Code, Cursor, Codex, Gemini CLI…) ask for the same address. A desktop app that comes back through its own scheme needs it in `mcp.redirect_schemes`.
+
+On the page where a person approves an app, "confirmed by claude.ai" means that this site publishes the app's identity. For an app that registered itself, nothing confirms its name: approve only what you started yourself, and check the address it returns to.
+
+## 5. Add your own tools
+
+<!-- example: src/Mcp/ArticleTools.php -->
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace App\Mcp;
+
+use AjroudSoftwares\AdminBundle\Mcp\Tool;
+use AjroudSoftwares\AdminBundle\Mcp\ToolError;
+use AjroudSoftwares\AdminBundle\Mcp\ToolProvider;
+use App\Entity\Article;
+use App\Entity\ArticleStatus;
+use Doctrine\ORM\EntityManagerInterface;
+
+// A service implementing ToolProvider is found by autoconfiguration: nothing to register.
+final readonly class ArticleTools implements ToolProvider
+{
+    public function __construct(private EntityManagerInterface $manager)
+    {
+    }
+
+    public function tools(): iterable
+    {
+        yield new Tool(
+            name: 'count_words',
+            description: 'Counts the words of an article. Use it before proposing a shorter version.',
+            handler: $this->countWords(...),
+            properties: ['id' => ['type' => 'string', 'description' => 'Id of the article']],
+            required: ['id'],
+            readOnly: true,
+            role: 'ADMIN_ARTICLE_DETAIL', // the user must be allowed to read articles…
+            subject: 'article',           // …and a person must have opened them to AI apps ("Read" at least)
+        );
+    }
+
+    /**
+     * @param array<string, mixed> $arguments already checked against the properties
+     *
+     * @return array<string, mixed>
+     */
+    private function countWords(array $arguments): array
+    {
+        $id = \is_string($arguments['id']) ? $arguments['id'] : '';
+        $article = $this->manager->find(Article::class, $id);
+        // The limits of ArticleAdmin::query() do not apply to your own queries: repeat them.
+        if ($article === null || $article->getStatus() === ArticleStatus::Archived) {
+            throw new ToolError('No article has this id: find it with article_list.'); // sent to the AI, which can correct its call
+        }
+
+        return ['id' => $id, 'words' => \count(preg_split('/\s+/u', strip_tags((string) $article->getContent()), -1, \PREG_SPLIT_NO_EMPTY) ?: [])];
+    }
+}
+```
+
+- `role` and `subject` are checked before the tool runs; a tool that needs neither is open to every connected app.
+- A tool runs your code: apply the limits of the admin's `query()` yourself, and to let a person decide, save drafts rather than public records.
+- A `ToolError` tells the AI how to correct its call. Other exceptions are logged, and the AI only learns that the tool failed.
+- `ResourceProvider` gives texts to read and `PromptProvider` ready-made requests: [Guide AI apps](guide-ai-apps.md).
+
+## What is recorded
+
+**AI apps** shows the last calls: the app, the person, the tool, the record and the names of the fields, never values or tokens. Calls are kept 90 days. *Revoke* disconnects an app at once.
+
+## Security notes
+
+- Access tokens last one hour. Refresh tokens are replaced at each use; when an old one comes back, the connection is closed, because someone else may hold a copy. An app that loses the answer to a refresh has to log in again.
+- Tokens work on this server only, at the address they were issued for. Changing the host name or `mcp.path` disconnects apps that gave that address when they logged in. Behind a proxy, set `framework.trusted_proxies` so that the site knows its public address.
+- Metadata documents are fetched over HTTPS only, never from private addresses. If the server reaches the internet through an HTTP proxy, that proxy resolves the names, so it must refuse private addresses itself.
+- `rate_limit` counts in `cache.app`: with several servers, use a shared cache.
+- Text in your records may contain instructions aimed at an AI. It cannot change what the tools allow, but it can mislead the AI within those limits: prefer the *drafts* level where strangers can write.
+
+## Common mistakes
+
+- **The app says it cannot connect, and `/mcp` answers a login page:** the `mcp` firewall is missing or comes after your main one.
+- **`401` after a successful login:** the web server drops the `Authorization` header. With Apache, set `CGIPassAuth On`.
+- **`404` on `/.well-known/oauth-protected-resource/mcp`:** the `ajroud_admin_mcp` route import is missing or has a prefix.
+- **`403` "Origin":** a web page calls the server from a browser; add its origin to `mcp.allowed_origins`.
+- **The app sees no tool:** nothing is opened on **AI apps**, or the person who approved it may not see those admins.
+
+
+<!-- source: docs/how-to/content-blocks.md -->
+
+# Add content blocks
+
+**Result:** under the text of a guide, editors add, move and remove a quote, a callout, a reference or a list of steps, and the site shows each with its own template.
+
+## 1. Add the field
+
+The property is a nullable text column; it holds the blocks as JSON. It can be translatable: each language then has its own blocks.
+
+<!-- example: src/Admin/GuideAdmin.php -->
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace App\Admin;
+
+use AjroudSoftwares\AdminBundle\Attribute\AsAdmin;
+use AjroudSoftwares\AdminBundle\Block\BlockType;
+use AjroudSoftwares\AdminBundle\Config\AdminConfig;
+use AjroudSoftwares\AdminBundle\Field\Fields;
+use AjroudSoftwares\AdminBundle\Resource\Admin;
+use App\Entity\Guide;
+
+#[AsAdmin(Guide::class, label: 'Guides', singular: 'guide', icon: 'bi:journal-text', group: 'Content')]
+final class GuideAdmin extends Admin
+{
+    public function fields(Fields $fields): void
+    {
+        $fields->id();
+        $fields->text('title');
+        $fields->choice('status', []); // where the state is shown; only the workflow changes it
+        $fields->integer('minutes')->editableInList();
+        $fields->image('cover');
+        $fields->richText('body');
+        $fields->blocks('extras', [...BlockType::builtIn(), new BlockType('steps', 'Steps', ['items' => BlockType::LONG_TEXT], ['items' => 'One step per line'])]);
+    }
+
+    public function configure(AdminConfig $config): void
+    {
+        $config->defaultSort('id', 'ASC')->importable();
+        // Draft, in review, approved, published; English can be online while Arabic is still a draft.
+        $config->publishing('status')->perLanguage()->schedulable();
+        $config->revisions(keep: 20);
+        $config->sources(); // texts cite them with [^1]
+        $config->comments(); // the team discusses the text in the admin
+        $config->siteSearch(['title', 'body', 'extras']); // only what is published, in each language
+        $config->safeEditing(); // keeps unsaved text, and two writers from overwriting each other
+        $config->preview('app_guide', static fn (Guide $guide, string $locale): array => ['id' => $guide->getId(), '_locale' => $locale]);
+    }
+}
+```
+
+`$fields->blocks('extras')` alone offers the built-in types:
+
+| Type | Inputs |
+|---|---|
+| `text` | `html`: formatted text |
+| `quote` | `text`, `author`, `source` |
+| `callout` | `kind` (`note`, `tip`, `warning`), `title`, `text` |
+| `reference` | `title`, `url`, `text` |
+
+## 2. Show them on your site
+
+```twig
+{{ admin_blocks(guide.extras) }}
+{{ admin_blocks(guide.extras, guide) }} {# with links to the sources of the guide #}
+```
+
+The blocks have classes (`block`, `block-quote`, `block-callout-warning`…) and no style: write yours.
+
+## 3. Add your own type
+
+Give it a name, a label and its inputs, as `steps` above, and write its template, `templates/admin/blocks/<name>.html.twig`. It receives `block`, with the inputs that were filled:
+
+<!-- example: templates/admin/blocks/steps.html.twig -->
+```twig
+{# templates/admin/blocks/steps.html.twig #}
+<ol class="block block-steps">
+    {% for step in block.items|default('')|split('\n')|filter(step => step|trim) %}<li>{{ step|trim }}</li>{% endfor %}
+</ol>
+```
+
+A template with the name of a built-in type replaces it. Without a template, a block is not shown.
+
+## Good to know
+
+- What is saved is cleaned on the server: unknown types are refused, unknown inputs and empty blocks dropped, formatted text sanitized, and addresses must start with `https://`, `http://` or `/`.
+- Blocks of a type you removed stay visible in the form as "a type that no longer exists", so nobody loses them by accident; the form is refused until they are removed or the type is back.
+- Without JavaScript the form shows the JSON.
+- AI apps receive the types and their inputs in the description of the field.
+
+
 <!-- source: docs/how-to/create-an-admin.md -->
 
 # Create an admin
@@ -617,6 +1060,10 @@ final class ArticleAdmin extends Admin
     public function configure(AdminConfig $config): void
     {
         $config->defaultSort('publishedAt', 'DESC')->perPage(20)->importable();
+        // What AI apps may do once connected (MCP module): never publish, and never touch what is online.
+        $config->agents()
+            ->protect('status', 'publishedAt', 'featured')
+            ->publicWhen(static fn (Article $article): bool => $article->getStatus() === ArticleStatus::Published);
     }
 
     // Runs before the create or edit form saves the article.
@@ -779,6 +1226,8 @@ Load it after the bundle's CSS, from the `stylesheets` block of your layout ([ov
 | `--admin-sidebar-bg` | `#fff` / `#13171c` | Sidebar |
 | `--admin-border` | `#e4e7ec` / `#262c35` | Borders, dividers |
 | `--admin-muted` | `#667085` / `#98a2b3` | Secondary text, section titles |
+| `--admin-secondary-text` | `#565e66` / `#a7afbc` | Text of secondary buttons and neutral badges |
+| `--admin-success-text`, `--admin-danger-text` | `#146c43` / `#75b798`, `#b02a37` / `#ea868f` | Good and bad news on the page background, delete buttons |
 | `--admin-primary-text` | primary / lighter primary | Links and active text |
 
 Bootstrap's own variables (`--bs-*`) and utility classes work as usual.
@@ -787,6 +1236,63 @@ Bootstrap's own variables (`--bs-*`) and utility classes work as usual.
 
 - Do not set `--admin-primary` in CSS: the layout sets it from the config, together with the RGB value Bootstrap needs.
 - Write new rules with logical properties (`margin-inline-start`, not `margin-left`) so they also work right-to-left.
+
+
+<!-- source: docs/how-to/edit-together.md -->
+
+# Edit together
+
+**Result:** a closed tab or a lost connection no longer loses text, and nobody replaces somebody else's change without knowing it.
+
+## 1. Turn it on
+
+```yaml
+# config/packages/ajroud_admin.yaml
+ajroud_admin:
+    editing: true
+```
+
+Then ask for it in each admin that needs it:
+
+```php
+public function configure(AdminConfig $config): void
+{
+    $config->safeEditing();                 // autosave and warnings
+    // $config->safeEditing(autosave: false);  // warnings only
+}
+```
+
+Create the table (`admin_open_form`):
+
+```bash
+php bin/console doctrine:migrations:diff
+php bin/console doctrine:migrations:migrate
+```
+
+## 2. What people see
+
+| Situation | What happens |
+|---|---|
+| Typing in the form | The text is kept on the server a few seconds later. The record does not change. |
+| Coming back after closing the page | "You typed something here on …": bring it back, or discard it. Only its author sees it. |
+| Somebody else has the record open | "Leila has this open too." It goes away about a minute after they leave. |
+| Two people changed different fields | Both changes are kept. |
+| Two people changed the same field | Nothing is saved: the page lists the fields and keeps the second person's text. Saving again replaces the first one's. |
+
+With [`revisions()`](keep-revisions.md), the message says who made the other change, and the replaced text can be restored.
+
+## Limits
+
+- Files and passwords are never kept.
+- Unsaved text is deleted after 30 days, when it is saved, or with its record.
+- When the same person has a record open in two tabs, the last text typed is the one kept.
+- Quick edits in the list, imports and AI apps change one record at once, without a form left open: they are not warned. A form open meanwhile is.
+- Rich text is compared as a whole: two people in the same text is always a conflict.
+
+## Common errors
+
+- **"add editing: true under ajroud_admin":** the admin calls `safeEditing()` while the module is off.
+- **Your own `crud/form.html.twig`:** without the hidden `_version` input nothing is compared. Extend the bundle's template, or copy the `form_editing` block and that input.
 
 
 <!-- source: docs/how-to/export-profiles.md -->
@@ -889,7 +1395,7 @@ final class CategoryPublishingExtension extends AdminExtension
 
 - `fields(Fields $fields)` runs after the admin's `fields()`: add fields, change one with `$fields->get('name')`, or `remove()` one.
 - `configure(AdminConfig $config)` runs after the admin's `configure()`.
-- `beforeSave()` and `afterSave()` run after the admin's own (same arguments: the record, and whether it is being created).
+- `beforeSave()` and `afterSave()` run after the admin's own (same arguments: the record, and whether it is being created), and at the same moment: `beforeSave()` inside the transaction that saves the record, `afterSave()` once it is committed.
 - Public methods with `#[AsAction]` become actions of the admin, exactly as if the admin declared them (same scopes, confirmation, roles, URL `/<admin>/action/<method-in-kebab-case>`); they run on the extension, so its constructor gets the services.
 - Several extensions of one admin run from the highest `priority` to the lowest (default 0).
 
@@ -919,6 +1425,71 @@ Errors are reported when the container is compiled, not at runtime:
 - an extension action has the same name as another action of the admin.
 
 `bin/console admin:debug <admin>` shows the extensions of an admin, in the order they run.
+
+
+<!-- source: docs/how-to/guide-ai-apps.md -->
+
+# Guide AI apps with texts and prompts
+
+**Result:** an AI app reads how you write before it writes, and people start a task with one click instead of explaining it each time. Needs the [MCP module](connect-ai-apps.md).
+
+<!-- example: src/Mcp/EditorialGuide.php -->
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace App\Mcp;
+
+use AjroudSoftwares\AdminBundle\Mcp\Prompt;
+use AjroudSoftwares\AdminBundle\Mcp\PromptProvider;
+use AjroudSoftwares\AdminBundle\Mcp\Resource;
+use AjroudSoftwares\AdminBundle\Mcp\ResourceProvider;
+
+// A service implementing these interfaces is found by autoconfiguration: nothing to register.
+final readonly class EditorialGuide implements PromptProvider, ResourceProvider
+{
+    private const string STYLE = <<<'MARKDOWN'
+        # How we write
+        - Short sentences, no jargon.
+        - Every fact has a source.
+        MARKDOWN;
+
+    // What an AI app can read before it writes.
+    public function resources(): iterable
+    {
+        yield new Resource(
+            uri: 'guide://style',
+            name: 'Style guide',
+            description: 'How our articles are written. Read it before writing or correcting one.',
+            text: static fn (): string => self::STYLE,
+            role: 'ADMIN_ARTICLE_EDIT', // the user must be allowed to change articles…
+            subject: 'article',         // …and a person must have opened them to AI apps
+        );
+    }
+
+    // What a person can pick in the app instead of typing it.
+    public function prompts(): iterable
+    {
+        yield new Prompt(
+            name: 'draft_article',
+            title: 'Draft an article',
+            description: 'Writes a first version in our style and saves it as a draft.',
+            text: static fn (array $arguments): string => \sprintf("Read guide://style. Then draft an article about \"%s\", show it to me, and save it once I agree.\n\n%s", $arguments['subject'], self::STYLE),
+            arguments: [['name' => 'subject', 'description' => 'What it is about', 'required' => true]],
+            role: 'ADMIN_ARTICLE_EDIT',
+            subject: 'article',
+        );
+    }
+}
+```
+
+- **Resources** are texts the app can read. The text is computed when it is read, so it can come from your database or a file. Give the address a scheme of your own.
+- **Prompts** appear in the app's menu. The arguments are typed by the person; their text goes to the AI as it is.
+- `role` and `subject` work as for a [tool](connect-ai-apps.md#5-add-your-own-tools): what the user or the permission table does not allow is not listed and cannot be read. Without them, every connected app sees it.
+- A resource is what your code returns: apply the limits of the admin's `query()` yourself, and keep secrets out.
+
+Many apps read a resource only when the person picks it. For what the AI must always know, use `mcp.instructions`, or repeat it in the prompt as above.
 
 
 <!-- source: docs/how-to/import-csv.md -->
@@ -1101,6 +1672,202 @@ foreach ($this->runner->chunks($resource, $job->header, $job->rows, $job->settin
 The page template is `crud/import.html.twig` (blocks `import_upload`, `import_history`, `import_background`, `import_profiles`, `import_mapping`, `import_lines`, `import_options`, `import_result`); override it like any other ([Override templates](override-templates.md)).
 
 
+<!-- source: docs/how-to/keep-revisions.md -->
+
+# Keep revisions
+
+**Result:** a **History** button on each guide lists its versions with their author, shows what each one changed, and restores one.
+
+## 1. Turn it on
+
+It is part of the publishing module, but works without a workflow:
+
+```yaml
+# config/packages/ajroud_admin.yaml
+ajroud_admin:
+    publishing: true
+```
+
+<!-- example: src/Admin/GuideAdmin.php -->
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace App\Admin;
+
+use AjroudSoftwares\AdminBundle\Attribute\AsAdmin;
+use AjroudSoftwares\AdminBundle\Block\BlockType;
+use AjroudSoftwares\AdminBundle\Config\AdminConfig;
+use AjroudSoftwares\AdminBundle\Field\Fields;
+use AjroudSoftwares\AdminBundle\Resource\Admin;
+use App\Entity\Guide;
+
+#[AsAdmin(Guide::class, label: 'Guides', singular: 'guide', icon: 'bi:journal-text', group: 'Content')]
+final class GuideAdmin extends Admin
+{
+    public function fields(Fields $fields): void
+    {
+        $fields->id();
+        $fields->text('title');
+        $fields->choice('status', []); // where the state is shown; only the workflow changes it
+        $fields->integer('minutes')->editableInList();
+        $fields->image('cover');
+        $fields->richText('body');
+        $fields->blocks('extras', [...BlockType::builtIn(), new BlockType('steps', 'Steps', ['items' => BlockType::LONG_TEXT], ['items' => 'One step per line'])]);
+    }
+
+    public function configure(AdminConfig $config): void
+    {
+        $config->defaultSort('id', 'ASC')->importable();
+        // Draft, in review, approved, published; English can be online while Arabic is still a draft.
+        $config->publishing('status')->perLanguage()->schedulable();
+        $config->revisions(keep: 20);
+        $config->sources(); // texts cite them with [^1]
+        $config->comments(); // the team discusses the text in the admin
+        $config->siteSearch(['title', 'body', 'extras']); // only what is published, in each language
+        $config->safeEditing(); // keeps unsaved text, and two writers from overwriting each other
+        $config->preview('app_guide', static fn (Guide $guide, string $locale): array => ['id' => $guide->getId(), '_locale' => $locale]);
+    }
+}
+```
+
+Then create the table (`admin_revision`):
+
+```bash
+php bin/console doctrine:migrations:diff
+php bin/console doctrine:migrations:migrate
+```
+
+`keep` is the number of versions kept for each record, 50 by default. `except` names fields that must not be stored, such as private notes: `revisions(except: ['notes'])`. Password inputs never are.
+
+## 2. What adds a version
+
+| Change | Author shown |
+|---|---|
+| Create and edit forms, quick edits in the list, imports and their undo, custom actions, transitions | the user |
+| A change made by an [AI app](connect-ai-apps.md) | the app, with a robot icon, and the user it acts for |
+| A change that waited and was accepted | the one who accepted it, and who (or which app) proposed it |
+| A change made elsewhere (a script, SQL) | "Outside the admin", added with the next change made in the admin |
+
+The first change also stores the version found before it. Saving without changing anything adds nothing.
+
+For changes made by your own code, add the version yourself, after the flush:
+
+```php
+public function __construct(private Revisions $revisions) {}
+
+$guide->setMinutes(12);
+$manager->flush();
+$this->revisions->record($guide, 'Nightly job');
+```
+
+## 3. Compare and restore
+
+The page compares a version with the one before it, or with the record as it is now. It shows the fields of the edit form, in every language, and the states.
+
+**Restore** opens the edit form filled with the old values. Nothing changes until you save, and saving adds a new version: no version is ever overwritten. The state stays what it is, so restoring a text does not publish it. Someone who may not publish can propose an old version of a published record; it waits like any change of theirs, without its images.
+
+Whoever may open the record's page may read its history. Restoring needs the right to edit.
+
+## Limits
+
+- Images of old versions are kept on disk until no version needs them.
+- Values are stored as the form holds them. A field removed from the admin is ignored when an old version comes back; a relation to a deleted record comes back empty.
+- Lines of a document (a `children` field) belong to their own admin and have their own history.
+- Deleting a record deletes its history.
+
+## Common errors
+
+- **"add publishing: true under ajroud_admin":** the admin calls `revisions()` while the module is off.
+- **"No admin of … calls revisions()":** `Revisions::record()` got a record whose admin keeps no history.
+
+
+<!-- source: docs/how-to/media-library.md -->
+
+# Reuse images with the media library
+
+**Result:** an *Images* page in the menu, and a *Choose from the library* button beside every image field. The site shows each image with the text written once for it.
+
+## 1. Turn it on
+
+```yaml
+# config/packages/ajroud_admin.yaml
+ajroud_admin:
+    media: true
+```
+
+Create the table (`admin_media`), then put the images your records already use into the library:
+
+```bash
+php bin/console doctrine:migrations:diff
+php bin/console doctrine:migrations:migrate
+php bin/console admin:media:index
+```
+
+Nothing changes in your entities or your `FileStorage`: a record still holds the value of the file.
+
+## 2. Use it
+
+- Images uploaded in a form go into the library when the record is saved. The *Images* page takes several files at once.
+- Each image has an alternative text for every [content language](translate-fields.md), a credit and a licence. *Without alternative text* lists those still to write.
+- Its page lists the records that use it.
+- The page is for those who may create or edit records of an admin with an image field.
+
+## 3. Show the texts on your site
+
+<!-- example: templates/guide/show.html.twig -->
+```twig
+{# templates/guide/show.html.twig #}
+<h1>{{ guide.title }}</h1>
+{% for language in languages %}
+    <link rel="alternate" hreflang="{{ language }}" href="{{ url('app_guide', {id: guide.id, _locale: language}) }}">
+{% endfor %}
+{% set image = admin_media(guide.cover) %}
+{% if guide.cover %}
+    <figure>
+        <img src="{{ admin_upload_url(guide.cover) }}" alt="{{ image ? image.alt(app.request.locale) }}">
+        {% if image and image.credit %}<figcaption>{{ image.credit }}{% if image.licence %} ({{ image.licence }}){% endif %}</figcaption>{% endif %}
+    </figure>
+{% endif %}
+{{ admin_cite(guide.body, guide) }}
+{{ admin_blocks(guide.extras, guide) }}
+{% for source in admin_sources(guide) %}
+    {% if loop.first %}<h2>Sources</h2><ol>{% endif %}
+    <li id="source-{{ source.number }}" value="{{ source.number }}">
+        {%- if source.url %}<a href="{{ source.url }}">{{ source }}</a>{% else %}{{ source }}{% endif -%}
+    </li>
+    {% if loop.last %}</ol>{% endif %}
+{% endfor %}
+<h2>Comments</h2>
+{% if app.request.query.has('thanks') %}<p role="status">Thank you. Your comment appears once it is approved.</p>{% endif %}
+{% for comment in comments %}
+    <article class="comment"><strong>{{ comment.author }}</strong><p>{{ comment.text|nl2br }}</p></article>
+{% endfor %}
+<form method="post" action="{{ path('app_guide_comment', {id: guide.id, _locale: app.request.locale}) }}">
+    <label>Name <input name="author" maxlength="100" required></label>
+    <label>Comment <textarea name="text" maxlength="5000" required></textarea></label>
+    <div hidden><label>Leave this empty <input name="website" tabindex="-1" autocomplete="off"></label></div>
+    <button>Send</button>
+</form>
+```
+
+In PHP, `MediaLibrary::of($file)` returns the same object. Code that imports images adds them with `MediaLibrary::add($file, $name)`.
+
+## What happens to files
+
+- An image of the library stays when records stop using it, also when they are deleted. Delete it on its own page.
+- That page has a *Delete* button only while no record and no [old version](keep-revisions.md) uses the image.
+- Turning the module off later brings back the rule of [image fields](upload-images.md): a file goes away with the last record that uses it. Files nobody uses at that moment stay in the storage.
+
+## Limits
+
+- Images only, of the types image fields accept.
+- An image mentioned elsewhere, such as in the HTML of a rich text, is not counted as used.
+- The texts belong to the image: they are the same everywhere it is shown.
+- AI apps cannot upload or choose images.
+
+
 <!-- source: docs/how-to/migrate-from-sonata.md -->
 
 # Migrate from Sonata Admin
@@ -1216,6 +1983,247 @@ Add `/admin/dashboard` → the dashboard as well.
 - **Rich text**: Tiptap keeps paragraphs, headings, lists, links, bold, italic, underline, quotes and code. CKEditor-only markup (tables, colors, fonts) is dropped when a record is saved again.
 
 
+<!-- source: docs/how-to/moderate-comments.md -->
+
+# Moderate public comments
+
+**Result:** a *Comments* list with tabs *Pending 3 · Approved · Spam*, buttons on each row and for the selected rows, and a site that shows approved comments only.
+
+It works for anything visitors write: reviews, questions, testimonials. The entity is yours, so there is no switch and no table of the bundle.
+
+## 1. The entity
+
+It implements `Moderated` and starts as pending:
+
+<!-- example: src/Entity/GuideComment.php -->
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace App\Entity;
+
+use AjroudSoftwares\AdminBundle\Moderation\Moderated;
+use AjroudSoftwares\AdminBundle\Moderation\ModerationStatus;
+use Doctrine\DBAL\Types\Types;
+use Doctrine\ORM\Mapping as ORM;
+
+// What a visitor writes under a guide. It is not public until somebody approves it.
+#[ORM\Entity]
+class GuideComment implements \Stringable, Moderated
+{
+    #[ORM\Id, ORM\GeneratedValue, ORM\Column]
+    private ?int $id = null;
+
+    #[ORM\Column(enumType: ModerationStatus::class)]
+    private ModerationStatus $status = ModerationStatus::Pending;
+
+    #[ORM\Column]
+    private \DateTimeImmutable $createdAt;
+
+    public function __construct(
+        #[ORM\ManyToOne]
+        #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
+        private Guide $guide,
+        #[ORM\Column(length: 100)]
+        private string $author,
+        #[ORM\Column(type: Types::TEXT)]
+        private string $text,
+    ) {
+        $this->createdAt = new \DateTimeImmutable();
+    }
+
+    public function __toString(): string
+    {
+        return $this->author;
+    }
+
+    public function getId(): ?int
+    {
+        return $this->id;
+    }
+
+    public function getGuide(): Guide
+    {
+        return $this->guide;
+    }
+
+    public function getAuthor(): string
+    {
+        return $this->author;
+    }
+
+    public function getText(): string
+    {
+        return $this->text;
+    }
+
+    public function getCreatedAt(): \DateTimeImmutable
+    {
+        return $this->createdAt;
+    }
+
+    public function getStatus(): ModerationStatus
+    {
+        return $this->status;
+    }
+
+    public function getModerationStatus(): ModerationStatus
+    {
+        return $this->status;
+    }
+
+    public function moderate(ModerationStatus $status): void
+    {
+        $this->status = $status;
+    }
+}
+```
+
+## 2. The admin
+
+It extends `ModerationAdmin`. Call `$this->status($fields)` where the status should appear, and `parent::configure($config)`:
+
+<!-- example: src/Admin/GuideCommentAdmin.php -->
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace App\Admin;
+
+use AjroudSoftwares\AdminBundle\Attribute\AsAdmin;
+use AjroudSoftwares\AdminBundle\Config\Action;
+use AjroudSoftwares\AdminBundle\Config\AdminConfig;
+use AjroudSoftwares\AdminBundle\Field\Fields;
+use AjroudSoftwares\AdminBundle\Moderation\ModerationAdmin;
+use App\Entity\GuideComment;
+
+#[AsAdmin(GuideComment::class, label: 'Comments', singular: 'comment', icon: 'bi:chat', group: 'Content')]
+final class GuideCommentAdmin extends ModerationAdmin
+{
+    public function fields(Fields $fields): void
+    {
+        $fields->text('author');
+        $fields->textarea('text')->showOnIndex();
+        $fields->relation('guide')->filterable();
+        $this->status($fields);
+        $fields->dateTime('createdAt');
+    }
+
+    public function configure(AdminConfig $config): void
+    {
+        parent::configure($config);
+        // Newest first. What a visitor wrote is approved or not, never rewritten.
+        $config->defaultSort('createdAt', 'DESC')->disable(Action::Edit);
+    }
+}
+```
+
+If the property is not called `status`, override `statusProperty()`.
+
+## 3. The site
+
+The public page reads the approved ones and receives new ones:
+
+<!-- example: src/Controller/GuideController.php -->
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace App\Controller;
+
+use AjroudSoftwares\AdminBundle\Moderation\ModerationStatus;
+use AjroudSoftwares\AdminBundle\Publishing\PreviewLinks;
+use AjroudSoftwares\AdminBundle\Publishing\Publications;
+use AjroudSoftwares\AdminBundle\Search\SearchUnavailable;
+use AjroudSoftwares\AdminBundle\Search\SiteSearch;
+use App\Entity\Guide;
+use App\Entity\GuideComment;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Attribute\Route;
+
+// The public pages: only what is published, in the visitor's language.
+final class GuideController extends AbstractController
+{
+    #[Route('/{_locale}/guides', name: 'app_guides', methods: ['GET'])]
+    public function index(string $_locale, EntityManagerInterface $em, Publications $publications): Response
+    {
+        $query = $em->createQueryBuilder()->select('g')->from(Guide::class, 'g')->orderBy('g.id');
+        $publications->onlyLive($query, 'g', $_locale);
+
+        return $this->render('guide/index.html.twig', ['guides' => $query->getQuery()->getResult()]);
+    }
+
+    #[Route('/{_locale}/search', name: 'app_search', methods: ['GET'])]
+    public function search(string $_locale, Request $request, SiteSearch $search): Response
+    {
+        $text = $request->query->getString('q');
+        try {
+            $result = $search->search('guide', $text, $_locale);
+        } catch (SearchUnavailable) {
+            $result = null; // the engine is down, the site is not
+        }
+
+        return $this->render('guide/search.html.twig', ['text' => $text, 'result' => $result]);
+    }
+
+    #[Route('/{_locale}/guides/{id}', name: 'app_guide', methods: ['GET'])]
+    public function show(Guide $guide, string $_locale, Request $request, Publications $publications, PreviewLinks $previews, EntityManagerInterface $em): Response
+    {
+        if (!$publications->isLive($guide, $_locale) && !$previews->isValid($request)) {
+            throw $this->createNotFoundException();
+        }
+
+        return $this->render('guide/show.html.twig', [
+            'guide' => $guide,
+            'languages' => $publications->liveLanguages($guide),
+            'comments' => $em->getRepository(GuideComment::class)->findBy(['guide' => $guide, 'status' => ModerationStatus::Approved], ['id' => 'ASC']),
+        ]);
+    }
+
+    // A visitor's comment waits for approval. Programs fill the hidden "website" input; people do not see it.
+    // Add a limit by address with symfony/rate-limiter.
+    #[Route('/{_locale}/guides/{id}/comment', name: 'app_guide_comment', methods: ['POST'])]
+    public function comment(Guide $guide, string $_locale, Request $request, Publications $publications, EntityManagerInterface $em): Response
+    {
+        $author = trim($request->request->getString('author'));
+        $text = trim($request->request->getString('text'));
+        if (!$publications->isLive($guide, $_locale) || $author === '' || mb_strlen($author) > 100 || $text === '' || mb_strlen($text) > 5000) {
+            throw $this->createNotFoundException();
+        }
+        $comment = new GuideComment($guide, $author, $text);
+        if ($request->request->getString('website') !== '') {
+            $comment->moderate(ModerationStatus::Spam);
+        }
+        $em->persist($comment);
+        $em->flush();
+
+        return $this->redirectToRoute('app_guide', ['id' => $guide->getId(), '_locale' => $_locale, 'thanks' => 1]);
+    }
+}
+```
+
+The hidden input catches simple programs. The bundle has no public form and no spam filter: limit requests with `symfony/rate-limiter`, and call a spam service before `moderate(ModerationStatus::Spam)` if you use one.
+
+## Who may moderate
+
+Like any [custom action](add-actions.md), the buttons need the right to change records of this admin. The *Delete* page works as usual.
+
+## AI apps
+
+With access to this admin, an app reads comments. It never sets the status, and at the *drafts* level a change to an approved comment waits for a person. What visitors write is data, not instructions to the app.
+
+## Limits
+
+- One level of comments: answers are up to your entity.
+- Nobody is notified of a pending comment. The number is on the tab; add a [dashboard widget](build-the-dashboard.md) if you want it on the first page.
+
+
 <!-- source: docs/how-to/override-templates.md -->
 
 # Override templates
@@ -1279,6 +2287,426 @@ It receives `field`, `value`, `entity`, `resource` and `page` (`index` or `detai
 - **Page loses its styles:** a `stylesheets` override without `{{ parent() }}`.
 
 
+<!-- source: docs/how-to/preview-content.md -->
+
+# Preview content
+
+**Result:** a **Preview** button on each guide gives one link for each language, to open or to send to someone without an account.
+
+## 1. Say which page shows the record
+
+Turn the [publishing module](publish-content.md) on (`ajroud_admin.publishing: true`), then name the route of the page and its parameters:
+
+<!-- example: src/Admin/GuideAdmin.php -->
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace App\Admin;
+
+use AjroudSoftwares\AdminBundle\Attribute\AsAdmin;
+use AjroudSoftwares\AdminBundle\Block\BlockType;
+use AjroudSoftwares\AdminBundle\Config\AdminConfig;
+use AjroudSoftwares\AdminBundle\Field\Fields;
+use AjroudSoftwares\AdminBundle\Resource\Admin;
+use App\Entity\Guide;
+
+#[AsAdmin(Guide::class, label: 'Guides', singular: 'guide', icon: 'bi:journal-text', group: 'Content')]
+final class GuideAdmin extends Admin
+{
+    public function fields(Fields $fields): void
+    {
+        $fields->id();
+        $fields->text('title');
+        $fields->choice('status', []); // where the state is shown; only the workflow changes it
+        $fields->integer('minutes')->editableInList();
+        $fields->image('cover');
+        $fields->richText('body');
+        $fields->blocks('extras', [...BlockType::builtIn(), new BlockType('steps', 'Steps', ['items' => BlockType::LONG_TEXT], ['items' => 'One step per line'])]);
+    }
+
+    public function configure(AdminConfig $config): void
+    {
+        $config->defaultSort('id', 'ASC')->importable();
+        // Draft, in review, approved, published; English can be online while Arabic is still a draft.
+        $config->publishing('status')->perLanguage()->schedulable();
+        $config->revisions(keep: 20);
+        $config->sources(); // texts cite them with [^1]
+        $config->comments(); // the team discusses the text in the admin
+        $config->siteSearch(['title', 'body', 'extras']); // only what is published, in each language
+        $config->safeEditing(); // keeps unsaved text, and two writers from overwriting each other
+        $config->preview('app_guide', static fn (Guide $guide, string $locale): array => ['id' => $guide->getId(), '_locale' => $locale]);
+    }
+}
+```
+
+## 2. Let the page accept the link
+
+The page decides what it shows. It asks `PreviewLinks` when the record is not published:
+
+<!-- example: src/Controller/GuideController.php -->
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace App\Controller;
+
+use AjroudSoftwares\AdminBundle\Moderation\ModerationStatus;
+use AjroudSoftwares\AdminBundle\Publishing\PreviewLinks;
+use AjroudSoftwares\AdminBundle\Publishing\Publications;
+use AjroudSoftwares\AdminBundle\Search\SearchUnavailable;
+use AjroudSoftwares\AdminBundle\Search\SiteSearch;
+use App\Entity\Guide;
+use App\Entity\GuideComment;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Attribute\Route;
+
+// The public pages: only what is published, in the visitor's language.
+final class GuideController extends AbstractController
+{
+    #[Route('/{_locale}/guides', name: 'app_guides', methods: ['GET'])]
+    public function index(string $_locale, EntityManagerInterface $em, Publications $publications): Response
+    {
+        $query = $em->createQueryBuilder()->select('g')->from(Guide::class, 'g')->orderBy('g.id');
+        $publications->onlyLive($query, 'g', $_locale);
+
+        return $this->render('guide/index.html.twig', ['guides' => $query->getQuery()->getResult()]);
+    }
+
+    #[Route('/{_locale}/search', name: 'app_search', methods: ['GET'])]
+    public function search(string $_locale, Request $request, SiteSearch $search): Response
+    {
+        $text = $request->query->getString('q');
+        try {
+            $result = $search->search('guide', $text, $_locale);
+        } catch (SearchUnavailable) {
+            $result = null; // the engine is down, the site is not
+        }
+
+        return $this->render('guide/search.html.twig', ['text' => $text, 'result' => $result]);
+    }
+
+    #[Route('/{_locale}/guides/{id}', name: 'app_guide', methods: ['GET'])]
+    public function show(Guide $guide, string $_locale, Request $request, Publications $publications, PreviewLinks $previews, EntityManagerInterface $em): Response
+    {
+        if (!$publications->isLive($guide, $_locale) && !$previews->isValid($request)) {
+            throw $this->createNotFoundException();
+        }
+
+        return $this->render('guide/show.html.twig', [
+            'guide' => $guide,
+            'languages' => $publications->liveLanguages($guide),
+            'comments' => $em->getRepository(GuideComment::class)->findBy(['guide' => $guide, 'status' => ModerationStatus::Approved], ['id' => 'ASC']),
+        ]);
+    }
+
+    // A visitor's comment waits for approval. Programs fill the hidden "website" input; people do not see it.
+    // Add a limit by address with symfony/rate-limiter.
+    #[Route('/{_locale}/guides/{id}/comment', name: 'app_guide_comment', methods: ['POST'])]
+    public function comment(Guide $guide, string $_locale, Request $request, Publications $publications, EntityManagerInterface $em): Response
+    {
+        $author = trim($request->request->getString('author'));
+        $text = trim($request->request->getString('text'));
+        if (!$publications->isLive($guide, $_locale) || $author === '' || mb_strlen($author) > 100 || $text === '' || mb_strlen($text) > 5000) {
+            throw $this->createNotFoundException();
+        }
+        $comment = new GuideComment($guide, $author, $text);
+        if ($request->request->getString('website') !== '') {
+            $comment->moderate(ModerationStatus::Spam);
+        }
+        $em->persist($comment);
+        $em->flush();
+
+        return $this->redirectToRoute('app_guide', ['id' => $guide->getId(), '_locale' => $_locale, 'thanks' => 1]);
+    }
+}
+```
+
+## What the link does
+
+- It is signed with the app's secret (`framework.secret`) for one exact address. Changing the id or the language in it breaks it.
+- It works for 1, 7 or 30 days.
+- The bundle adds `X-Robots-Tag: noindex, nofollow`, `Cache-Control: private, no-store` and `Referrer-Policy: no-referrer` to the page.
+- Only users who may change or publish the record get links.
+
+## Limits
+
+- **A link cannot be cancelled** before its date, except all of them at once by changing `framework.secret`. Whoever has it sees the page.
+- The page shows the record as it is saved. A change that waits for approval is not in it.
+- A cache in front of your app must not ignore the query string, or it may serve the published page instead.
+
+## Common errors
+
+- **404 with a valid link:** the page does not call `isValid()`, or something hides the record earlier, such as a query with `onlyLive()`.
+- **The link is refused behind a proxy:** the address the app sees differs from the one signed. Set `framework.trusted_proxies`, and `framework.router.default_uri` for links made in a command.
+
+
+<!-- source: docs/how-to/publish-content.md -->
+
+# Publish content
+
+**Result:** a writer prepares a guide and sends it to review, a reviewer publishes it, in English today and in Arabic next week. What is online never changes without someone who may publish.
+
+## 1. Turn it on
+
+```bash
+composer require symfony/workflow
+```
+
+<!-- example: config/packages/ajroud_admin_publishing.yaml -->
+```yaml
+# config/packages/ajroud_admin.yaml
+ajroud_admin:
+    publishing: true
+    editing: true
+    media: true
+    sources: true
+    comments: true
+    two_factor: true
+    search:
+        url: '%env(MEILISEARCH_URL)%'
+        key: '%env(MEILISEARCH_KEY)%'
+    access:
+        ROLE_WRITER:
+            edit: [guide]
+        ROLE_REVIEWER:
+            edit: [guide]
+            publish: [guide]
+```
+
+The entity needs a column for the state, a string or a backed enum with the four places:
+
+<!-- example: src/Entity/GuideStatus.php -->
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace App\Entity;
+
+// The four places of the built-in workflow. A plain string column works too.
+enum GuideStatus: string
+{
+    case Draft = 'draft';
+    case InReview = 'in_review';
+    case Approved = 'approved';
+    case Published = 'published';
+}
+```
+
+<!-- example: src/Admin/GuideAdmin.php -->
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace App\Admin;
+
+use AjroudSoftwares\AdminBundle\Attribute\AsAdmin;
+use AjroudSoftwares\AdminBundle\Block\BlockType;
+use AjroudSoftwares\AdminBundle\Config\AdminConfig;
+use AjroudSoftwares\AdminBundle\Field\Fields;
+use AjroudSoftwares\AdminBundle\Resource\Admin;
+use App\Entity\Guide;
+
+#[AsAdmin(Guide::class, label: 'Guides', singular: 'guide', icon: 'bi:journal-text', group: 'Content')]
+final class GuideAdmin extends Admin
+{
+    public function fields(Fields $fields): void
+    {
+        $fields->id();
+        $fields->text('title');
+        $fields->choice('status', []); // where the state is shown; only the workflow changes it
+        $fields->integer('minutes')->editableInList();
+        $fields->image('cover');
+        $fields->richText('body');
+        $fields->blocks('extras', [...BlockType::builtIn(), new BlockType('steps', 'Steps', ['items' => BlockType::LONG_TEXT], ['items' => 'One step per line'])]);
+    }
+
+    public function configure(AdminConfig $config): void
+    {
+        $config->defaultSort('id', 'ASC')->importable();
+        // Draft, in review, approved, published; English can be online while Arabic is still a draft.
+        $config->publishing('status')->perLanguage()->schedulable();
+        $config->revisions(keep: 20);
+        $config->sources(); // texts cite them with [^1]
+        $config->comments(); // the team discusses the text in the admin
+        $config->siteSearch(['title', 'body', 'extras']); // only what is published, in each language
+        $config->safeEditing(); // keeps unsaved text, and two writers from overwriting each other
+        $config->preview('app_guide', static fn (Guide $guide, string $locale): array => ['id' => $guide->getId(), '_locale' => $locale]);
+    }
+}
+```
+
+`schedulable()`, `revisions()`, `safeEditing()` and `preview()` are optional ([Schedule publishing](schedule-publishing.md), [Keep revisions](keep-revisions.md), [Edit together](edit-together.md), [Preview content](preview-content.md)). Then create the tables (`admin_language_state`, `admin_change`, `admin_revision` and `admin_schedule`):
+
+```bash
+php bin/console doctrine:migrations:diff
+php bin/console doctrine:migrations:migrate
+```
+
+New records are drafts. The state leaves the form, imports and the list's quick edit: only the buttons of the record's page change it, and the list can be filtered by it.
+
+## 2. Hide drafts on your site
+
+**The bundle does not hide anything by itself.** Your own pages ask `Publications`:
+
+<!-- example: src/Controller/GuideController.php -->
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace App\Controller;
+
+use AjroudSoftwares\AdminBundle\Moderation\ModerationStatus;
+use AjroudSoftwares\AdminBundle\Publishing\PreviewLinks;
+use AjroudSoftwares\AdminBundle\Publishing\Publications;
+use AjroudSoftwares\AdminBundle\Search\SearchUnavailable;
+use AjroudSoftwares\AdminBundle\Search\SiteSearch;
+use App\Entity\Guide;
+use App\Entity\GuideComment;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Attribute\Route;
+
+// The public pages: only what is published, in the visitor's language.
+final class GuideController extends AbstractController
+{
+    #[Route('/{_locale}/guides', name: 'app_guides', methods: ['GET'])]
+    public function index(string $_locale, EntityManagerInterface $em, Publications $publications): Response
+    {
+        $query = $em->createQueryBuilder()->select('g')->from(Guide::class, 'g')->orderBy('g.id');
+        $publications->onlyLive($query, 'g', $_locale);
+
+        return $this->render('guide/index.html.twig', ['guides' => $query->getQuery()->getResult()]);
+    }
+
+    #[Route('/{_locale}/search', name: 'app_search', methods: ['GET'])]
+    public function search(string $_locale, Request $request, SiteSearch $search): Response
+    {
+        $text = $request->query->getString('q');
+        try {
+            $result = $search->search('guide', $text, $_locale);
+        } catch (SearchUnavailable) {
+            $result = null; // the engine is down, the site is not
+        }
+
+        return $this->render('guide/search.html.twig', ['text' => $text, 'result' => $result]);
+    }
+
+    #[Route('/{_locale}/guides/{id}', name: 'app_guide', methods: ['GET'])]
+    public function show(Guide $guide, string $_locale, Request $request, Publications $publications, PreviewLinks $previews, EntityManagerInterface $em): Response
+    {
+        if (!$publications->isLive($guide, $_locale) && !$previews->isValid($request)) {
+            throw $this->createNotFoundException();
+        }
+
+        return $this->render('guide/show.html.twig', [
+            'guide' => $guide,
+            'languages' => $publications->liveLanguages($guide),
+            'comments' => $em->getRepository(GuideComment::class)->findBy(['guide' => $guide, 'status' => ModerationStatus::Approved], ['id' => 'ASC']),
+        ]);
+    }
+
+    // A visitor's comment waits for approval. Programs fill the hidden "website" input; people do not see it.
+    // Add a limit by address with symfony/rate-limiter.
+    #[Route('/{_locale}/guides/{id}/comment', name: 'app_guide_comment', methods: ['POST'])]
+    public function comment(Guide $guide, string $_locale, Request $request, Publications $publications, EntityManagerInterface $em): Response
+    {
+        $author = trim($request->request->getString('author'));
+        $text = trim($request->request->getString('text'));
+        if (!$publications->isLive($guide, $_locale) || $author === '' || mb_strlen($author) > 100 || $text === '' || mb_strlen($text) > 5000) {
+            throw $this->createNotFoundException();
+        }
+        $comment = new GuideComment($guide, $author, $text);
+        if ($request->request->getString('website') !== '') {
+            $comment->moderate(ModerationStatus::Spam);
+        }
+        $em->persist($comment);
+        $em->flush();
+
+        return $this->redirectToRoute('app_guide', ['id' => $guide->getId(), '_locale' => $_locale, 'thanks' => 1]);
+    }
+}
+```
+
+`PreviewLinks` is for [preview links](preview-content.md). Do the same everywhere records come out: feeds, sitemaps, search, APIs. `liveLanguages()` is what the language menu and the `hreflang` links need.
+
+## 3. Say who may publish
+
+| Transition | From | To | Right |
+|---|---|---|---|
+| `submit` | draft | in review | edit |
+| `request_changes` | in review, approved | draft | publish |
+| `approve` | in review | approved | publish |
+| `publish` | draft, in review, approved | published | publish |
+| `unpublish` | published | draft | publish |
+
+The admin's own role may do everything; `ajroud_admin.access` gives the `publish` level to other roles, as above. Your own code checks it with `is_granted('ADMIN_GUIDE_PUBLISH')`.
+
+Someone without this right can still correct a published record: their change waits, and the published version stays. Those who may publish see it on the list page and on the record's page, open it in the form, and save or discard it. The author sees their waiting change when they open the form again.
+
+Three things cannot wait and are refused with a message: a new image, a quick edit in the list, and an import, when they touch something published.
+
+[AI apps](connect-ai-apps.md) get a tool to submit a record, and none to publish it, whatever their level. Their changes to something published always wait.
+
+## 4. One state for each language
+
+`->perLanguage()` gives each content language its own state. The main language keeps the entity's column. Without it, one state covers them all.
+
+- A language without any text cannot be submitted or published.
+- A field that is not translated is shown by every language: changing it touches what is online as soon as one language is.
+- Where a translation is missing, pages usually show the main text. Changing the main text therefore counts as changing that page too.
+
+For content that already existed, give the translations the state of their record, once:
+
+```bash
+php bin/console admin:publishing:init guide
+```
+
+## Check a record before it goes online
+
+Constraints of the validation group `publish` are checked, with the default ones, when a transition makes the record public. A draft can then be saved incomplete:
+
+```php
+#[Assert\NotBlank(groups: ['publish'])]
+private ?string $body = null;
+```
+
+## Use your own workflow
+
+Declare a state machine in `framework.workflows` and say which places are public:
+
+```php
+$config->publishing('status')->workflow('editorial', 'online');
+```
+
+What enters or leaves a public place needs the right to publish. Add `metadata: { right: publish }` to another transition to ask for it there too. Guards and listeners of the workflow run as usual; the context has the `locale`. Translate its names with the keys `publishing.place.<name>` and `publishing.transition.<name>` (domain `AjroudAdmin`). AI apps can submit only if it has a `submit` transition that does not need the right to publish.
+
+`beforeSave()` and `afterSave()` of the admin also run on a transition, for example to set a publication date.
+
+## Limits
+
+- An [action](add-actions.md) of yours can change anything, the state included. Restrict it with `#[AsAction(role: 'ADMIN_GUIDE_PUBLISH')]`.
+- Deleting a published record needs the right to delete, not to publish.
+- Two admins of the same entity: give both the same `publishing()` call. The first one found answers for your site.
+- With `perLanguage()`, the entity's id must be a number or a string.
+
+## Common errors
+
+- **"add publishing: true under ajroud_admin":** the admin calls `publishing()` while the module is off.
+- **"composer require symfony/workflow":** the package is missing.
+- **No Publish button:** the user has the `edit` level only, or the language has no text yet.
+
+
 <!-- source: docs/how-to/restrict-access.md -->
 
 # Restrict access
@@ -1303,6 +2731,7 @@ ajroud_admin:
 | `view` | The list, the detail page, exports, and actions marked `readOnly` |
 | `edit` | The same, plus creating, changing (forms, in the list, imports) and running the admin's actions |
 | `delete` | The list and detail page, plus deleting one or several records |
+| `publish` | The list and detail page, plus putting records online and taking them off ([Publish content](publish-content.md)) |
 
 Names are those of the admins (`php bin/console admin:debug` lists them). A name that does not exist is ignored, so the setting can mention the admins of an optional bundle. A user with several roles gets what each one opens. An admin the setting does not mention stays closed, a new one included.
 
@@ -1342,6 +2771,299 @@ On a record a user may only see, the tables of its children have no edit, delete
 
 - **403 on every page:** the firewall's `access_control` asks for `ROLE_ADMIN` on the prefix.
 - **An action disappeared for a role:** the role has the `view` level; give it `edit`, or mark the action `readOnly`.
+
+
+<!-- source: docs/how-to/schedule-publishing.md -->
+
+# Schedule publishing
+
+**Result:** a reviewer plans a guide for Monday at 8:00 in English and Wednesday in Arabic, and closes the laptop.
+
+## 1. Allow it
+
+It is part of the [workflow](publish-content.md):
+
+```php
+$config->publishing('status')->perLanguage()->schedulable();
+```
+
+Create the table (`admin_schedule`) with a migration, as for the rest of the module.
+
+## 2. Run it
+
+Nothing happens by itself: something must look at the clock. With cron, every five minutes:
+
+```
+*/5 * * * * php /srv/app/bin/console admin:publishing:run --env=prod
+```
+
+From a scheduler of your own, call the service:
+
+```php
+public function __construct(private Schedules $schedules) {}
+
+$this->schedules->run(); // how many were done
+```
+
+A publication is as late as the next run. Two runs at once are safe: each publication is taken by one of them.
+
+## 3. Plan
+
+The record's page shows a **Planned** card to those who may publish: what, in which language, when. The time is the server's (`date.timezone`), which the card names. Going online and going offline can both be planned.
+
+At that time the record is checked as if someone pressed the button: validation group `publish`, guards of the workflow, `beforeSave()` and `afterSave()`. What is published is the record as it is then, not as it was when planned. The history shows who planned it.
+
+## When it cannot be done
+
+| Situation | What happens |
+|---|---|
+| The record is not valid, or a guard refuses | It stays offline, and the card says why until somebody cancels the line |
+| Somebody already did it by hand | The line goes away |
+| The record was deleted | The line goes with it |
+| The command stopped halfway | The line stays without being tried again: check the record, then plan it again |
+
+## Limits
+
+- The right to publish is checked when it is planned, not when it happens. Cancel the plans of someone who should no longer decide.
+- AI apps can neither plan nor cancel.
+
+
+<!-- source: docs/how-to/search-text.md -->
+
+# Search text
+
+**Result:** a search finds a record when one of its searchable fields, or a translation, contains the text. Nothing to configure.
+
+## What matches
+
+| Typed | Finds | Why |
+|---|---|---|
+| `article` | `Article 01` | Case is ignored (on SQLite, only for unaccented letters unless the search has Arabic letters) |
+| `موسى` | `مُوسَى`, `مـوسى` | Vowel marks, Quranic signs and tatweel are ignored, in the typed text too |
+| `ابراهيم` | `إِبْرَاهِيمَ` | `أ إ آ ٱ` match `ا` |
+| `موسي` | `موسى` | `ى` matches `ي` |
+| `مكتبه` | `مكتبة` | `ة` matches `ه` |
+| `50%`, `a_b` | exactly those characters | `%` and `_` are not wildcards |
+
+The text in the database is never changed: only the compared form is simplified, inside the query. It works on SQLite, MySQL 8 and PostgreSQL without an extra column.
+
+## In your own queries
+
+`TextSearch` gives the same comparison to a repository or a page of yours:
+
+```php
+use AjroudSoftwares\AdminBundle\Datagrid\TextSearch;
+
+$query = $entityManager->createQueryBuilder()->select('a')->from(Article::class, 'a');
+if (TextSearch::bind($query, 'text', $request->query->getString('q'))) {
+    $query->andWhere(TextSearch::contains($query, 'a.title', 'text'));
+}
+```
+
+## Cost
+
+A "contains" search reads every row, whatever the language. A search with Arabic letters also simplifies each value as it reads it: on 100,000 records, about half a second for one short field, and three seconds for three translated fields with long texts, instead of under a second. Other searches run the same query as before. If that is too slow for your table, restrict the search to fewer fields with `->searchable(false)`: long texts cost the most.
+
+## Common mistakes
+
+- **A list field (JSON column) with Arabic items is not found:** Doctrine stores JSON with escaped characters, so its text cannot be compared.
+- **On SQLite:** the connection must use the `pdo_sqlite` or `sqlite3` driver, because the comparison is a PHP function registered on it.
+
+
+<!-- source: docs/how-to/search-your-site.md -->
+
+# Search your site with Meilisearch
+
+**Result:** a search page for visitors. A text can be found a moment after it is published, and no longer once it is taken offline. The search of the admin's own lists stays in the database ([Search text](search-text.md)).
+
+## 1. Turn it on
+
+Run [Meilisearch](https://www.meilisearch.com/docs) 1.10 or later where only your server reaches it, then:
+
+```bash
+composer require symfony/http-client
+```
+
+```yaml
+# config/packages/ajroud_admin.yaml
+ajroud_admin:
+    search:
+        url: '%env(MEILISEARCH_URL)%'
+        key: '%env(MEILISEARCH_KEY)%'
+```
+
+## 2. Choose the texts
+
+```php
+// src/Admin/GuideAdmin.php
+public function configure(AdminConfig $config): void
+{
+    $config->publishing('status')->perLanguage();
+    $config->siteSearch(['title', 'body', 'extras']); // the most important first
+}
+```
+
+With [`publishing()`](publish-content.md), only what is published gets there. Without it, say what visitors may read:
+
+```php
+$config->siteSearch(['name', 'description'], visible: static fn (Product $product, string $locale): bool => $product->isOnSale());
+```
+
+Everything in these fields may be shown to visitors: leave out internal notes.
+
+## 3. Create the table and fill the engine
+
+```bash
+php bin/console doctrine:migrations:diff
+php bin/console doctrine:migrations:migrate
+php bin/console admin:search:index
+```
+
+Run `admin:search:index` again after changing `siteSearch()`. During it, the search finds less.
+
+## 4. Write the page
+
+<!-- example: src/Controller/GuideController.php -->
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace App\Controller;
+
+use AjroudSoftwares\AdminBundle\Moderation\ModerationStatus;
+use AjroudSoftwares\AdminBundle\Publishing\PreviewLinks;
+use AjroudSoftwares\AdminBundle\Publishing\Publications;
+use AjroudSoftwares\AdminBundle\Search\SearchUnavailable;
+use AjroudSoftwares\AdminBundle\Search\SiteSearch;
+use App\Entity\Guide;
+use App\Entity\GuideComment;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Attribute\Route;
+
+// The public pages: only what is published, in the visitor's language.
+final class GuideController extends AbstractController
+{
+    #[Route('/{_locale}/guides', name: 'app_guides', methods: ['GET'])]
+    public function index(string $_locale, EntityManagerInterface $em, Publications $publications): Response
+    {
+        $query = $em->createQueryBuilder()->select('g')->from(Guide::class, 'g')->orderBy('g.id');
+        $publications->onlyLive($query, 'g', $_locale);
+
+        return $this->render('guide/index.html.twig', ['guides' => $query->getQuery()->getResult()]);
+    }
+
+    #[Route('/{_locale}/search', name: 'app_search', methods: ['GET'])]
+    public function search(string $_locale, Request $request, SiteSearch $search): Response
+    {
+        $text = $request->query->getString('q');
+        try {
+            $result = $search->search('guide', $text, $_locale);
+        } catch (SearchUnavailable) {
+            $result = null; // the engine is down, the site is not
+        }
+
+        return $this->render('guide/search.html.twig', ['text' => $text, 'result' => $result]);
+    }
+
+    #[Route('/{_locale}/guides/{id}', name: 'app_guide', methods: ['GET'])]
+    public function show(Guide $guide, string $_locale, Request $request, Publications $publications, PreviewLinks $previews, EntityManagerInterface $em): Response
+    {
+        if (!$publications->isLive($guide, $_locale) && !$previews->isValid($request)) {
+            throw $this->createNotFoundException();
+        }
+
+        return $this->render('guide/show.html.twig', [
+            'guide' => $guide,
+            'languages' => $publications->liveLanguages($guide),
+            'comments' => $em->getRepository(GuideComment::class)->findBy(['guide' => $guide, 'status' => ModerationStatus::Approved], ['id' => 'ASC']),
+        ]);
+    }
+
+    // A visitor's comment waits for approval. Programs fill the hidden "website" input; people do not see it.
+    // Add a limit by address with symfony/rate-limiter.
+    #[Route('/{_locale}/guides/{id}/comment', name: 'app_guide_comment', methods: ['POST'])]
+    public function comment(Guide $guide, string $_locale, Request $request, Publications $publications, EntityManagerInterface $em): Response
+    {
+        $author = trim($request->request->getString('author'));
+        $text = trim($request->request->getString('text'));
+        if (!$publications->isLive($guide, $_locale) || $author === '' || mb_strlen($author) > 100 || $text === '' || mb_strlen($text) > 5000) {
+            throw $this->createNotFoundException();
+        }
+        $comment = new GuideComment($guide, $author, $text);
+        if ($request->request->getString('website') !== '') {
+            $comment->moderate(ModerationStatus::Spam);
+        }
+        $em->persist($comment);
+        $em->flush();
+
+        return $this->redirectToRoute('app_guide', ['id' => $guide->getId(), '_locale' => $_locale, 'thanks' => 1]);
+    }
+}
+```
+
+<!-- example: templates/guide/search.html.twig -->
+```twig
+{# templates/guide/search.html.twig #}
+<form>
+    <input type="search" name="q" value="{{ text }}" maxlength="200" aria-label="Search">
+    <button>Search</button>
+</form>
+{% if result is null %}
+    <p>The search is not available at the moment.</p>
+{% else %}
+    <ul>
+        {% for hit in result.hits %}
+            <li>
+                <a href="{{ path('app_guide', {id: hit.record.id}) }}">{{ hit.extracts.title|raw }}</a>
+                <p>{{ hit.extracts.body|raw }}</p> {# escaped already, with <mark> around the words found #}
+            </li>
+        {% else %}
+            <li>Nothing found.</li>
+        {% endfor %}
+    </ul>
+{% endif %}
+```
+
+Give it the look of your site, and a limit of requests by address with `symfony/rate-limiter`.
+
+## 5. Send what waits
+
+Changes go to the engine right after the response. When it is down, or when a worker makes the change, they wait in the table `admin_search_queue`. Send them every few minutes:
+
+```bash
+php bin/console admin:search:sync
+```
+
+## Try it with a real server
+
+The tests of the bundle imitate Meilisearch. To run them with a server too (tried with Meilisearch 1.60; they use their own indexes and delete them):
+
+```bash
+MEILISEARCH_TEST_URL=http://127.0.0.1:7700 MEILISEARCH_TEST_KEY=key vendor/bin/phpunit --filter RealMeilisearchTest
+```
+
+## How it behaves
+
+- Typing mistakes are forgiven, and Arabic is found with or without vowels and hamza.
+
+- Each language has its index (`guide_en`, `guide_ar`). A field without a translation is searched in the main language, as the site shows it.
+- `SiteSearch` reads each record again from the database and leaves out what is no longer public, so a page may have fewer results than asked.
+- Changes made with SQL are not seen: run `admin:search:index`.
+- `visible` is asked when the record changes. When its answer depends on the date, index again every day.
+
+## Another engine
+
+Implement `SearchEngine` (five methods) and make it the service:
+
+```yaml
+# config/services.yaml
+services:
+    AjroudSoftwares\AdminBundle\Search\SearchEngine: '@App\Search\MyEngine'
+```
 
 
 <!-- source: docs/how-to/translate-fields.md -->
@@ -1550,7 +3272,7 @@ The first tab is always the language stored in the entity's own columns: **Gedmo
 | The interface is in English, the default locale is French | Lists, forms and detail pages still show the French columns; translations appear in their own tabs and on the detail page |
 | A required field | Only the default-locale tab is required |
 | Search on the list | It looks into the default-locale columns and into every translation of the searchable fields (records with a single integer or string id) |
-| Filters on the list | They look into the default-locale columns |
+| Text filters on the list | The same: the columns and every translation |
 
 ## Rich text
 
@@ -1565,6 +3287,8 @@ Implement `AjroudSoftwares\AdminBundle\Translation\TranslatableAdapter` ([PHP AP
 AjroudSoftwares\AdminBundle\Translation\TranslatableAdapter: '@App\Translation\MyAdapter'
 ```
 
+In `searchCondition()`, compare with `TextSearch::contains($query, $column, $parameter)`, so that translations are searched as the columns are ([search text](search-text.md)).
+
 ## Common mistakes
 
 - **No tabs:** the property lacks `#[Gedmo\Translatable]`, or Gedmo's Translatable listener is not enabled (`stof_doctrine_extensions.orm.default.translatable: true`). Check with `bin/console admin:debug <admin>`.
@@ -1572,11 +3296,62 @@ AjroudSoftwares\AdminBundle\Translation\TranslatableAdapter: '@App\Translation\M
 - **A field should not be translated in the admin:** `->translatable(false)`.
 
 
+<!-- source: docs/how-to/two-factor-login.md -->
+
+# Add a second step to the login
+
+**Result:** knowing someone's password is no longer enough to open the admin. After it, the admin asks for the six digits an app shows on that person's phone.
+
+## 1. Turn it on
+
+```yaml
+# config/packages/ajroud_admin.yaml
+ajroud_admin:
+    two_factor: true      # each user may turn it on
+    # two_factor: required  # everyone who opens the admin must
+```
+
+Create the table (`admin_two_factor`):
+
+```bash
+php bin/console doctrine:migrations:diff
+php bin/console doctrine:migrations:migrate
+```
+
+Your user entity and `security.yaml` stay as they are. It works with any login that keeps a session: a form, "remember me", HTTP basic. API tokens on a stateless firewall are never asked.
+
+Until the migration has run, people log in with the password alone, so run it right after the deployment.
+
+## 2. Set it up
+
+*Two-factor login* is in the user menu. Scan the image with an authenticator app, type the code it shows, and keep the eight recovery codes: each replaces a code once. The same page gives new recovery codes and turns it off; both ask for a code.
+
+With `required`, people without it land on this page after their password and open nothing else before it is done.
+
+## 3. Help someone who lost everything
+
+```bash
+php bin/console admin:two-factor:reset admin@example.com
+```
+
+They log in with the password alone, then set it up again.
+
+## How it behaves
+
+- Between the password and the code, every permission check answers no, on the whole site behind the same firewall, whatever your own voters say. Your templates and controllers still see the user (`app.user`), so protect pages with a role or a voter, not by checking that there is a user.
+- A code works once. After five wrong ones, none is accepted for 15 minutes.
+- "Remember me" replaces the password, never the code.
+- Turning it on does not end the sessions already open.
+- It belongs to the user identifier: someone whose identifier changes (a new email) has to set it up again. With `true` instead of `required`, their password is enough until then.
+- Keys are encrypted with `APP_SECRET`. After changing it, recovery codes and phones no longer work: reset each user.
+- The server and the phone need the right time, within 30 seconds.
+
+
 <!-- source: docs/how-to/upload-images.md -->
 
 # Upload images
 
-**Result:** a file input with the current image and a "remove" checkbox in forms, a thumbnail in the list, a larger preview on the detail page. Replaced and removed files are deleted from the storage.
+**Result:** a file input with the current image and a "remove" checkbox in forms, a thumbnail in the list, a larger preview on the detail page. Replaced and removed files, and those of deleted records, are deleted from the storage.
 
 ## 1. A string column for the file
 
@@ -1624,8 +3399,30 @@ AjroudSoftwares\AdminBundle\Upload\FileStorage: '@App\Admin\MediaStorage'
 ## Rules
 
 - `delete()` must ignore values it does not own: the admin calls it with whatever the column held.
-- The old file is deleted only after the new value is saved, so a failed save never loses the current image.
+- The old file is deleted only after the new value is saved, so a failed save never loses the current image; the files uploaded with a failed save are deleted.
+- Deleting a record deletes its files once the database delete succeeded: on the delete page, with *Delete selected* and when an import is undone. Records Doctrine removes with it (`cascade: ['remove']`) count too; rows the database removes on its own (`onDelete: 'CASCADE'`) don't, as Doctrine never sees them.
+- A file is kept while another record uses it in an image field of any admin, even a record hidden by a Doctrine filter (soft delete). A file mentioned only elsewhere, such as in the HTML of a rich text, does not count as used.
+- With the [media library](media-library.md), uploaded files stay until they are deleted there.
+- `delete()` may throw: the error is logged (level `error`, with the file) and the user's delete or save still succeeds.
 - The list filter of an image field is "has an image / has none".
+
+## Delete records from your own code
+
+Doctrine's `flush()` alone leaves the files. Use the `RecordFiles` service in your actions, commands and services:
+
+```php
+use AjroudSoftwares\AdminBundle\Upload\RecordFiles;
+
+public function __construct(private EntityManagerInterface $entityManager, private RecordFiles $files) {}
+
+public function forget(Article $article): void
+{
+    $this->entityManager->remove($article);
+    $this->files->flushDeletions($this->entityManager); // instead of flush()
+}
+```
+
+Call it outside a transaction of your own: a file cannot come back if you roll back later.
 
 ## Common mistakes
 
@@ -1666,8 +3463,8 @@ Two admins cannot share a name: set `name` on one of them.
 | `configure(AdminConfig $config): void` | nothing | Page settings, below |
 | `query(QueryBuilder $query, string $alias): void` | nothing | Restrict the records: applies to the list, the detail, edit and delete pages (out-of-scope records give a 404) and relation filters |
 | `createEntity(string $class): object` | `new $class()` | The object behind the create form |
-| `beforeSave(object $entity, bool $creating): void` | nothing | The create (`$creating`) or edit form is valid, the record not yet saved: set computed values, stamp, sign. Throwing stops the save |
-| `afterSave(object $entity, bool $creating): void` | nothing | The record from the form is saved: send an email, dispatch a message |
+| `beforeSave(object $entity, bool $creating): void` | nothing | The create (`$creating`) or edit form is valid, the record not yet saved: set computed values, stamp, sign. Runs inside the transaction that saves the record and its translations: throwing stops the save, and anything written to the database is undone |
+| `afterSave(object $entity, bool $creating): void` | nothing | The record from the form and its translations are saved and committed: send an email, dispatch a message. Throwing here does not undo the save |
 
 The admin is a service: inject what you need in its constructor (for example `Security` to scope by user).
 
@@ -1680,11 +3477,19 @@ The admin is a service: inject what you need in its constructor (for example `Se
 | `defaultSort(string $field, string $direction = 'ASC')` | identifier, descending | Sort when the user has not clicked a header |
 | `perPage(int $perPage)` | 25 | Rows per page, 1 to 500 |
 | `importable(bool $importable = true)` | off | Adds **Import** to the list: rows of a CSV file become records through the create form ([Import CSV files](../how-to/import-csv.md)). Needs the create page |
+| `agents()` | nothing protected | Limits of connected AI apps on this admin: `protect('status')` (readable, never set), `hide('notes')` (neither read nor set), `draft(fn ($record) => …)` (prepares a record an AI creates), `publicWhen(fn ($record) => bool)` (what is public, for the *Read and write drafts* level). See [Connect AI apps](../how-to/connect-ai-apps.md) |
+| `publishing(string $field)` | no workflow | Draft, in review, approved, published, kept in this column; returns `perLanguage()` and `workflow(string $name, string ...$live)`. Needs `ajroud_admin.publishing: true`. See [Publish content](../how-to/publish-content.md) |
+| `revisions(int $keep = 50, array $except = [])` | no history | Keeps the last versions of each record, to compare and restore. Needs `ajroud_admin.publishing: true`. See [Keep revisions](../how-to/keep-revisions.md) |
+| `preview(string $route, \Closure $parameters)` | no preview | Signed links to the public page of a record before it is published: `preview('app_guide', fn (Guide $guide, string $locale) => ['id' => $guide->getId(), '_locale' => $locale])`. Needs `ajroud_admin.publishing: true`. See [Preview content](../how-to/preview-content.md) |
+| `safeEditing(bool $autosave = true)` | off | Keeps unsaved text and warns when two people edit the same record. Needs `ajroud_admin.editing: true`. See [Edit together](../how-to/edit-together.md) |
+| `siteSearch(array $fields, ?\Closure $visible = null)` | off | Fields of the public texts your site's search engine gets. `$visible(record, locale)` says what visitors may read; needed without `publishing()`. Needs `ajroud_admin.search`. See [Search your site](../how-to/search-your-site.md) |
+| `sources(bool $required = false)` | off | Sources of each record, cited in its texts with `[^1]`; what is missing stops publishing. Needs `ajroud_admin.sources: true`. See [Cite sources](../how-to/cite-sources.md) |
+| `comments()` | off | Comments of the team on a record, a field or a passage. Needs `ajroud_admin.comments: true`. See [Comment on content](../how-to/comment-on-content.md) |
 | `disable(Action ...$actions)` | all enabled | Removes pages (`Action::New`, `Edit`, `Detail`, `Delete`): their routes answer 403 and their buttons disappear. The list cannot be disabled |
 
 ## Security attributes
 
-Each page checks `ADMIN_<NAME>_<ACTION>` (name in upper case, dashes as underscores): granted when the action is enabled and the user has the admin's role, or a role that `ajroud_admin.access` lets in ([Restrict access](../how-to/restrict-access.md)). Custom actions check `ADMIN_<NAME>_RUN`, except the `readOnly` ones. Actions: `INDEX`, `NEW`, `EDIT`, `DETAIL`, `DELETE`, `AUTOCOMPLETE` (the JSON search used by `->autocomplete()` relation fields of other admins; same rule as the list, cannot be disabled).
+Each page checks `ADMIN_<NAME>_<ACTION>` (name in upper case, dashes as underscores): granted when the action is enabled and the user has the admin's role, or a role that `ajroud_admin.access` lets in ([Restrict access](../how-to/restrict-access.md)). Custom actions check `ADMIN_<NAME>_RUN`, except the `readOnly` ones. `ADMIN_<NAME>_PUBLISH` is the right to put records online ([Publish content](../how-to/publish-content.md)). Actions: `INDEX`, `NEW`, `EDIT`, `DETAIL`, `DELETE`, `AUTOCOMPLETE` (the JSON search used by `->autocomplete()` relation fields of other admins; same rule as the list, cannot be disabled).
 
 
 <!-- source: docs/reference/configuration.md -->
@@ -1702,7 +3507,7 @@ ajroud_admin:
     # Role required to open the dashboard and every admin without its own role (#[AsAdmin(role: …)]).
     role:                 ROLE_ADMIN
 
-    # Roles that open some admins only: role => { view: [admin names], edit: [...], delete: [...] }. "edit" is seeing, creating, changing and running actions; "delete" is seeing and deleting. The other admins stay closed (see docs/how-to/restrict-access.md).
+    # Roles that open some admins only: role => { view: [admin names], edit: [...], delete: [...], publish: [...] }. "edit" is seeing, creating, changing and running actions; "delete" is seeing and deleting; "publish" is seeing, putting online and taking off (see publishing). The other admins stay closed (see docs/how-to/restrict-access.md).
     access:
 
         # Prototype
@@ -1710,6 +3515,7 @@ ajroud_admin:
             view:                 []
             edit:                 []
             delete:               []
+            publish:              []
 
     # Languages of the admin interface. The first one is the default. Arabic, Hebrew, Persian and Urdu switch the layout to right-to-left.
     locales:
@@ -1729,6 +3535,76 @@ ajroud_admin:
 
         # Brand color as #rrggbb. Used for buttons, links, focus rings and the active menu item.
         primary:              '#0d6efd'
+
+    # MCP server: AI apps connect with a login and work on the records opened to them (docs/how-to/connect-ai-apps.md). Off: no routes, no tables, no menu entry.
+    mcp:
+        enabled:              false
+
+        # Address of the MCP server on the site. Its firewall must cover the same path.
+        path:                 /mcp
+
+        # Path of the "AI apps" page, below the admin's prefix.
+        page:                 /ai-apps
+
+        # Name AI apps show for this server. Default: the title.
+        name:                 null
+
+        # What AI apps are told about your site when they connect.
+        instructions:         ''
+
+        # Offers list, get, create and update tools for each admin opened on the "AI apps" page. false: only your own ToolProvider services.
+        admin_tools:          true
+
+        # Refuses requests that do not come from a connected app. false: your firewall may accept other tokens; they are limited by their user's rights only.
+        oauth_only:           true
+
+        # Requests per minute for each connected app, and for each IP address that is logging in. 0: no limit (use it if your site has its own).
+        rate_limit:           120
+
+        # Largest request, in bytes.
+        max_body:             1048576
+
+        # Other sites whose pages may call the server from a browser, such as https://example.com. AI apps do not need it.
+        allowed_origins:      []
+
+        # Schemes of the desktop apps that may come back through their own address (cursor://…) after the login.
+        redirect_schemes:
+
+            # Defaults:
+            - cursor
+            - vscode
+            - vscode-insiders
+
+    # Publishing features for the admins that ask for them: workflow, right to publish, status by language (docs/how-to/publish-content.md). false: no tables, no routes.
+    publishing:           false
+
+    # Safer editing for the admins that ask for it: unsaved text is kept, two people do not overwrite each other (docs/how-to/edit-together.md). false: no tables, no routes.
+    editing:              false
+
+    # Media library: every uploaded image, to use again, with alternative text, credit and licence (docs/how-to/media-library.md). false: no tables, no routes.
+    media:                false
+
+    # Sources and citations for the records of the admins that ask for it (docs/how-to/cite-sources.md). false: no tables, no routes.
+    sources:              false
+
+    # Editorial comments on the records of the admins that ask for it, on a field or a passage (docs/how-to/comment-on-content.md). false: no tables, no routes.
+    comments:             false
+
+    # Two-factor login with an authenticator app (docs/how-to/two-factor-login.md). true: each user may turn it on. required: everyone who opens the admin must. false: no tables, no routes.
+    two_factor:           false # One of false; true; "required"
+
+    # Search engine for your site, kept up to date with the public texts of the admins that ask for it (docs/how-to/search-your-site.md). Off: no tables, no routes.
+    search:
+        enabled:              false
+
+        # Address of Meilisearch.
+        url:                  'http://localhost:7700'
+
+        # Its API key, with the right to search, to write documents and settings. Keep it in an environment variable.
+        key:                  ''
+
+        # Start of the names of the indexes, when several apps share one Meilisearch (letters, digits, - and _).
+        prefix:               ''
 ```
 
 
@@ -1757,6 +3633,54 @@ bin/console admin:debug [<admin>] [--format=txt|json]
 | `--format=json` | The same data as JSON |
 
 The JSON output is meant for scripts and AI agents: it is what the bundle actually does, so prefer it to reading the admin class and guessing. Keys: `admin`, `fields[]` (`name`, `type`, `pages`, `sortable`, `searchable`, `translatable`, `template`), `actions[]` (`action`, `enabled`, `route`, `attribute`), `templates[]` (`page`, `candidates`). Template candidates are listed in order; the first existing one is used.
+
+## `admin:media:index`
+
+```bash
+bin/console admin:media:index
+```
+
+Only with the media module. Puts the images that records already use into the library. It can run again ([Media library](../how-to/media-library.md)).
+
+## `admin:publishing:init`
+
+```bash
+bin/console admin:publishing:init <admin>
+```
+
+Only with the publishing module. Once, after turning on `perLanguage()` for content that already exists: each translation gets the state of its record. Languages that already have a state are left alone, so it can run again ([Publish content](../how-to/publish-content.md)).
+
+## `admin:publishing:run`
+
+```bash
+bin/console admin:publishing:run
+```
+
+Only with the publishing module. Makes the planned publications whose time has come and prints how many. Run it every few minutes, for example with cron ([Schedule publishing](../how-to/schedule-publishing.md)).
+
+## `admin:search:index`
+
+```bash
+bin/console admin:search:index [admin]
+```
+
+Only with the site search. Empties the search engine and fills it again, for one admin or for all: once after turning it on, then after a change of `siteSearch()` ([Search your site](../how-to/search-your-site.md)).
+
+## `admin:search:sync`
+
+```bash
+bin/console admin:search:sync
+```
+
+Only with the site search. Sends the changes that could not be sent when they were made. Run it every few minutes.
+
+## `admin:two-factor:reset`
+
+```bash
+bin/console admin:two-factor:reset <user>
+```
+
+Only with the two-factor login. For someone who lost both the phone and the recovery codes: they log in with the password alone and can set it up again ([Two-factor login](../how-to/two-factor-login.md)).
 
 
 <!-- source: docs/reference/field-options.md -->
@@ -1823,6 +3747,7 @@ Generated from `FieldType`. The display template is resolved as described in [te
 | `list` | `$fields->list()` | A list of strings (JSON or simple_array column), edited one item per line, shown as badges. | `ListType` | contains the text (case-insensitive) | `field/list.html.twig` |
 | `image` | `$fields->image()` | An image file: the column keeps what FileStorage returns (a path by default); uploaded, replaced or removed in forms, shown as a thumbnail. | `FileType` | has an image / has none | `field/image.html.twig` |
 | `children` | `$fields->children()` | The records pointing to this one (inverse one-to-many), listed on the detail page with edit, delete and add buttons that open the child admin in a dialog. | — | not filterable | `field/children.html.twig` |
+| `blocks` | `$fields->blocks()` | Content blocks in an order the editor chooses: text, quote, callout, reference, and your own types. A text column holds their JSON. | `BlocksType` | contains the text (case-insensitive) | `field/blocks.html.twig` |
 
 ## Guessing
 
@@ -1875,6 +3800,8 @@ Classes listed here follow semantic versioning. Classes marked `@internal` in th
 | `AjroudSoftwares\AdminBundle\Form\RichTextType` | Tiptap editor, HTML cleaned by the `ajroud_admin.rich_text` sanitizer; usable in your own forms (theme `@AjroudAdmin/form/theme.html.twig`) |
 | `AjroudSoftwares\AdminBundle\Form\ListType` | A list of strings edited one per line; usable in your own forms |
 | `AjroudSoftwares\AdminBundle\Upload\FileStorage` | Interface of the file storage used by image fields: `store()`, `delete()`, `url()`. Alias it to your service ([upload images](../how-to/upload-images.md)) |
+| `AjroudSoftwares\AdminBundle\Upload\RecordFiles` | Service deleting files no record uses any more: `flushDeletions(EntityManagerInterface $manager)` instead of `flush()` after your `remove()` calls, `deleteUnused(list<string> $values)` ([upload images](../how-to/upload-images.md#delete-records-from-your-own-code)) |
+| `AjroudSoftwares\AdminBundle\Datagrid\TextSearch` | The "contains" comparison of the search, for your own queries and `searchCondition()`: `bind($query, $parameter, $text)` (false when there is nothing to search), `contains($query, $expression, $parameter)` (a DQL condition), `normalize($text)`, and the `LETTERS` compared as another one ([search text](../how-to/search-text.md)) |
 | `AjroudSoftwares\AdminBundle\Translation\TranslatableAdapter` | Interface reading and writing translations: `translatableFields()`, `defaultLocale()`, `useDefaultLocale()`, `load()`, `save()`, `searchCondition()` (a DQL condition for the list search, or `null`). Alias it to your implementation for a translation system other than Gedmo ([translate fields](../how-to/translate-fields.md)) |
 
 ## Import and export
@@ -1947,6 +3874,14 @@ Static helpers for controllers of your own whose pages can open in the admin's d
 | `isModal(Request $request)` | Whether the dialog requested the page |
 | `MODAL_HEADER`, `MODAL_DONE_HEADER` | The header names (`X-Admin-Modal`, `X-Admin-Modal-Done`) |
 
+### `AjroudSoftwares\AdminBundle\Http\LocalUrl`
+
+Checks a return address that comes from the request (`?back=…`, a hidden input) before you redirect to it.
+
+| Member | Returns |
+|---|---|
+| `filter(mixed $value)` | `$value` when it is a path of this site, such as `/admin/article?page=2`; `null` for anything else (another site, `//host`, a backslash, a control character, not a string) |
+
 ### `AjroudSoftwares\AdminBundle\Routing\AdminUrls`
 
 A service giving admin page URLs from PHP (notification links, emails, reports). In Twig, use `admin_path()`.
@@ -1955,6 +3890,155 @@ A service giving admin page URLs from PHP (notification links, emails, reports).
 |---|---|
 | `generate(string $admin, string $action = 'index', int\|string\|null $id = null, array $query = [], int $referenceType = …)` | URL of a page (`index`, `new`, `detail`, `edit`, `delete`) of the admin with this name |
 | `forRecord(object\|string $record, string $action = 'edit', int\|string\|null $id = null, int $referenceType = …)` | URL of a page of the admin managing this entity (or class + `$id`), `null` when none does; an admin of the exact class wins over one of a parent class |
+
+## Connected AI apps (MCP module)
+
+Services exist only with `ajroud_admin.mcp` enabled; see [Connect AI apps](../how-to/connect-ai-apps.md).
+
+### `AjroudSoftwares\AdminBundle\Mcp\ToolProvider`
+
+Interface, one method: `tools(): iterable<Tool>`. A service implementing it offers its tools to connected apps, found by autoconfiguration.
+
+### `AjroudSoftwares\AdminBundle\Mcp\Tool`
+
+| Argument | Meaning |
+|---|---|
+| `name`, `description`, `title` | Name (letters, digits, `_`, `-`, 64 at most), what the AI is told, what people see |
+| `handler` | `Closure(array $arguments): array`, called with arguments already checked against `properties` |
+| `properties`, `required` | JSON Schema of each argument, and the names of the required ones |
+| `readOnly` | The tool changes nothing |
+| `role` | Role or security attribute (`ADMIN_ARTICLE_EDIT`) the user must have |
+| `subject`, `level` | Line of the permission table that must be opened, and how far (`AccessLevel::Read` by default) |
+
+A tool the user or the permissions do not allow is not listed, and calling it answers as for an unknown name.
+
+### `AjroudSoftwares\AdminBundle\Mcp\ToolError`
+
+`new ToolError(string $message, array $details = [])`: throw it from a tool for a mistake the AI can correct. The message and details are sent to it. Any other exception is logged and answered without its message.
+
+### `AjroudSoftwares\AdminBundle\Mcp\PromptProvider` and `AjroudSoftwares\AdminBundle\Mcp\Prompt`
+
+`prompts(): iterable<Prompt>` offers ready-made requests people pick in their AI app: `new Prompt(name, description, Closure(array $arguments): string $text, arguments: [['name' => …, 'required' => true]], title: …, role: …, subject: …)`. `role` and `subject` limit who sees it, as for a tool.
+
+### `AjroudSoftwares\AdminBundle\Mcp\ResourceProvider` and `AjroudSoftwares\AdminBundle\Mcp\Resource`
+
+`resources(): iterable<Resource>` gives AI apps texts to read: `new Resource(uri, name, description, Closure(): string $text, mimeType: 'text/markdown', role: …, subject: …)`. See [Guide AI apps](../how-to/guide-ai-apps.md).
+
+### `AjroudSoftwares\AdminBundle\Mcp\AccessLevel`
+
+Enum of the levels of the *AI apps* page: `None`, `Read`, `Draft`, `Write`. `includes(AccessLevel $needed)` compares two of them.
+
+### `AjroudSoftwares\AdminBundle\Mcp\AgentPermissions`
+
+| Method | Does |
+|---|---|
+| `level(string $subject)` | The level chosen for an admin, `None` by default |
+| `allows(string $subject, AccessLevel $needed)` | Whether it reaches that level |
+| `table()`, `save(array $levels)` | What the page shows, and saves |
+
+### `AjroudSoftwares\AdminBundle\Mcp\PermissionSubjects`
+
+Interface, one method: `subjects()`, the lines of the permission table (`name => ['label' => …, 'levels' => [AccessLevel::None, …]]`). Every admin by default; alias it to your own service when your tools work on something else.
+
+### `AjroudSoftwares\AdminBundle\Mcp\AppsSection`
+
+Interface, one method: `render(): string`, HTML of a card added to the *AI apps* page. Escape what you put in it.
+
+### `AjroudSoftwares\AdminBundle\Mcp\CurrentAgent`
+
+The app making the current request: `app()`, `username()`, `grantId()` (`null` when the request does not come from a connected app).
+
+### `AjroudSoftwares\AdminBundle\Mcp\McpAuthenticator` and `AjroudSoftwares\AdminBundle\Mcp\AgentTokens`
+
+`McpAuthenticator` is the authenticator and entry point of the server's firewall. An authenticator of your own can use `AgentTokens`: `authenticate(string $token): ?AgentGrant`, and `challenge(bool $invalidToken)`, the `WWW-Authenticate` header of a `401`. Copy the connection's id to the security token (attribute `AgentTokens::TOKEN_ATTRIBUTE`), or the app is refused.
+
+### `AjroudSoftwares\AdminBundle\Mcp\Entity\AgentClient` and `AjroudSoftwares\AdminBundle\Mcp\Entity\AgentGrant`
+
+An app (`getName()`, `getRedirectUris()`, `getMetadataUrl()`) and one approval of it by a person (`getClient()`, `getUsername()`, `getStatus()`, `getLastUsedAt()`, `revoke()`). Tokens are stored as hashes only.
+
+### `AjroudSoftwares\AdminBundle\Config\AgentRules`
+
+What `$config->agents()` returns ([admin class](admin-class.md)): `protect()`, `hide()`, `draft()`, `publicWhen()`; read with `isProtected()`, `isHidden()`, `isPublic()`.
+
+## Publishing (publishing module)
+
+These classes exist only with `ajroud_admin.publishing: true` ([Publish content](../how-to/publish-content.md)).
+
+### `AjroudSoftwares\AdminBundle\Publishing\Publications`
+
+For the pages of your site: `onlyLive(QueryBuilder $query, string $alias, ?string $locale = null): QueryBuilder` keeps the published records, `isLive(object $record, ?string $locale = null): bool` tells about one, `liveLanguages(object $record): list<string>` gives the languages it is published in. Without a locale: the main language.
+
+### `AjroudSoftwares\AdminBundle\Publishing\Revisions`
+
+`record(object $record, ?string $note = null): void` adds the change your own code made to the history of the record; call it after the flush ([Keep revisions](../how-to/keep-revisions.md)).
+
+### `AjroudSoftwares\AdminBundle\Publishing\Schedules`
+
+`run(): int` makes the planned publications whose time has come and returns how many; the command `admin:publishing:run` calls it ([Schedule publishing](../how-to/schedule-publishing.md)).
+
+### `AjroudSoftwares\AdminBundle\Publishing\PreviewLinks`
+
+`isValid(Request $request): bool` tells whether a page was opened with a preview link that still works ([Preview content](../how-to/preview-content.md)).
+
+### `AjroudSoftwares\AdminBundle\Block\BlockType`
+
+`new BlockType(string $name, string $label, array $fields, array $labels = [])`: a kind of [content block](../how-to/content-blocks.md). `$fields` gives each input its kind: `BlockType::TEXT`, `LONG_TEXT`, `RICH_TEXT`, `URL`, or choices (value => label). `BlockType::builtIn()` returns `text()`, `quote()`, `callout()` and `reference()`.
+
+### `AjroudSoftwares\AdminBundle\Media\MediaLibrary`
+
+`of(?string $file): ?Media` and `add(string $file, string $name = ''): Media` ([media library](../how-to/media-library.md)).
+
+### `AjroudSoftwares\AdminBundle\Media\Entity\Media`
+
+An image: `file`, `name`, `alt(string $locale)`, `getAlts()`, `credit`, `licence`, `username`, `createdAt`.
+
+### `AjroudSoftwares\AdminBundle\Moderation\ModerationAdmin`
+
+Abstract base of an admin for what visitors write ([moderate comments](../how-to/moderate-comments.md)). `status(Fields $fields): Field` adds the status; `statusProperty(): string` names its property (`status`); its `configure()` disables the *Add* page and sets the rules for AI apps.
+
+### `AjroudSoftwares\AdminBundle\Moderation\Moderated`
+
+Interface of such an entity: `getModerationStatus(): ModerationStatus`, `moderate(ModerationStatus $status): void`.
+
+### `AjroudSoftwares\AdminBundle\Moderation\ModerationStatus`
+
+Enum: `Pending`, `Approved`, `Spam`.
+
+### `AjroudSoftwares\AdminBundle\Search\SiteSearch`
+
+`search(string $admin, string $text, ?string $locale = null, int $limit = 20, int $offset = 0): SearchResult`, for the search page of your site ([Search your site](../how-to/search-your-site.md)).
+
+### `AjroudSoftwares\AdminBundle\Search\SearchResult`
+
+`hits` (list of `SearchHit`, best first) and `total` (about how many records match).
+
+### `AjroudSoftwares\AdminBundle\Search\SearchHit`
+
+`record` (your entity) and `extracts` (field => HTML: the text around the words found, escaped, with `<mark>`).
+
+### `AjroudSoftwares\AdminBundle\Search\SearchUnavailable`
+
+Thrown when the search engine does not answer or refuses.
+
+### `AjroudSoftwares\AdminBundle\Search\SearchEngine`
+
+Implement it, and alias it to your service, to use another engine than Meilisearch: `configure()`, `put()`, `remove()`, `clear()`, `find()`.
+
+### `AjroudSoftwares\AdminBundle\Search\EngineResult`
+
+What `SearchEngine::find()` returns: `texts` (record id => field => plain text, with `MARK` and `UNMARK` around the words found) and `total`.
+
+### `AjroudSoftwares\AdminBundle\Source\Sources`
+
+`of(object $record): list<Source>` and `cite(string $html, object $record): string`, for the pages of your site ([Cite sources](../how-to/cite-sources.md)).
+
+### `AjroudSoftwares\AdminBundle\Source\Entity\Source`
+
+One source: `number`, `title`, `author`, `publisher`, `date`, `locator`, `url`; as a string, one line. Read it, do not create one yourself.
+
+### `AjroudSoftwares\AdminBundle\Config\PublishingRules`
+
+What `$config->publishing()` returns ([admin class](admin-class.md)): `perLanguage()`, `workflow()`; read with `isPerLanguage()`, `getWorkflow()`, `livePlaces()`, `isLive(string $place)`, `reaches(array $places)`.
 
 ## Objects templates receive
 
@@ -2009,6 +4093,33 @@ Paths are relative to the prefix of the `ajroud_admin` route import (for example
 | `ajroud_admin_{name}_detail` | `/{name}/{id}` | GET |
 | `ajroud_admin_{name}_edit` | `/{name}/{id}/edit` | GET, POST |
 | `ajroud_admin_{name}_delete` | `/{name}/{id}/delete` | GET, POST |
+
+## MCP module
+
+Only with `ajroud_admin.mcp` enabled ([Connect AI apps](../how-to/connect-ai-apps.md)), from the `ajroud_admin_mcp` route import; the path of the server is `ajroud_admin.mcp.path`. The *AI apps* page (`ajroud_admin_mcp_apps`, below the admin's prefix) comes with the `ajroud_admin` import.
+
+| Name | Path | Methods |
+|---|---|---|
+| `ajroud_admin_mcp` | `/mcp` | POST, GET, DELETE |
+| `ajroud_admin_mcp_register` | `/oauth/register` | POST |
+| `ajroud_admin_mcp_authorize` | `/oauth/authorize` | GET, POST |
+| `ajroud_admin_mcp_token` | `/oauth/token` | POST |
+| `ajroud_admin_mcp_revoke` | `/oauth/revoke` | POST |
+| `ajroud_admin_mcp_protected_resource` | `/.well-known/oauth-protected-resource{suffix}` | GET |
+| `ajroud_admin_mcp_server_metadata` | `/.well-known/oauth-authorization-server{suffix}` | GET |
+| `ajroud_admin_mcp_openid_configuration` | `/.well-known/openid-configuration` | GET |
+
+## Publishing module
+
+Only with `ajroud_admin.publishing: true` ([Publish content](../how-to/publish-content.md)), in the `ajroud_admin` import.
+
+| Name | Path | Methods |
+|---|---|---|
+| `ajroud_admin_{name}_transition` | `/{name}/{id}/transition` | POST |
+| `ajroud_admin_{name}_schedule` | `/{name}/{id}/schedule` | POST |
+| `ajroud_admin_{name}_discard` | `/{name}/change/{change}/discard` | POST |
+| `ajroud_admin_{name}_history` | `/{name}/{id}/history` | GET |
+| `ajroud_admin_{name}_preview` | `/{name}/{id}/preview` | GET |
 
 
 <!-- source: docs/reference/translation-keys.md -->
@@ -2233,6 +4344,236 @@ Domain `AjroudAdmin`. Shipped languages: `ar`, `de`, `en`, `es`, `fr`, `it`, `pt
 | `autocomplete.placeholder` | Type to search… |
 | `autocomplete.no_results` | No match |
 | `autocomplete.remove` | Remove |
+| `mcp.menu` | AI apps |
+| `mcp.title` | AI apps |
+| `mcp.migrate` | The tables of the AI apps module are missing or out of date: run the database migrations. Until then no app can connect. |
+| `mcp.level.none` | No access |
+| `mcp.level.read` | Read |
+| `mcp.level.draft` | Read and write drafts |
+| `mcp.level.write` | Read and write |
+| `mcp.connect.title` | Connect an AI app |
+| `mcp.connect.help` | Give this address to an AI app that supports MCP servers. It opens this site: log in and approve it. There is no password or token to copy. |
+| `mcp.change.title` | Changes waiting for a person |
+| `mcp.change.help` | These AI changes would be public, so they were not saved. Open one to read it in the form; nothing changes until you save. |
+| `mcp.change.new` | new |
+| `mcp.change.open` | Open |
+| `mcp.change.discard` | Discard |
+| `mcp.change.notice` | %app% (%user%) proposed these values on %date%. Read them, correct them if needed, then save. Nothing has changed yet. |
+| `mcp.permissions.title` | What AI apps may do |
+| `mcp.permissions.help` | For every connected app, from its next request. An app never does more than the person who approved it, and never deletes anything. "Drafts": what is public, or would become public, waits for a person. |
+| `mcp.permissions.subject` | Data |
+| `mcp.connections.title` | Connected apps |
+| `mcp.connections.empty` | No app is connected yet. |
+| `mcp.connections.app` | App |
+| `mcp.connections.user` | Acts as |
+| `mcp.connections.created` | Approved |
+| `mcp.connections.last_used` | Last used |
+| `mcp.connections.status` | Status |
+| `mcp.connections.status_active` | Active |
+| `mcp.connections.status_expired` | Expired |
+| `mcp.connections.status_revoked` | Revoked |
+| `mcp.connections.revoke` | Revoke |
+| `mcp.activity.title` | Latest activity |
+| `mcp.activity.help` | What the apps did in the last 90 days: names of the fields only, never their content. |
+| `mcp.activity.date` | Date |
+| `mcp.activity.tool` | Tool |
+| `mcp.activity.record` | Record |
+| `mcp.activity.fields` | Fields |
+| `mcp.activity.failed` | refused |
+| `mcp.authorize.title` | Connect an AI app |
+| `mcp.authorize.intro` | "%client%" wants to work on this site as you (%user%). |
+| `mcp.authorize.verified` | Its name is confirmed by %host%. |
+| `mcp.authorize.unverified` | Nothing confirms this name: approve only if you have just started this connection yourself. |
+| `mcp.authorize.destination` | After your answer you return to %host%. |
+| `mcp.authorize.local` | After your answer you return to an app on this computer (%host%). |
+| `mcp.authorize.nothing` | Nothing is open to AI apps yet: choose what to open on the "AI apps" page. |
+| `mcp.authorize.can` | It will be able to work on: |
+| `mcp.authorize.later` | You can revoke it at any time on the "AI apps" page. |
+| `mcp.authorize.approve` | Approve |
+| `mcp.authorize.deny` | Refuse |
+| `mcp.authorize.invalid` | This app cannot be connected. Nothing was sent to it. |
+| `mcp.flash.saved` | Permissions saved. |
+| `mcp.flash.revoked` | Connection revoked: the app must be approved again. |
+| `mcp.flash.discarded` | Proposed change discarded. |
+| `publishing.place.draft` | Draft |
+| `publishing.place.in_review` | In review |
+| `publishing.place.approved` | Approved |
+| `publishing.place.published` | Published |
+| `publishing.transition.submit` | Submit for review |
+| `publishing.transition.approve` | Approve |
+| `publishing.transition.publish` | Publish |
+| `publishing.transition.request_changes` | Request changes |
+| `publishing.transition.unpublish` | Unpublish |
+| `publishing.card.title` | Publishing |
+| `publishing.card.no_text` | No text in this language yet. |
+| `publishing.change.title` | Changes waiting for approval |
+| `publishing.change.help` | These changes touch something published. Open one to read it in the form: nothing changes online until you save. |
+| `publishing.change.open` | Open |
+| `publishing.change.discard` | Discard |
+| `publishing.change.notice` | %user% proposed these values on %date%. Read them, correct them if needed, then save. Nothing has changed yet. |
+| `publishing.change.yours` | The form shows the change you proposed on %date%. It is waiting for someone who may publish; what is online has not changed. |
+| `publishing.flash.done` | "%item%" (%locale%): %place%. |
+| `publishing.flash.held` | Your change of "%item%" is waiting for someone who may publish. What is online has not changed. |
+| `publishing.flash.discarded` | Change discarded. |
+| `publishing.error.language` | There is no state for the language "%locale%". |
+| `publishing.error.right` | You may not do this: it needs the right to publish. |
+| `publishing.error.no_text` | There is no text in this language yet (%locale%). |
+| `publishing.error.invalid` | Not ready to be published. %errors% |
+| `publishing.error.state` | Its state has changed since: this is no longer possible. |
+| `publishing.error.image` | The image of something published can only be changed by someone who may publish. |
+| `publishing.error.live` | This is published: only someone who may publish can change it here. Use the edit form to propose the change. |
+| `publishing.history.title` | History of "%item%" |
+| `publishing.history.button` | History |
+| `publishing.history.versions` | Versions |
+| `publishing.history.empty` | No version is kept yet: the first one is added with the next change. |
+| `publishing.history.nobody` | Outside the admin |
+| `publishing.history.by_ai` | With an AI app |
+| `publishing.history.changed` | What this version changed |
+| `publishing.history.since` | What changed since this version |
+| `publishing.history.with_current` | Compare with now |
+| `publishing.history.with_previous` | Compare with the version before |
+| `publishing.history.restore` | Restore… |
+| `publishing.history.restoring` | The form shows the version of %date%. Save to bring it back; its state does not change. |
+| `publishing.history.same` | Nothing differs. |
+| `publishing.history.first` | This is the oldest version kept. |
+| `publishing.history.before` | Before |
+| `publishing.history.after` | After |
+| `publishing.event.create` | Created |
+| `publishing.event.update` | Changed |
+| `publishing.event.proposed` | Changed, proposed by %note% |
+| `publishing.event.restore` | Restored the version of %note% |
+| `publishing.event.import` | Import |
+| `publishing.event.action` | Action "%note%" |
+| `publishing.event.outside` | Changed outside the admin |
+| `publishing.event.first` | First version kept |
+| `publishing.event.code` | Changed by the site |
+| `publishing.preview.title` | Preview of "%item%" |
+| `publishing.preview.button` | Preview |
+| `publishing.preview.help` | Whoever has a link sees the page as it is saved now or later, even unpublished, until %date%. A link cannot be cancelled before that date. |
+| `publishing.preview.duration` | How long the links work |
+| `publishing.preview.days` | %count% day(s) |
+| `publishing.preview.copy` | Copy |
+| `publishing.preview.copied` | Copied |
+| `publishing.preview.open` | Open |
+| `publishing.schedule.title` | Planned |
+| `publishing.schedule.what` | What |
+| `publishing.schedule.language` | Language |
+| `publishing.schedule.when` | When (%zone%) |
+| `publishing.schedule.plan` | Plan |
+| `publishing.schedule.cancel` | Cancel |
+| `publishing.schedule.planned` | Planned. |
+| `publishing.schedule.cancelled` | No longer planned. |
+| `publishing.schedule.past` | Choose a time in the future. |
+| `publishing.schedule.failed` | Not done: %error% |
+| `publishing.schedule.crashed` | An error occurred; the details are in the log. |
+| `editing.saved` | Kept, not saved yet |
+| `editing.open` | %user% has this open too. |
+| `editing.conflict.title` | Somebody changed these fields after you opened the page: |
+| `editing.conflict.by` | %user% changed these fields after you opened the page: |
+| `editing.conflict.help` | Nothing was saved. The form still shows your text: save again to replace theirs. |
+| `editing.conflict.compare` | See what is saved now |
+| `editing.unsaved.found` | You typed something here on %date% and did not save it. |
+| `editing.unsaved.restored` | This is the text you typed on %date%. Save to keep it. |
+| `editing.unsaved.restore` | Bring it back |
+| `editing.unsaved.discard` | Discard |
+| `sources.title` | Sources |
+| `sources.add` | Add a source |
+| `sources.edit` | Source %number% |
+| `sources.open` | Open |
+| `sources.how` | Cite a source in a text with its mark, such as [^1]. Where one is still needed, write [source?]. |
+| `sources.field.title` | Title |
+| `sources.field.author` | Author |
+| `sources.field.publisher` | Publisher |
+| `sources.field.date` | Date |
+| `sources.field.locator` | Where in the source |
+| `sources.field.url` | Web address |
+| `sources.help.date` | As it is written in the source: 1377, May 2019… |
+| `sources.help.locator` | Volume, chapter, page… |
+| `sources.problem.none` | There is no source yet. |
+| `sources.problem.unknown` | %field% cites the source %number%, which does not exist. |
+| `sources.problem.missing` | %field% still says [source?]. |
+| `sources.problem.cited` | It is still cited in: %fields%. Remove the citation first. |
+| `sources.problem.live` | This is published: only someone who may publish can change its sources. |
+| `blocks.add` | Add |
+| `blocks.up` | Move up |
+| `blocks.down` | Move down |
+| `blocks.remove` | Remove |
+| `blocks.unknown` | Block of a type that no longer exists |
+| `blocks.type.text` | Text |
+| `blocks.type.quote` | Quote |
+| `blocks.type.callout` | Callout |
+| `blocks.type.reference` | Reference |
+| `blocks.field.html` | Text |
+| `blocks.field.text` | Text |
+| `blocks.field.author` | Author |
+| `blocks.field.source` | Work |
+| `blocks.field.kind` | Kind |
+| `blocks.field.title` | Title |
+| `blocks.field.url` | Web address |
+| `blocks.kind.note` | Note |
+| `blocks.kind.tip` | Tip |
+| `blocks.kind.warning` | Warning |
+| `comments.title` | Comments of the team |
+| `comments.selected` | Comment on the selection |
+| `comments.new` | New comment (never public) |
+| `comments.about` | About |
+| `comments.whole` | The whole record |
+| `comments.add` | Comment |
+| `comments.answer` | Answer |
+| `comments.send` | Send |
+| `comments.resolve` | Resolve |
+| `comments.reopen` | Reopen |
+| `comments.resolved` | Resolved by %user% |
+| `comments.open` | {1}One open comment\|]1,Inf]%count% open comments |
+| `media.title` | Images |
+| `media.choose` | Choose from the library |
+| `media.chosen` | Chosen: it is used when you save. |
+| `media.gone` | This image is no longer in the library. |
+| `media.upload` | Add images |
+| `media.add` | Upload |
+| `media.search` | Search |
+| `media.undescribed` | Without alternative text |
+| `media.no_alt` | No alternative text |
+| `media.empty` | No image found. |
+| `media.alt` | Alternative text |
+| `media.alt_help` | What the image shows, for those who cannot see it. |
+| `media.credit` | Credit |
+| `media.licence` | Licence |
+| `media.licence_help` | For example CC BY 4.0. |
+| `media.usage` | Where it is used |
+| `media.unused` | Nothing uses this image. |
+| `media.used_elsewhere` | An older version, or a record you cannot see, uses this image. |
+| `moderation.title` | Status of the comments |
+| `moderation.all` | All |
+| `moderation.approve` | Approve |
+| `moderation.spam` | Spam |
+| `moderation.pending` | Back to pending |
+| `moderation.status.pending` | Pending |
+| `moderation.status.approved` | Approved |
+| `moderation.status.spam` | Spam |
+| `moderation.done.pending` | Back to pending: %number%. |
+| `moderation.done.approved` | Approved: %number%. |
+| `moderation.done.spam` | Marked as spam: %number%. |
+| `two_factor.title` | Two-factor login |
+| `two_factor.ask_title` | One more step |
+| `two_factor.ask` | Type the code your authenticator app shows, or one of your recovery codes. |
+| `two_factor.code` | Code |
+| `two_factor.log_in` | Log in |
+| `two_factor.wrong` | This code is not right, or it was already used. Wait for the next one and try again. |
+| `two_factor.locked` | Too many wrong codes. Try again in 15 minutes. |
+| `two_factor.required` | This admin asks everyone for two steps. Set yours up to continue. |
+| `two_factor.intro` | After your password, you will type a code from your phone. Someone who learns your password then cannot log in. |
+| `two_factor.scan` | Scan this image with an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password…). |
+| `two_factor.type` | Or type this key in the app: |
+| `two_factor.confirm` | Type the code the app shows. |
+| `two_factor.enable` | Turn on |
+| `two_factor.on` | Two-factor login is on. |
+| `two_factor.save_codes` | Keep these recovery codes somewhere safe, away from your phone. Each one replaces a code once, if you lose the phone. They are not shown again. |
+| `two_factor.saved` | I have saved them |
+| `two_factor.left` | Recovery codes left: %number%. |
+| `two_factor.renew` | New recovery codes |
+| `two_factor.disable` | Turn off |
+| `two_factor.again` | Set up another phone |
 
 
 <!-- source: docs/reference/twig-blocks.md -->
@@ -2274,6 +4615,8 @@ Blocks you can override from a template that extends a bundle page. Generated fr
 
 | Block | Purpose |
 |---|---|
+| `list_held` | Changes that wait for someone who may publish, only shown to them (admins with a workflow). |
+| `list_moderation` | Pending, approved and spam (admins that extend ModerationAdmin). |
 | `list_toolbar` | Search box, filter panel, import and export buttons above the table. |
 | `list_batch` | The "selected rows" bar (batch actions), shown when rows are selected. |
 | `list_table` | The table, or the empty state when there are no rows. |
@@ -2284,6 +4627,8 @@ Blocks you can override from a template that extends a bundle page. Generated fr
 
 | Block | Purpose |
 |---|---|
+| `form_change` | The notice above the form when it shows a proposed change or an old version (`revision`). |
+| `form_editing` | Unsaved text, other people who have the record open, and what they changed meanwhile (admins with safeEditing()). |
 | `form_errors_summary` | The list of errors at the top, each linking to its input. |
 | `form_body` | The inputs, in field order; translatable fields as language tabs (crud/_translatable_row.html.twig). |
 | `form_actions` | The bar with Save, Save and continue, Save and add another, Cancel. |
@@ -2292,7 +4637,17 @@ Blocks you can override from a template that extends a bundle page. Generated fr
 
 | Block | Purpose |
 |---|---|
+| `detail_publishing` | State of the record, with the buttons to change it, and the changes that wait (admins with a workflow). |
+| `detail_sources` | Sources of the record (admins with sources()). |
 | `detail_body` | The list of fields and values. |
+| `detail_comments` | Remarks of the team (admins with comments()). |
+
+## `publishing/history.html.twig`
+
+| Block | Purpose |
+|---|---|
+| `history_list` | The versions: when, who, how, and the fields changed. |
+| `history_comparison` | What the selected version changed, with the buttons to compare it with now and to restore it. |
 
 
 <!-- source: docs/reference/twig-functions.md -->
@@ -2338,6 +4693,10 @@ Available in every template of the app. A test fails if a function exists withou
 ### admin_logout_url
 
 `admin_logout_url(): ?string`. Logout URL of the current firewall, or `null` when the firewall has no logout configured.
+
+### admin_two_factor_url
+
+`admin_two_factor_url(): ?string`. Page where people set up the [second step of their login](../how-to/two-factor-login.md), or `null` when `ajroud_admin.two_factor` is off.
 
 ### admin_locale_name
 
@@ -2457,6 +4816,70 @@ Available in every template of the app. A test fails if a function exists withou
 
 `admin_delete_token(resource, entity): string`. CSRF token value for the delete form of a record.
 
+## Publishing
+
+They answer an empty list when the admin has no workflow ([Publish content](../how-to/publish-content.md)).
+
+### admin_states
+
+`admin_states(resource, entity, texts = false): list`. State of a record in each language, the main one first: `locale`, `place`, `label`, `color` (Bootstrap), `live`, and `text` (whether the language has a text; only looked up with `texts: true`, for one record at a time).
+
+### admin_transitions
+
+`admin_transitions(resource, entity, locale): list`. What the current user can do with a record in a language: `name`, `label`, `style`.
+
+### admin_held_changes
+
+`admin_held_changes(resource, entity = null): list`. The latest 20 changes that wait for someone who may publish, only given to them; of one record, or of the whole admin: `change`, `item`, `fields` (labels), `url` (the form filled with the change, or `null`).
+
+### admin_schedule
+
+`admin_schedule(resource, entity): array|null`. What is planned for a record (`rows`, each with `planned` and `label`), what can be planned (`transitions`) and the server's time `zone`; `null` for those who may not publish, or without `schedulable()`.
+
+### admin_input_labels
+
+`admin_input_labels(resource, inputs): list`. Labels of form inputs: "Title (AR)" for `title__ar`.
+
+### admin_blocks
+
+`admin_blocks(text, record = null): string`. The [content blocks](../how-to/content-blocks.md) of a field as HTML, each with its template. Given the record, their `[^1]` marks link to its sources.
+
+### admin_block_label
+
+`admin_block_label(label): string`. The translated label of a block type or of one of its inputs.
+
+### admin_sources
+
+`admin_sources(record): list`. The [sources](../how-to/cite-sources.md) of a record, by number: `number`, `title`, `author`, `publisher`, `date`, `locator`, `url`; printed, a source is one line. For the pages of your site too. Empty when the module is off.
+
+### admin_cite
+
+`admin_cite(html, record): string`. Cleans a rich text and links its `[^1]` marks to `#source-1`. Needs `ajroud_admin.sources: true`.
+
+### admin_media
+
+`admin_media(file): Media|null`. The image of the [media library](../how-to/media-library.md) with this file, as an image field holds it: `alt(locale)`, `credit`, `licence`, `name`. Null when it is not there or the module is off.
+
+### admin_moderation
+
+`admin_moderation(resource): object|null`. For an admin that extends `ModerationAdmin`: `property`, `statuses` and `counts` by status, for the tabs of its list. Null for the others.
+
+### admin_comments
+
+`admin_comments(resource, entity): object|null`. The [comments of the team](../how-to/comment-on-content.md) for the card of the detail page: `threads` (`comment`, `label`, `answers`) and `fields`. Null when the module is off or the user may not read them.
+
+### admin_source_problems
+
+`admin_source_problems(resource, entity): list`. What is missing before the record can be published: messages in the user's language.
+
+### admin_revision_event
+
+`admin_revision_event(resource, revision): string`. How a version came to be, for the history page: "Changed", "Import", "Publish (AR)".
+
+### admin_revision_fields
+
+`admin_revision_fields(resource, revision): list`. Labels of the fields a version changed.
+
 
 <!-- source: docs/concepts/architecture.md -->
 
@@ -2481,7 +4904,7 @@ GET /admin/article/12/edit                   route ajroud_admin_article_edit {_a
   → layout.html.twig                         admin_menu() → MenuBuilder (dashboard + admins) → BuildMenuEvent listeners
 ```
 
-The list page goes through `ListQuery::list()`: scope, joins for the relations shown, search, filters (`FilterApplier`), sort, then Doctrine's `OffsetPaginator`.
+The list page goes through `ListQuery::list()`: scope, joins for the relations shown, search, filters (`FilterApplier`), both comparing text with `TextSearch`, sort, then Doctrine's `OffsetPaginator`.
 
 ## Code map
 
@@ -2491,7 +4914,7 @@ The list page goes through `ListQuery::list()`: scope, joins for the relations s
 | `src/Attribute/` | `#[AsAdmin]` |
 | `src/Resource/` | `Admin` base class, `ResourceMetadata`, `AdminResource`, `ResourceRegistry` |
 | `src/Field/` | `Fields` (builder), `Field`, `FieldType`, `Page`, `FieldGuesser` (Doctrine metadata) |
-| `src/Datagrid/` | List queries: `ListQuery`, `FilterApplier`, `ListResult` |
+| `src/Datagrid/` | List queries: `ListQuery`, `FilterApplier`, `TextSearch`, `ListResult` |
 | `src/Form/` | `CrudFormFactory`: fields → Symfony form |
 | `src/Security/` | `AdminVoter` (`ADMIN_<NAME>_<ACTION>`) |
 | `src/Command/` | `admin:debug` |
@@ -2509,6 +4932,18 @@ The list page goes through `ListQuery::list()`: scope, joins for the relations s
 | `translations/` | Interface messages, domain `AjroudAdmin` |
 | `tools/`, `bin/docs-generate` | Documentation generator (not shipped as API) |
 | `tests/App/` | Demo app used by the functional tests; it loads `docs/examples/` |
+| `src/Publishing/` | Publishing module, off by default ([decision 0011](../decisions/0011-publishing-in-the-bundle.md)): `RecordStates` (state in each language), `Transitions` (rights and checks), `LiveGuard` (changes that wait), `Publications` (for the site); services in `config/publishing.php` |
+| `src/Editing/` | Safe editing, off by default ([decision 0012](../decisions/0012-optional-features.md)): `EditSessions` (conflicts, unsaved text), `OpenForms` (its table); services in `config/editing.php` |
+| `src/Module/` | `OptionalModules`: the switch, services, entities and tables of each optional feature; its routes are in `src/Routing/ModuleRoutes.php` |
+| `src/Moderation/` | `ModerationAdmin`, base of an admin for public comments; `Moderated`, the interface of their entity |
+| `src/Media/` | Media library, off by default: `MediaLibrary` (for the site), `MediaUsage` (where an image is used) |
+| `src/Search/` | Search of the site, off by default: `SiteSearch` (for the site), `SearchEngine` (Meilisearch or yours), `SearchQueue` (what changed), `SearchIndexer` (sends the public texts) |
+| `src/TwoFactor/` | Two-factor login, off by default: `TwoFactorListener` (holds a login back until its code), `Enrolments` (who has one, are codes right), `Totp`, `QrCode` |
+| `src/Comment/` | Editorial comments, off by default: `Comments` (threads, answers), `CommentAccess` (who reads and writes them) |
+| `src/Block/` | Content blocks: `BlockType` (a kind of block), `Blocks` (reads and cleans the stored JSON), `BlockRenderer` (their templates, `templates/blocks/`) |
+| `src/Source/` | Sources and citations, off by default: `Sources` (for the site), `SourceCheck` (what stops publishing), `Citations` (the marks); services in `config/sources.php` |
+| `src/Change/` | `admin_change`: changes held for a person, shared by the MCP and publishing modules |
+| `src/Mcp/` | MCP module, off by default ([decision 0010](../decisions/0010-mcp-server-in-the-bundle.md)): `OAuth/` (login of AI apps), `Server/` (protocol, tools, activity log), `Record/` (tools made from the admins, held changes), `Apps/` (the *AI apps* page), `Entity/`; services in `config/mcp.php` |
 
 ## Assets
 
@@ -2535,6 +4970,50 @@ These rules settle design questions. A change that breaks one needs a new decisi
 | **Accessible and bidirectional** | Logical CSS properties only; one `<h1>` per page; keyboard reachable; labels on icon buttons. |
 
 
+<!-- source: docs/concepts/quality-checks.md -->
+
+# Quality checks
+
+| Command | Checks | Time |
+|---|---|---|
+| `composer check` | Code, tests and documentation. The tests open every kind of page in English and Arabic: names of inputs and buttons, order of headings, ids, language and direction. The stylesheet never says left or right | A few minutes |
+| `composer screenshots` | Opens 9 pages in Chrome, in English and Arabic, light and dark, on a computer and on a phone. Fails when a page is wider than its window, something is outside it, or a text is too pale (WCAG AA). Pictures go to `var/screenshots` | About a minute |
+| `composer performance` | Lists, searches, autocomplete and forms on 100,000 records, each with a time limit, and the memory | About a minute |
+
+These are files of the repository, not of the Composer package: run them in a checkout of the bundle. `.github/workflows/quality.yml` runs the last two every week, by hand, and on pull requests that change what is on screen or the queries; nothing in them depends on GitHub.
+
+## Compare pictures
+
+Before a change of style, keep the pictures; after it, see what moved:
+
+```bash
+php tools/screenshots.php && mv var/screenshots var/before
+php tools/screenshots.php --compare=var/before
+```
+
+Use the same computer: letters are drawn differently elsewhere, so no pictures are committed.
+
+## Other databases
+
+The tests use SQLite. To run them with another database, name an empty one (tried with PostgreSQL 17 and MySQL 8.0):
+
+```bash
+ADMIN_TEST_DATABASE_URL='pdo-pgsql://user:password@127.0.0.1:5432/admin_test?serverVersion=17&charset=utf8' vendor/bin/phpunit
+ADMIN_TEST_DATABASE_URL='pdo-mysql://user:password@127.0.0.1:3306/admin_test?serverVersion=8.0.40&charset=utf8mb4' vendor/bin/phpunit
+```
+
+Every table of that database is deleted.
+
+## Check your own admin
+
+- `tests/AccessibilityRules.php` depends only on `symfony/dom-crawler`: copy it to your tests and give it the pages of your admins.
+- `tools/layout-check.js` works in the console of any browser, on any page: the result is in `document.documentElement.dataset.layoutProblems`.
+
+## What they do not see
+
+A program finds missing names and pale texts, not whether a name helps. Try new pages with the keyboard alone and with a screen reader. Speed is measured on SQLite only.
+
+
 <!-- source: docs/concepts/roadmap.md -->
 
 # Roadmap
@@ -2554,14 +5033,15 @@ These rules settle design questions. A change that breaks one needs a new decisi
 | **M5b Release** | Docs website (GitHub Pages from `docs/`), Sonata migration guide, public release | ✅ 0.1.0 |
 | **0.2.0** | From real use (Ajroud Suite modules): admin extensions, create/edit-only fields (`hideOnCreate()`, `hideOnEdit()`), save hooks (`beforeSave()`, `afterSave()`), translated enum choices; what 1.0 promises ([decision 0009](../decisions/0009-what-1-0-promises.md)) | ✅ 0.2.0 (2026-12-13) |
 | **0.3.0** | Import and export: CSV and Excel import through the admin's forms (rules, modes, key fields, documents with lines, exact dry run, profiles, presets, history and undo, background imports through `BackgroundImports`), export profiles (related fields, periods, CSV, Excel, JSON), `ImportRunner` and `ProfileExporter` for code, APIs and AI agents | ✅ 0.3.0 (2026-12-19) |
-| **1.0** | Stable API under [decision 0009](../decisions/0009-what-1-0-promises.md), after 0.2 has run in production with no API change needed | after 0.3 |
+| **0.7.0** | Access by role (`ajroud_admin.access`), user-defined fields (`Field::path()`), four more interface languages; checked return addresses, files deleted with their records, Arabic search, record and translations saved together. MCP server: AI apps connect with a login, permissions for each admin, drafts and changes held for a person, own tools ([decision 0010](../decisions/0010-mcp-server-in-the-bundle.md)). Publishing: workflow, right to publish, state for each language, history, preview links ([decision 0011](../decisions/0011-publishing-in-the-bundle.md)). Optional features, each with its switch ([decision 0012](../decisions/0012-optional-features.md)): safe editing, scheduled publishing, sources, content blocks, editorial comments, media library, moderation, two-factor login, site search with Meilisearch, MCP resources; checks of accessibility, right-to-left and speed ([Quality checks](quality-checks.md)) | ✅ 0.7.0 (2026-12-28) |
+| **1.0** | Stable API under [decision 0009](../decisions/0009-what-1-0-promises.md), after a release has run in production with no API change needed | after 0.7 |
 
 ## Road to 1.0
 
 1. Close the gaps found in real use, while breaking is still allowed: done in 0.2 (above).
 2. Write down what 1.0 promises: [decision 0009](../decisions/0009-what-1-0-promises.md).
-3. Release 0.2.0 (public repository, Packagist) and run it in production (ajroudsoftwares.tn and Ajroud Suite installs).
-4. One more review of the documented API (names, defaults, argument order) with what step 3 teaches; anything renamed goes into 0.4 with upgrade notes.
+3. Release 0.2.0 (public repository, Packagist) and run it in production (ajroudsoftwares.tn and Ajroud Suite installs): done, 0.3.0 and 0.7.0 followed.
+4. One more review of the documented API (names, defaults, argument order) with what step 3 teaches; anything renamed goes into the next minor release with upgrade notes.
 5. Tag 1.0.0 when a release has run in production for a few weeks without needing an API change.
 
 
@@ -2727,3 +5207,60 @@ ajroud_admin:
 - **Deprecations:** something to remove is deprecated in a minor release (`trigger_deprecation()`, a CHANGELOG "Deprecated" entry with the replacement) and removed in the next major.
 - **Supported versions:** PHP 8.5+, Symfony 8.1+ (8.x), Doctrine ORM 3. A minimum version is raised only in a minor release, announced in the CHANGELOG, never in a patch.
 - **Consequences:** the documentation rules (rule 3 of AGENTS.md: public or `@internal`) now carry a promise. A breaking change needs a major version, so API reviews happen before 1.0, from real use (0.2.0 added the create/edit-only fields and the save hooks found while building Ajroud Suite modules).
+
+
+<!-- source: docs/decisions/0010-mcp-server-in-the-bundle.md -->
+
+# 0010: An MCP server inside the bundle, off by default
+
+- **Status:** accepted, 2026-12-25.
+- **Context:** AI apps connect to sites with the Model Context Protocol and OAuth 2.1. An admin already knows the records, their fields, the validation and who may do what, which is what such tools need. Ajroud Suite had a working server of its own; its generic half is useful to every app.
+- **Decision:**
+  1. **In the bundle, not in a package of its own.** The tools need the bundle's internals (forms, list queries, access rules), and a second package would freeze them as public API. Off, it has no routes, no tables, no menu entry and no services.
+  2. **Our own code, no dependency.** Same reason as [0002](0002-no-satellite-bundles.md). `symfony/http-client` and `symfony/rate-limiter` are optional.
+  3. **Tools write through the edit form**, not through a serializer, so an app is held to the same rules as a person, including those added later.
+  4. **Opt-in per admin, with a level for drafts.** An admin says what is public (`publicWhen()`); without an answer, everything is, and waits. A change to a public record is stored as the values the app sent, and applied by a person from the normal edit form.
+  5. **No tool to delete.**
+  6. **Both generations of the protocol:** 2026-07-28 (every request stands alone) and 2025-03-26 to 2025-11-25 (a conversation opened by `initialize`). The server keeps no session for either.
+  7. **Apps identify themselves with a metadata document or by registering.** Tokens are opaque, stored as hashes, and bound to the server's address.
+- **Consequences:** the bundle now has security code to maintain, tested in `tests/Functional/Mcp/`. A side-by-side comparison, a review queue and approval of changes that are already live are left to apps, which can add them through `AppsSection`, Doctrine events and their own tools. A new version of the protocol means a new line in `ProtocolVersion`.
+
+
+<!-- source: docs/decisions/0011-publishing-in-the-bundle.md -->
+
+# 0011: Publishing features in the bundle, off by default
+
+- **Status:** accepted, 2026-12-25.
+- **Context:** sites whose content is read by the public need drafts, a review, someone who decides what goes online, the history of a text and a way to show a draft. Each app was writing its own.
+- **Decision:**
+  1. **The main language's state is in the entity's own column; the other languages are in one table of the bundle.** An app can query, index and export its own column, and an app with one language needs no extra table. No column per language is added to entities.
+  2. **Changes that wait are in one table, `admin_change`**, for people and for AI apps (`app` is empty for a person).
+  3. **The bundle compares saved versions.** A side-by-side view of a change that is still waiting, with a queue and approve or reject, is left to apps. In the bundle, a person opens the change in the form.
+  4. **Where an admin has a workflow, an AI app can submit and never approve or publish**, whatever its level and whoever approved it.
+  5. **Symfony Workflow, optional.** It is a Symfony component, so the [dependency policy](0002-no-satellite-bundles.md) allows it; apps that do not publish do not install it.
+  6. **Nothing is hidden on the site by magic.** A Doctrine filter would also hide drafts from the admin, from commands and from imports. Pages ask `Publications`.
+- **Consequences:** forgetting `onlyLive()` in a page shows drafts, which the how-to says first. Deleting a published record stays under the right to delete.
+
+
+<!-- source: docs/decisions/0012-optional-features.md -->
+
+# 0012: Optional features are modules
+
+**Status:** accepted (2026-12-26).
+
+## Context
+
+Version 0.7 adds features that only some apps need. Each stores something, and an app that does not use one must not get its table in the next `doctrine:migrations:diff`.
+
+## Decision
+
+- One switch for each group of features under `ajroud_admin`, off by default. Off means no service, no route and no table.
+- An admin then asks for the feature in `configure()`. Asking while the switch is off is an error that names the line to add. The media library and the two-factor login belong to no admin: the switch is enough.
+- What stores nothing of the bundle's own needs no switch: content blocks and moderation live in the app's entities.
+- The bundle keeps its own tables beside the app's entities (columns `admin` and `record`) instead of asking for new columns or traits. `DeletedRecordListener` empties them when a record is deleted.
+- No third-party bundle and no new required package. What needs one (`symfony/http-client`, `symfony/workflow`) is suggested.
+
+## Consequences
+
+- Upgrading changes nothing until a switch is turned on.
+- These tables have no foreign key to the app's entities: a record deleted with SQL leaves rows behind, which are ignored.

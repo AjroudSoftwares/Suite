@@ -1,0 +1,28 @@
+{#- One image of the library: its texts, and where it is used. Receives `media`, `form`, `usage` ({admin, record, url}) and `is_used`. -#}
+{% extends admin_layout() %}
+{% trans_default_domain 'AjroudAdmin' %}
+{% form_theme form 'bootstrap_5_layout.html.twig' %}
+
+{% block page_title %}{{ media.name }}{% endblock %}
+
+{% block content %}
+    <div class="admin-media-edit">
+        <a href="{{ admin_upload_url(media.file) }}" target="_blank" rel="noopener"><img src="{{ admin_upload_url(media.file) }}" alt="{{ media.alt(app.request.locale) }}"></a>
+        <div>
+            {{ form_start(form) }}
+                {{ form_widget(form) }}
+                <div class="d-flex flex-wrap gap-2 mt-3">
+                    <button class="btn btn-primary">{{ 'crud.save'|trans }}</button>
+                    <a class="btn btn-link" href="{{ path('ajroud_admin_media') }}" data-admin-close>{{ 'crud.cancel'|trans }}</a>
+                    {% if not is_used %}<button class="btn btn-outline-danger ms-auto" name="delete" value="1" formnovalidate>{{ admin_icon('bi:trash') }}<span>{{ 'crud.delete'|trans }}</span></button>{% endif %}
+                </div>
+            {{ form_end(form) }}
+            <h2 class="h6 mt-4">{{ 'media.usage'|trans }}</h2>
+            {% if usage %}
+                <ul class="mb-0">{% for row in usage %}<li dir="auto">{{ row.admin }}: {% if row.url %}<a href="{{ row.url }}">{{ row.record }}</a>{% else %}{{ row.record }}{% endif %}</li>{% endfor %}</ul>
+            {% else %}
+                <p class="text-body-secondary mb-0">{{ (is_used ? 'media.used_elsewhere' : 'media.unused')|trans }}</p>
+            {% endif %}
+        </div>
+    </div>
+{% endblock %}

@@ -7,6 +7,7 @@ namespace AjroudSoftwares\AdminBundle\Form;
 use AjroudSoftwares\AdminBundle\Field\Field;
 use AjroudSoftwares\AdminBundle\Field\FieldType;
 use AjroudSoftwares\AdminBundle\Field\Page;
+use AjroudSoftwares\AdminBundle\Publishing\RecordChanges;
 use AjroudSoftwares\AdminBundle\Resource\AdminResource;
 use AjroudSoftwares\AdminBundle\Twig\LabelTranslator;
 use Symfony\Component\Form\Extension\Core\Type\EnumType;
@@ -28,6 +29,7 @@ final readonly class CrudFormFactory
         private TranslationFields $translations,
         private UploadFields $uploads,
         private AutocompleteOptions $autocomplete,
+        private ?RecordChanges $changes = null,
     ) {
     }
 
@@ -67,7 +69,10 @@ final readonly class CrudFormFactory
             }
         }
 
-        return $builder->getForm();
+        $form = $builder->getForm();
+        $this->changes?->start($resource, $entity, $form, $creating, $only !== null);
+
+        return $form;
     }
 
     /** @return array<string, mixed> */

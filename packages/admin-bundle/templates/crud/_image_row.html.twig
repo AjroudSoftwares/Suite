@@ -5,11 +5,19 @@
 <div class="mb-3 admin-image-row">
     {{ form_label(input) }}
     <div class="admin-image-field">
-        {% if current %}
-            <img class="admin-thumb admin-thumb-lg" src="{{ admin_upload_url(current) }}" alt="" loading="lazy">
+        {% set library = form[field.name ~ '__media'] ?? null %}
+        {% if current or library %}
+            <img class="admin-thumb admin-thumb-lg"{% if current %} src="{{ admin_upload_url(current) }}"{% else %} hidden{% endif %} alt="" loading="lazy">
         {% endif %}
         <div class="flex-grow-1">
             {{ form_widget(input) }}
+            {% if library and is_granted('ADMIN_MEDIA_LIBRARY') %}
+                {{ form_widget(library) }}
+                <a class="btn btn-sm btn-outline-secondary mt-2" href="{{ path('ajroud_admin_media_pick') }}" data-media-for="{{ library.vars.id }}">{{ admin_icon('bi:images') }}<span>{{ 'media.choose'|trans }}</span></a>
+                <span class="form-text" role="status" data-media-chosen="{{ 'media.chosen'|trans }}"></span>
+                {{ form_errors(library) }}
+            {% elseif library %}{% do library.setRendered() %}
+            {% endif %}
             {% if form[field.name ~ '__remove'] is defined %}
                 <div class="form-check mt-2">
                     {{ form_widget(form[field.name ~ '__remove'], {attr: {class: 'form-check-input'}}) }}

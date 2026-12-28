@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller\Admin;
 
+use AjroudSoftwares\AdminBundle\Http\LocalUrl;
 use App\Entity\Attachment;
 use App\Service\Attachments;
 use App\Storage\PrivateFileResponse;
@@ -80,9 +81,7 @@ final class AttachmentController extends AbstractController
     /** The record's page, as posted by its form; only a path of this site. */
     private function back(Request $request): Response
     {
-        $back = $request->request->getString('back');
-
-        return $this->redirect(preg_match('#^/(?![/\\\\])#', $back) === 1 ? $back : '/admin');
+        return $this->redirect(LocalUrl::filter($request->request->getString('back')) ?? '/admin');
     }
 
     private function assertValidCsrf(Request $request): void

@@ -86,6 +86,10 @@ final class ArticleAdmin extends Admin
     public function configure(AdminConfig $config): void
     {
         $config->defaultSort('publishedAt', 'DESC')->perPage(20)->importable();
+        // What AI apps may do once connected (MCP module): never publish, and never touch what is online.
+        $config->agents()
+            ->protect('status', 'publishedAt', 'featured')
+            ->publicWhen(static fn (Article $article): bool => $article->getStatus() === ArticleStatus::Published);
     }
 
     // Runs before the create or edit form saves the article.

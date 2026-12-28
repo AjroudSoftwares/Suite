@@ -45,6 +45,10 @@
                 </summary>
                 <ul class="dropdown-menu dropdown-menu-end">
                     <li><span class="dropdown-item-text small text-body-secondary">{{ 'layout.signed_in_as'|trans({'%user%': app.user.userIdentifier}) }}</span></li>
+                    {% set two_factor = admin_two_factor_url() %}
+                    {% if two_factor %}
+                        <li><a class="dropdown-item" href="{{ two_factor }}">{{ admin_icon('bi:shield-lock') }}<span>{{ 'two_factor.title'|trans }}</span></a></li>
+                    {% endif %}
                     {% set logout = admin_logout_url() %}
                     {% if logout %}
                         <li><hr class="dropdown-divider"></li>

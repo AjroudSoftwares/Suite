@@ -30,16 +30,23 @@ use AjroudSoftwares\AdminBundle\Datagrid\FilterApplier;
 use AjroudSoftwares\AdminBundle\Datagrid\ListQuery;
 use AjroudSoftwares\AdminBundle\EventListener\LocaleListener;
 use AjroudSoftwares\AdminBundle\Field\FieldGuesser;
+use AjroudSoftwares\AdminBundle\Block\BlockRenderer;
+use AjroudSoftwares\AdminBundle\Block\Blocks;
 use AjroudSoftwares\AdminBundle\Form\AutocompleteOptions;
 use AjroudSoftwares\AdminBundle\Form\AutocompleteType;
 use AjroudSoftwares\AdminBundle\Form\CrudFormFactory;
+use AjroudSoftwares\AdminBundle\Form\BlocksType;
 use AjroudSoftwares\AdminBundle\Form\ListType;
+use AjroudSoftwares\AdminBundle\Form\RecordSaver;
 use AjroudSoftwares\AdminBundle\Form\RichTextType;
 use AjroudSoftwares\AdminBundle\Form\TranslationFields;
 use AjroudSoftwares\AdminBundle\Form\UploadFields;
 use AjroudSoftwares\AdminBundle\Upload\FileStorage;
 use AjroudSoftwares\AdminBundle\Upload\PublicDirectoryStorage;
+use AjroudSoftwares\AdminBundle\Upload\RecordFiles;
+use AjroudSoftwares\AdminBundle\Mcp\McpRouteLoader;
 use AjroudSoftwares\AdminBundle\Menu\MenuBuilder;
+use AjroudSoftwares\AdminBundle\Moderation\ModerationCounts;
 use AjroudSoftwares\AdminBundle\Resource\ResourceRegistry;
 use AjroudSoftwares\AdminBundle\Routing\AdminRouteLoader;
 use AjroudSoftwares\AdminBundle\Routing\AdminUrls;
@@ -51,6 +58,8 @@ use AjroudSoftwares\AdminBundle\Twig\AdminExtension;
 use AjroudSoftwares\AdminBundle\Twig\CrudExtension;
 use AjroudSoftwares\AdminBundle\Twig\IconRenderer;
 use AjroudSoftwares\AdminBundle\Twig\LabelTranslator;
+use AjroudSoftwares\AdminBundle\Twig\PublishingExtension;
+use AjroudSoftwares\AdminBundle\Twig\ContentExtension;
 use AjroudSoftwares\AdminBundle\Twig\TemplateResolver;
 use AjroudSoftwares\AdminBundle\Twig\ValueFormatter;
 use Gedmo\Translatable\TranslatableListener;
@@ -86,6 +95,9 @@ return static function (ContainerConfigurator $container): void {
     $services->set(TranslationFields::class);
     $services->set(RichTextType::class);
     $services->set(ListType::class);
+    $services->set(Blocks::class)->arg('$sanitizer', service('html_sanitizer.sanitizer.ajroud_admin.rich_text'));
+    $services->set(BlocksType::class);
+    $services->set(BlockRenderer::class);
 
     // Image fields: files go through FileStorage. Alias it to your own service to store them elsewhere.
     $services->set(PublicDirectoryStorage::class)
@@ -93,6 +105,8 @@ return static function (ContainerConfigurator $container): void {
         ->arg('$directory', 'uploads'); // set from ajroud_admin.uploads_directory
     $services->alias(FileStorage::class, PublicDirectoryStorage::class);
     $services->set(UploadFields::class);
+    $services->set(RecordFiles::class)->public(); // public API: for code of the app that deletes records
+    $services->set(RecordSaver::class);
     $services->set(AutocompleteOptions::class);
     $services->set(AutocompleteType::class);
 
@@ -114,10 +128,14 @@ return static function (ContainerConfigurator $container): void {
         // Not autowirable by class; absent when the security bundle is not installed.
         ->arg('$logoutUrls', service('security.logout_url_generator')->nullOnInvalid());
     $services->set(CrudExtension::class);
+    $services->set(PublishingExtension::class);
+    $services->set(ModerationCounts::class);
+    $services->set(ContentExtension::class);
     $services->set(LocaleListener::class);
 
     // HTTP and console entry points.
     $services->set(AdminRouteLoader::class)->tag('routing.loader');
+    $services->set(McpRouteLoader::class)->tag('routing.loader'); // no routes while the MCP module is off (config/mcp.php)
     $services->set(AdminUrls::class)->public(); // public API: injected by apps
     $services->set(DashboardController::class)->public()->tag('controller.service_arguments');
     $services->set(CrudController::class)->public()->tag('controller.service_arguments');

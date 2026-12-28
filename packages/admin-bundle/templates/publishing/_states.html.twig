@@ -1,0 +1,9 @@
+{#- State of a record, in each language when they have their own. Receives `field`, `entity`, `resource`, `page`. -#}
+{%- set states = admin_states(resource, entity) -%}
+<span class="d-inline-flex flex-wrap gap-1">
+{%- for state in states -%}
+    <span class="badge rounded-pill text-bg-{{ state.color }}"{% if states|length > 1 %} title="{{ admin_locale_name(state.locale) }}"{% endif %}>
+        {%- if states|length > 1 %}{{ state.locale|upper }} · {% endif %}{{ state.label -}}
+    </span>
+{%- endfor -%}
+</span>

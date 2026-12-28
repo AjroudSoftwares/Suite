@@ -44,10 +44,12 @@ interface TranslatableAdapter
 
     /**
      * A DQL condition true when a translation of $field (any locale) contains the search text, or null when the
-     * field's translations cannot be searched. The list search ORs it with the column's own condition.
+     * field's translations cannot be searched. The list search and the text
+     * filters OR it with the column's own condition. Compare with TextSearch::contains($query, $column, $parameter),
+     * so that Arabic text and escaped characters are handled as in the column.
      *
      * @param class-string $class     the record's class, selected as $alias
-     * @param string       $parameter name of the query parameter holding the lowercased "%text%" pattern
+     * @param string       $parameter name of the query parameter set by TextSearch::bind()
      */
     public function searchCondition(QueryBuilder $query, string $alias, string $class, string $field, string $parameter): ?string;
 }

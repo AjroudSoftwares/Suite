@@ -53,7 +53,7 @@ Every write is logged with field names only, never values (`Content API: updated
 
 ## 3. Content: field mapping
 
-Types: `string` (max 255 characters), `html` (rendered as is on the site: use `<p>`, `<h2>`, `<ul><li>`, `<b>`, `<a href>`; no scripts or inline styles),
+Types: `string` (max 255 characters), `html` (cleaned on write with the rules of the admin's rich text editor: `<p>`, `<h2>` to `<h4>`, lists, `<b>`, `<i>`, `<a href>`, `<img>`, `<blockquote>`, `<pre>`…; any other element is removed **with its content**, tables and `<div>` included, and so are classes, styles and scripts; the answer shows what was kept),
 `bool`, `datetime` (`2026-11-27` or `2026-11-27T09:00:00+01:00`), `url` (`https://…` or a site path starting with `/`), `enum`, `ref` (id of another resource).
 
 ### `service`: table `service`

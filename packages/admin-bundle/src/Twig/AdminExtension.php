@@ -8,7 +8,10 @@ use AjroudSoftwares\AdminBundle\Http\AdminResponse;
 use AjroudSoftwares\AdminBundle\Config\AdminSettings;
 use AjroudSoftwares\AdminBundle\Menu\MenuBuilder;
 use AjroudSoftwares\AdminBundle\Menu\MenuEntry;
+use AjroudSoftwares\AdminBundle\Resource\ResourceRegistry;
+use AjroudSoftwares\AdminBundle\Routing\AdminRouteLoader;
 use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Http\Logout\LogoutUrlGenerator;
 use Twig\Extension\AbstractExtension;
 use Twig\TwigFunction;
@@ -28,6 +31,8 @@ final class AdminExtension extends AbstractExtension
         private readonly TemplateResolver $templates,
         private readonly ?LogoutUrlGenerator $logoutUrls = null,
         private readonly ?RequestStack $requests = null,
+        private readonly ?ResourceRegistry $registry = null,
+        private readonly ?UrlGeneratorInterface $urls = null,
     ) {
     }
 
@@ -40,6 +45,7 @@ final class AdminExtension extends AbstractExtension
             new TwigFunction('admin_template', $this->templates->resolve(...)),
             new TwigFunction('admin_layout', $this->layout(...)),
             new TwigFunction('admin_logout_url', $this->logoutUrl(...)),
+            new TwigFunction('admin_two_factor_url', $this->twoFactorUrl(...)),
             new TwigFunction('admin_locale_name', $this->localeName(...)),
         ];
     }
@@ -53,6 +59,12 @@ final class AdminExtension extends AbstractExtension
         $modal = ($request = $this->requests?->getCurrentRequest()) !== null && AdminResponse::isModal($request);
 
         return $this->templates->resolve($modal ? '_modal.html.twig' : 'layout.html.twig', $admin);
+    }
+
+    /** The page where people set up the second step of their own login, or null when the module is off. */
+    public function twoFactorUrl(): ?string
+    {
+        return $this->registry?->hasModule('two_factor') === true ? $this->urls?->generate(AdminRouteLoader::TWO_FACTOR) : null;
     }
 
     /** Logout URL of the current firewall, or null when it has no logout configured. */

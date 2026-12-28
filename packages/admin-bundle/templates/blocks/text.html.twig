@@ -1,0 +1,2 @@
+{#- Content block "text": formatted text. Receives `block`. -#}
+{{ block.html|default('')|sanitize_html('ajroud_admin.rich_text') }}

@@ -104,6 +104,7 @@ final readonly class MakeCommand
         $method = match ($field->type) {
             FieldType::DateTime => 'dateTime',
             FieldType::RichText => 'richText',
+            FieldType::Blocks => 'blocks',
             default => $field->type->value,
         };
         $choices = $field->getChoices();

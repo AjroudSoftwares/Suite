@@ -55,6 +55,10 @@ final class ArticleAdmin extends Admin
     public function configure(AdminConfig $config): void
     {
         $config->defaultSort('publishedAt', 'DESC')->perPage(20)->importable();
+        // What AI apps may do once connected (MCP module): never publish, and never touch what is online.
+        $config->agents()
+            ->protect('status', 'publishedAt', 'featured')
+            ->publicWhen(static fn (Article $article): bool => $article->getStatus() === ArticleStatus::Published);
     }
 
     // Runs before the create or edit form saves the article.
@@ -112,6 +116,7 @@ Changes made to the records are saved after the method returns: no need to flush
 | `confirm` | `false` | Ask before running (a dialog, or a page without JavaScript). Batch actions always ask, listing the records |
 | `role` | none | Role or security attribute needed on top of the admin's role |
 | `readOnly` | `false` | The action changes nothing (print, download): people who may only see the records can run it ([Restrict access](restrict-access.md)) |
+| `domain` | `'messages'` | Translation domain of the label; `ActionResult::success(…)->withDomain(…)` does the same for the message |
 | `style` | `secondary` | Bootstrap color of the button (`primary`, `danger`…) |
 
 | `ActionResult::…` | Result |

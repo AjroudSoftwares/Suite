@@ -209,7 +209,7 @@ The first tab is always the language stored in the entity's own columns: **Gedmo
 | The interface is in English, the default locale is French | Lists, forms and detail pages still show the French columns; translations appear in their own tabs and on the detail page |
 | A required field | Only the default-locale tab is required |
 | Search on the list | It looks into the default-locale columns and into every translation of the searchable fields (records with a single integer or string id) |
-| Filters on the list | They look into the default-locale columns |
+| Text filters on the list | The same: the columns and every translation |
 
 ## Rich text
 
@@ -223,6 +223,8 @@ Implement `AjroudSoftwares\AdminBundle\Translation\TranslatableAdapter` ([PHP AP
 # config/services.yaml
 AjroudSoftwares\AdminBundle\Translation\TranslatableAdapter: '@App\Translation\MyAdapter'
 ```
+
+In `searchCondition()`, compare with `TextSearch::contains($query, $column, $parameter)`, so that translations are searched as the columns are ([search text](search-text.md)).
 
 ## Common mistakes
 

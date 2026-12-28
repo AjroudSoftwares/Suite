@@ -15,7 +15,7 @@ final readonly class AdminSettings
     /**
      * @param non-empty-list<string> $locales
      * @param non-empty-list<string> $contentLocales
-     * @param array<string, array{view: list<string>, edit: list<string>, delete: list<string>}> $access role => admin names
+     * @param array<string, array{view: list<string>, edit: list<string>, delete: list<string>, publish?: list<string>}> $access role => admin names
      */
     public function __construct(
         public string $title,
@@ -38,13 +38,16 @@ final readonly class AdminSettings
         $levels = match ($action) {
             Action::Delete => ['delete'],
             Action::New, Action::Edit, null => ['edit'],
-            default => ['view', 'edit', 'delete'],
+            default => ['view', 'edit', 'delete', 'publish'],
         };
 
-        return array_keys(array_filter(
-            $this->access,
-            static fn (array $access): bool => array_any($levels, static fn (string $level): bool => \in_array($admin, $access[$level], true)),
-        ));
+        return $this->rolesWith($admin, $levels);
+    }
+
+    /** @return list<string> roles that ajroud_admin.access lets publish the records of an admin, besides the admin's own role */
+    public function publishersOf(string $admin): array
+    {
+        return $this->rolesWith($admin, ['publish']);
     }
 
     /** The content language stored in the entity's own columns; the others are translations. */
@@ -72,5 +75,18 @@ final readonly class AdminSettings
     public function primaryRgb(): string
     {
         return implode(', ', array_map(hexdec(...), str_split(substr($this->primaryColor, 1), 2)));
+    }
+
+    /**
+     * @param list<string> $levels
+     *
+     * @return list<string>
+     */
+    private function rolesWith(string $admin, array $levels): array
+    {
+        return array_keys(array_filter(
+            $this->access,
+            static fn (array $access): bool => array_any($levels, static fn (string $level): bool => \in_array($admin, $access[$level] ?? [], true)),
+        ));
     }
 }

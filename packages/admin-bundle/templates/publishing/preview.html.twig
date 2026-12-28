@@ -1,0 +1,31 @@
+{#- Preview links of a record. Receives `resource`, `entity`, `links` (language => address), `days`, `choices` (days a link can last) and `until`. -#}
+{% extends admin_layout(resource.name) %}
+{% trans_default_domain 'AjroudAdmin' %}
+
+{% block page_title %}{{ 'publishing.preview.title'|trans({'%item%': admin_record(entity)}) }}{% endblock %}
+
+{% block content %}
+    {% if admin_can(resource, 'detail') %}
+        <p><a href="{{ admin_path(resource, 'detail', entity) }}">{{ admin_icon('bi:chevron-left', {class: 'admin-icon admin-icon-sm admin-flip-rtl'}) }} {{ admin_record(entity) }}</a></p>
+    {% endif %}
+    <div class="card admin-card">
+        <div class="card-body">
+            <p>{{ 'publishing.preview.help'|trans({'%date%': admin_format_date(until, true)}) }}</p>
+            <div class="btn-group mb-3" role="group" aria-label="{{ 'publishing.preview.duration'|trans }}">
+                {% for choice in choices %}
+                    <a class="btn btn-sm btn-outline-secondary{{ choice == days ? ' active' }}" href="{{ path(resource.metadata.routePrefix ~ 'preview', {id: admin_id(entity), days: choice}) }}"{{ choice == days ? ' aria-current="true"' }}>{{ 'publishing.preview.days'|trans({'%count%': choice}) }}</a>
+                {% endfor %}
+            </div>
+            {% for locale, link in links %}
+                <div class="mb-3">
+                    <label class="form-label" for="preview-{{ locale }}">{{ admin_locale_name(locale) }}</label>
+                    <div class="input-group">
+                        <input class="form-control" id="preview-{{ locale }}" dir="ltr" readonly value="{{ link }}">
+                        <button type="button" class="btn btn-outline-secondary" data-admin-copy="#preview-{{ locale }}" data-copied="{{ 'publishing.preview.copied'|trans }}">{{ 'publishing.preview.copy'|trans }}</button>
+                        <a class="btn btn-primary" href="{{ link }}" target="_blank" rel="noopener noreferrer">{{ admin_icon('bi:box-arrow-up-right') }}<span>{{ 'publishing.preview.open'|trans }}</span></a>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+{% endblock %}

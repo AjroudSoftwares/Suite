@@ -20,7 +20,7 @@ ajroud_admin:
     # Role required to open the dashboard and every admin without its own role (#[AsAdmin(role: …)]).
     role:                 ROLE_ADMIN
 
-    # Roles that open some admins only: role => { view: [admin names], edit: [...], delete: [...] }. "edit" is seeing, creating, changing and running actions; "delete" is seeing and deleting. The other admins stay closed (see docs/how-to/restrict-access.md).
+    # Roles that open some admins only: role => { view: [admin names], edit: [...], delete: [...], publish: [...] }. "edit" is seeing, creating, changing and running actions; "delete" is seeing and deleting; "publish" is seeing, putting online and taking off (see publishing). The other admins stay closed (see docs/how-to/restrict-access.md).
     access:
 
         # Prototype
@@ -28,6 +28,7 @@ ajroud_admin:
             view:                 []
             edit:                 []
             delete:               []
+            publish:              []
 
     # Languages of the admin interface. The first one is the default. Arabic, Hebrew, Persian and Urdu switch the layout to right-to-left.
     locales:
@@ -47,4 +48,74 @@ ajroud_admin:
 
         # Brand color as #rrggbb. Used for buttons, links, focus rings and the active menu item.
         primary:              '#0d6efd'
+
+    # MCP server: AI apps connect with a login and work on the records opened to them (docs/how-to/connect-ai-apps.md). Off: no routes, no tables, no menu entry.
+    mcp:
+        enabled:              false
+
+        # Address of the MCP server on the site. Its firewall must cover the same path.
+        path:                 /mcp
+
+        # Path of the "AI apps" page, below the admin's prefix.
+        page:                 /ai-apps
+
+        # Name AI apps show for this server. Default: the title.
+        name:                 null
+
+        # What AI apps are told about your site when they connect.
+        instructions:         ''
+
+        # Offers list, get, create and update tools for each admin opened on the "AI apps" page. false: only your own ToolProvider services.
+        admin_tools:          true
+
+        # Refuses requests that do not come from a connected app. false: your firewall may accept other tokens; they are limited by their user's rights only.
+        oauth_only:           true
+
+        # Requests per minute for each connected app, and for each IP address that is logging in. 0: no limit (use it if your site has its own).
+        rate_limit:           120
+
+        # Largest request, in bytes.
+        max_body:             1048576
+
+        # Other sites whose pages may call the server from a browser, such as https://example.com. AI apps do not need it.
+        allowed_origins:      []
+
+        # Schemes of the desktop apps that may come back through their own address (cursor://…) after the login.
+        redirect_schemes:
+
+            # Defaults:
+            - cursor
+            - vscode
+            - vscode-insiders
+
+    # Publishing features for the admins that ask for them: workflow, right to publish, status by language (docs/how-to/publish-content.md). false: no tables, no routes.
+    publishing:           false
+
+    # Safer editing for the admins that ask for it: unsaved text is kept, two people do not overwrite each other (docs/how-to/edit-together.md). false: no tables, no routes.
+    editing:              false
+
+    # Media library: every uploaded image, to use again, with alternative text, credit and licence (docs/how-to/media-library.md). false: no tables, no routes.
+    media:                false
+
+    # Sources and citations for the records of the admins that ask for it (docs/how-to/cite-sources.md). false: no tables, no routes.
+    sources:              false
+
+    # Editorial comments on the records of the admins that ask for it, on a field or a passage (docs/how-to/comment-on-content.md). false: no tables, no routes.
+    comments:             false
+
+    # Two-factor login with an authenticator app (docs/how-to/two-factor-login.md). true: each user may turn it on. required: everyone who opens the admin must. false: no tables, no routes.
+    two_factor:           false # One of false; true; "required"
+
+    # Search engine for your site, kept up to date with the public texts of the admins that ask for it (docs/how-to/search-your-site.md). Off: no tables, no routes.
+    search:
+        enabled:              false
+
+        # Address of Meilisearch.
+        url:                  'http://localhost:7700'
+
+        # Its API key, with the right to search, to write documents and settings. Keep it in an environment variable.
+        key:                  ''
+
+        # Start of the names of the indexes, when several apps share one Meilisearch (letters, digits, - and _).
+        prefix:               ''
 ```

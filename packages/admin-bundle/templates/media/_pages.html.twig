@@ -1,0 +1,10 @@
+{#- Previous and next page of the media library. Receives `page`, `pages`, `search`, `undescribed`. -#}
+{%- trans_default_domain 'AjroudAdmin' -%}
+{% if pages > 1 %}
+    {%- set query = {q: search, undescribed: undescribed ? 1 : null} -%}
+    <nav class="d-flex align-items-center gap-3 mt-3" aria-label="{{ 'crud.pagination'|trans }}">
+        {% if page > 1 %}<a href="{{ path(app.current_route, query|merge({page: page - 1})) }}" data-media-page>{{ 'crud.previous'|trans }}</a>{% endif %}
+        <span>{{ page }} / {{ pages }}</span>
+        {% if page < pages %}<a href="{{ path(app.current_route, query|merge({page: page + 1})) }}" data-media-page>{{ 'crud.next'|trans }}</a>{% endif %}
+    </nav>
+{% endif %}

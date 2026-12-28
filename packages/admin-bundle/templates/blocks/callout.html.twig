@@ -1,0 +1,5 @@
+{#- Content block "callout": a boxed remark. Receives `block`: kind (note, tip, warning), title, text. -#}
+<aside class="block block-callout block-callout-{{ block.kind|default('note') in ['note', 'tip', 'warning'] ? block.kind|default('note') : 'note' }}" dir="auto">
+    {% if block.title is defined %}<p class="block-title"><strong>{{ block.title }}</strong></p>{% endif %}
+    {% if block.text is defined %}<p>{{ block.text|nl2br }}</p>{% endif %}
+</aside>
