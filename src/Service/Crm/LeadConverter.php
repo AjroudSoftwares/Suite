@@ -39,6 +39,7 @@ final readonly class LeadConverter
             $prospect = (new Prospect())
                 ->setUsername($contact->getName())
                 ->setEmail($email ?: null)
+                ->setSource(mb_substr($contact->getAttribution()['source'] ?? 'website', 0, 60))
                 ->setDescription(trim($contact->getSubject() . "\n" . PlainText::of($contact->getMessage())));
             $this->entityManager->persist($prospect);
         }

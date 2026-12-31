@@ -54,7 +54,7 @@ The list page goes through `ListQuery::list()`: scope, joins for the relations s
 | `translations/` | Interface messages, domain `AjroudAdmin` |
 | `tools/`, `bin/docs-generate` | Documentation generator (not shipped as API) |
 | `tests/App/` | Demo app used by the functional tests; it loads `docs/examples/` |
-| `src/Publishing/` | Publishing module, off by default ([decision 0011](../decisions/0011-publishing-in-the-bundle.md)): `RecordStates` (state in each language), `Transitions` (rights and checks), `LiveGuard` (changes that wait), `Publications` (for the site); services in `config/publishing.php` |
+| `src/Publishing/` | Publishing module, off by default ([decision 0011](../decisions/0011-publishing-in-the-bundle.md)): `RecordStates` (state in each language), `Transitions` (rights and checks), `LiveGuard` (changes that wait), `ApprovalGuard` (changes that end an approval), `Publications` (for the site); services in `config/publishing.php` |
 | `src/Editing/` | Safe editing, off by default ([decision 0012](../decisions/0012-optional-features.md)): `EditSessions` (conflicts, unsaved text), `OpenForms` (its table); services in `config/editing.php` |
 | `src/Module/` | `OptionalModules`: the switch, services, entities and tables of each optional feature; its routes are in `src/Routing/ModuleRoutes.php` |
 | `src/Moderation/` | `ModerationAdmin`, base of an admin for public comments; `Moderated`, the interface of their entity |

@@ -6,8 +6,10 @@ namespace AjroudSoftwares\AdminBundle\Tests\Functional\Mcp;
 
 use AjroudSoftwares\AdminBundle\Change\Entity\HeldChange;
 use AjroudSoftwares\AdminBundle\Publishing\Entity\Revision;
+use AjroudSoftwares\AdminBundle\Publishing\Schedules;
 use App\Entity\Guide;
 use App\Entity\GuideComment;
+use App\Entity\GuideStatus;
 
 /** An AI app and an admin with a workflow: approved by an administrator, at the highest level, it still publishes nothing. */
 final class PublishingToolsTest extends McpTestCase
@@ -47,6 +49,32 @@ final class PublishingToolsTest extends McpTestCase
         $revisions = $this->em()->getRepository(Revision::class)->findBy(['record' => $id], ['id' => 'DESC']);
         $this->assertSame(['Claude', 'admin'], [$revisions[0]->app, $revisions[0]->username], 'the history marks what an app did');
         $this->assertSame('Published guide', $this->em()->find(Guide::class, (int) $id)?->getTitle());
+    }
+
+    public function testAChangeAfterTheApprovalNeedsANewOne(): void
+    {
+        $id = (string) $this->em()->getRepository(Guide::class)->findOneBy(['title' => 'Draft guide'])?->getId();
+        $approve = function () use ($id): void {
+            $this->em()->clear();
+            $this->em()->find(Guide::class, (int) $id)?->setStatus(GuideStatus::Approved);
+            $this->em()->flush();
+        };
+        $approve();
+        $this->em()->getConnection()->insert('admin_schedule', ['admin' => 'guide', 'record' => $id, 'locale' => 'en', 'transition' => 'publish', 'due_at' => '2020-01-01 00:00:00', 'username' => 'reviewer', 'state' => 'waiting']);
+        $this->open(['guide' => 'draft']);
+        $token = $this->connect()['access_token'];
+
+        // The person who connected the app may publish; the app may not.
+        $answer = $this->tool($token, 'guide_update', ['id' => $id, 'values' => ['body' => ['en' => 'Not what was approved']]]);
+        $this->assertSame('in_review', $this->states($token, $id)['en']);
+        $this->assertStringContainsString('back to review', $answer['message'] ?? '');
+        $schedules = static::getContainer()->get(Schedules::class);
+        \assert($schedules instanceof Schedules);
+        $this->assertSame(0, $schedules->run());
+
+        $approve();
+        $this->tool($token, 'guide_add_source', ['id' => $id, 'title' => 'A book']);
+        $this->assertSame('in_review', $this->states($token, $id)['en']);
     }
 
     public function testSourcesOfADraftOnly(): void

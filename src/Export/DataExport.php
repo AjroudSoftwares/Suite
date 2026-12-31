@@ -156,9 +156,10 @@ final readonly class DataExport
     {
         $files = [];
         $total = 0;
-        foreach (['media' => $this->storages->media(), 'files' => $this->storages->files()] as $folder => $storage) {
+        // Images are in public/assets/; the rest of public/ is the application's own.
+        foreach (['media' => [$this->storages->media(), 'assets'], 'files' => [$this->storages->files(), '']] as $folder => [$storage, $root]) {
             try {
-                foreach ($storage->listContents('', true) as $item) {
+                foreach ($storage->listContents($root, true) as $item) {
                     if ($item->isFile()) {
                         $total += $storage->fileSize($item->path());
                         $files[] = [$folder, $storage, $item->path()];
@@ -189,7 +190,7 @@ final readonly class DataExport
         $lines = [
             'Ajroud Suite: full export, ' . date('Y-m-d H:i'),
             '',
-            $database ? 'database.sqlite  a consistent copy of the database (SQLite 3): open it with any SQLite tool, or put it back as DATABASE_URL.' : 'No database file: the install does not use SQLite.',
+            $database ? 'database.sqlite  a consistent copy of the database (SQLite 3): open it with any SQLite tool, or put everything back with php bin/console app:restore <this zip>.' : 'No database file: the install does not use SQLite.',
             'data/<resource>.json  every record as the data API returns it (docs/08-content-api.md).',
             'data/<resource>.csv   the same, one column per field (translations as field.fr, field.en, field.ar), UTF-8.',
             $skipped

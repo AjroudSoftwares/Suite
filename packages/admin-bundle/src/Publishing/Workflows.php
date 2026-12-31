@@ -70,6 +70,69 @@ final class Workflows
             : $this->definition($rules)->getMetadataStore()->getMetadata(self::RIGHT, $transition) === 'publish';
     }
 
+    /**
+     * Where a record goes back to when an approval no longer holds; null when this place is not an approval. An
+     * approval is a place that only the right to publish leads to, on the way to a public one.
+     */
+    public function beforeApproval(PublishingRules $rules, string $place): ?string
+    {
+        for ($seen = []; $this->isApproval($rules, $place); $seen[] = $place) {
+            $froms = array_merge(...array_map(static fn (Transition $t): array => self::names($t->getFroms()), $this->into($rules, $place)));
+            $froms = array_filter($froms, static fn (string $from): bool => !$rules->isLive($from) && !\in_array($from, $seen, true));
+            // Straight to a place where people work, else through an earlier approval.
+            $from = array_find($froms, fn (string $from): bool => !$this->isApproval($rules, $from)) ?? array_first($froms);
+            if ($from === null) {
+                return $this->initial($rules);
+            }
+            $place = $from;
+        }
+
+        return $seen !== [] ? $place : null;
+    }
+
+    /** @return list<string> names of the transitions that put a record online */
+    public function publishing(PublishingRules $rules): array
+    {
+        $transitions = array_filter($this->definition($rules)->getTransitions(), static fn (Transition $t): bool => $rules->reaches($t->getTos()));
+
+        return array_values(array_unique(array_map(static fn (Transition $t): string => $t->getName(), $transitions)));
+    }
+
+    /** The place "submit" leads to from here, for those who may only edit; null when there is none. */
+    public function submitted(PublishingRules $rules, string $place): ?string
+    {
+        $submit = array_find($this->definition($rules)->getTransitions(), fn (Transition $t): bool => $t->getName() === Transitions::SUBMIT
+            && \in_array($place, $t->getFroms(), true) && !$this->needsPublishRight($rules, $t));
+
+        return $submit !== null ? self::names($submit->getTos())[0] ?? null : null;
+    }
+
+    private function isApproval(PublishingRules $rules, string $place): bool
+    {
+        $into = $this->into($rules, $place);
+
+        return !$rules->isLive($place) && $place !== $this->initial($rules)
+            && array_all($into, fn (Transition $t): bool => $this->needsPublishRight($rules, $t))
+            && array_any($into, static fn (Transition $t): bool => !$rules->reaches($t->getFroms()))
+            && array_any($this->definition($rules)->getTransitions(), fn (Transition $t): bool => \in_array($place, $t->getFroms(), true) && $this->needsPublishRight($rules, $t));
+    }
+
+    /**
+     * @param array<mixed> $places
+     *
+     * @return list<string>
+     */
+    private static function names(array $places): array
+    {
+        return array_values(array_filter($places, \is_string(...)));
+    }
+
+    /** @return list<Transition> */
+    private function into(PublishingRules $rules, string $place): array
+    {
+        return array_values(array_filter($this->definition($rules)->getTransitions(), static fn (Transition $t): bool => \in_array($place, $t->getTos(), true)));
+    }
+
     private static function builtIn(): Definition
     {
         $transitions = [];

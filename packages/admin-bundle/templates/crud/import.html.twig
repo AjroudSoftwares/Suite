@@ -6,12 +6,13 @@
     `background_runs` (ImportProgress list, with a BackgroundImports service), `error` (translation key or null), `errors` (settings problems), and from the "map"
     step on `header`, `rows`, `import` (ImportSettings: per field {column, value, rules}, mode, keys, createMissing),
     `line_fields` (children fields importable as lines: {field, resource, mappedBy, fields}),
-    `profile_name` (the profile in use, or ""), `missing` (columns the settings expect that the file lacks) and
+    `suggested` (the ready-made profile this file seems made for, or null), `profile_name` (the profile in use, or ""), `missing` (columns the settings expect that the file lacks) and
     `result` ({valid, created, updated, skipped, errors: {line: [messages]}} once checked or imported).
     @block import_upload: Step 1, the file input, a saved profile to apply, and the template download.
     @block import_history: Step 1, the recent imports, each with an undo button.
     @block import_background: Step 1, the background imports with their progress; the page reloads while one runs.
     @block import_profiles: Step 2, load, save, delete, download or upload the settings as a named profile.
+    @block import_suggestion: Step 2, the ready-made profile recognised from the column names, with a button to apply it.
     @block import_mapping: Step 2, one row per field with the column it comes from (or a fixed value), its rules and samples.
     @block import_lines: Step 2, documents with lines: the children field, the column grouping rows, and where each line field comes from.
     @block import_options: Step 2, the mode (create, update, create or update, skip existing), key fields, missing relations.
@@ -171,6 +172,16 @@
         {% if missing %}
             <div class="alert alert-warning" role="alert">{{ 'crud.import.missing_columns'|trans({'%columns%': missing|join(', ')}) }}</div>
         {% endif %}
+        {% block import_suggestion %}
+            {% if suggested ?? null %}
+                <form method="post" action="{{ url }}" class="alert alert-info d-flex flex-wrap align-items-center gap-2">
+                    <input type="hidden" name="_token" value="{{ token }}">
+                    <input type="hidden" name="profile" value="{{ suggested }}">
+                    <span>{{ 'crud.import.suggested'|trans({'%profile%': suggested}) }}</span>
+                    <button type="submit" name="_step" value="profile_load" class="btn btn-sm btn-primary">{{ 'crud.import.suggested_use'|trans }}</button>
+                </form>
+            {% endif %}
+        {% endblock %}
         <form method="post" action="{{ url }}" enctype="multipart/form-data" class="card admin-card">
             <input type="hidden" name="_token" value="{{ token }}">
             {% block import_profiles %}
@@ -296,6 +307,10 @@
                             <div class="form-check mt-md-4">
                                 <input class="form-check-input" type="checkbox" id="import-create-missing" name="settings[createMissing]" value="1" {{ import.createMissing ? 'checked' }}>
                                 <label class="form-check-label" for="import-create-missing">{{ 'crud.import.create_missing'|trans }}</label>
+                            </div>
+                            <div class="form-check mt-2">
+                                <input class="form-check-input" type="checkbox" id="import-keep-filled" name="settings[keepFilled]" value="1" {{ import.keepFilled ? 'checked' }}>
+                                <label class="form-check-label" for="import-keep-filled">{{ 'crud.import.keep_filled'|trans }}</label>
                             </div>
                         </div>
                     </div>

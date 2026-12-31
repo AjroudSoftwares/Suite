@@ -1,0 +1,54 @@
+{
+  "admin": "client",
+  "kind": "import",
+  "name": "HubSpot: companies → clients",
+  "description": "HubSpot → Companies → Export view (CSV or Excel)",
+  "settings": {
+    "fields": {
+      "username": {
+        "column": [
+          "Company name",
+          "Name"
+        ]
+      },
+      "phone": {
+        "column": [
+          "Phone Number",
+          "Phone"
+        ],
+        "rules": "trim"
+      },
+      "website": {
+        "column": [
+          "Website URL",
+          "Company Domain Name"
+        ],
+        "rules": "trim"
+      },
+      "address": {
+        "column": [
+          "Street Address",
+          "Address"
+        ],
+        "rules": "append:Postal Code=>\\n | append:City=>\\s"
+      },
+      "source": {
+        "column": [
+          "Original Traffic Source",
+          "Original Source Type"
+        ]
+      },
+      "description": {
+        "column": [
+          "Description",
+          "About Us"
+        ]
+      }
+    },
+    "mode": "upsert",
+    "keys": [
+      "username"
+    ],
+    "keepFilled": true
+  }
+}

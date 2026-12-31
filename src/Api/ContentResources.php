@@ -34,6 +34,7 @@ use App\Entity\Supplier;
 use App\Entity\Task;
 use App\Entity\TimeEntry;
 use App\Entity\User;
+use App\Service\Crm\DealStages;
 use App\Service\CustomFields;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Mapping\ClassMetadata;
@@ -64,7 +65,7 @@ final class ContentResources
     private const HIDDEN = [User::class => ['password', 'roles'], Client::class => ['password'], Attachment::class => ['path']];
 
     /** Values set by the application (listeners, setters, uploads): returned, never written. */
-    private const DERIVED = [Product::class => ['stock'], Deal::class => ['closedAt'], Task::class => ['doneAt'], Expense::class => ['receipt'], PurchaseOrder::class => ['receivedAt', 'sentAt'], PurchaseOrderLine::class => ['received'], DeliveryNote::class => ['deliveredAt']];
+    private const DERIVED = [Product::class => ['stock'], Deal::class => ['closedAt', 'stageChangedAt'], Task::class => ['doneAt'], Expense::class => ['receipt'], PurchaseOrder::class => ['receivedAt', 'sentAt'], PurchaseOrderLine::class => ['received'], DeliveryNote::class => ['deliveredAt']];
 
     /** Allowed values of mapped fields. */
     private const CHOICES = [
@@ -73,7 +74,7 @@ final class ContentResources
         StockMovement::class => ['reason' => StockMovement::REASONS],
         PurchaseOrder::class => ['status' => PurchaseOrder::STATUSES],
         Payment::class => ['method' => Payment::METHODS],
-        Deal::class => ['stage' => Deal::STAGES],
+        Deal::class => ['stage' => Deal::STAGES, 'lostReason' => Deal::LOST_REASONS],
         Task::class => ['type' => Task::TYPES],
     ];
 
@@ -81,8 +82,8 @@ final class ContentResources
     private const MAPPED = [
         'contact' => [Contact::class, 'Visitor requests from the contact form (admin: Contacts). Personal data', ['email'], false],
         'meeting' => [Meeting::class, 'Meeting requests from a service page (admin: Meetings). Personal data', ['email'], false],
-        'prospect' => [Prospect::class, 'Prospects (admin: Prospects). Personal data', ['username'], false],
-        'client' => [Client::class, 'Clients (admin: Clients). Personal data', ['username'], false],
+        'prospect' => [Prospect::class, 'Prospects (admin: Prospects): source is where they come from, owner the user who follows them. Personal data', ['username'], false],
+        'client' => [Client::class, 'Clients (admin: Clients): source is where they come from, owner the user who follows them. Personal data', ['username'], false],
         'contact_person' => [ContactPerson::class, 'People to talk to at a client or prospect (shown on its page): prospect (the client or prospect id), name, role, email, phone, main (who documents go to when the client has no email of its own). Personal data', ['prospect', 'name'], false],
         'quote' => [Quote::class, 'Quotes (admin: Quotes). Ids are ULIDs', [], false],
         'invoice' => [Invoice::class, 'Invoices (admin: Invoices). Ids are ULIDs. Leave stampDuty out: it is filled from the billing settings (0 = none). Seller details are printed from translations, not stored here', [], false],
@@ -97,7 +98,7 @@ final class ContentResources
         'purchase_order_line' => [PurchaseOrderLine::class, 'Lines of purchase orders: purchaseOrder (id), product (id) or description, quantity, unit, unitPrice before tax. With a product, an empty description, unit and price are filled from it', ['purchaseOrder', 'quantity'], false],
         'delivery_note' => [DeliveryNote::class, 'Delivery notes (admin: Delivery notes): prospect (the client or prospect id), document (the quote or invoice id it comes from, optional), date as YYYY-MM-DD, address and notes printed on the note; lines through delivery_note_line. Delivering, which takes the products out of the stock, is a button in the admin', ['prospect'], false],
         'delivery_note_line' => [DeliveryNoteLine::class, 'Lines of delivery notes: deliveryNote (id), product (id) or description, quantity, unit, position. No prices', ['deliveryNote', 'quantity'], false],
-        'deal' => [Deal::class, 'Deals, the sales pipeline (admin: Deals): prospect, stage, amount before tax, probability in percent, expectedClose', ['title'], false],
+        'deal' => [Deal::class, 'Deals, the sales pipeline (admin: Deals): prospect, stage, amount before tax, probability in percent, expectedClose, lostReason when lost', ['title'], false],
         'task' => [Task::class, 'Tasks and follow-ups (admin: Tasks): call, email, meeting, to-do for a prospect or deal, dueAt, done', ['title'], false],
         'time_entry' => [TimeEntry::class, 'Time spent (admin: Time entries): date, hours, description, prospect, billable, hourly rate, invoice once billed', ['date', 'hours', 'description'], false],
         'attachment' => [Attachment::class, 'Files kept with a record (contracts, delivery notes, PDFs): recordType is a resource name of this API and recordId its id. Read-only: files are added and opened from the record\'s page in the admin', [], true],
@@ -119,6 +120,7 @@ final class ContentResources
         #[AutowireIterator(ApiResourceProvider::TAG)]
         private readonly iterable $providers = [],
         private readonly ?CustomFields $customFields = null,
+        private readonly ?DealStages $stages = null,
     ) {
     }
 
@@ -193,7 +195,9 @@ final class ContentResources
             if (in_array($field, ['createdAt', 'updatedAt'], true) || in_array($mapping->type, ['ulid', 'uuid'], true) || in_array($field, self::DERIVED[$class] ?? [], true)) {
                 $spec['readonly'] = true;
             }
-            if (isset(self::CHOICES[$class][$field])) {
+            if ($class === Deal::class && $field === 'stage' && $this->stages !== null) {
+                $spec['choices'] = $this->stages->codes(); // Paramètres → Deal stages
+            } elseif (isset(self::CHOICES[$class][$field])) {
                 $spec['choices'] = self::CHOICES[$class][$field];
             }
             if ($field === 'customFields' && ($resource = CustomFields::resourceOf($class)) !== null) {

@@ -1,0 +1,35 @@
+{#- Paramètres → Deal stages (DealStagesController): the open stages; won and lost always follow. -#}
+{% extends admin_layout() %}
+
+{% block page_title %}{{ 'admin.deal_stage.title'|trans }}{% endblock %}
+
+{% block content %}
+    <form method="post" class="card admin-card">
+        <input type="hidden" name="_token" value="{{ csrf_token(token_id) }}">
+        <div class="card-body">
+            <p class="text-body-secondary">{{ 'admin.deal_stage.help'|trans }}</p>
+            <div class="table-responsive">
+                <table class="table align-middle">
+                    <thead><tr>{% for column in ['position', 'label', 'probability', 'deals', 'delete'] %}<th>{{ ('admin.deal_stage.' ~ column)|trans }}</th>{% endfor %}</tr></thead>
+                    <tbody>
+                        {% set empty = {code: '', label: '', probability: 50} %}
+                        {% for row in rows|merge(rows|length < max ? [empty, empty] : []) %}
+                            {% set name = 'stages[' ~ loop.index0 ~ ']' %}
+                            {% set deals = row.code ? usage[row.code]|default(0) : 0 %}
+                            <tr>
+                                <td><input type="hidden" name="{{ name }}[code]" value="{{ row.code }}">
+                                    <input class="form-control" style="inline-size: 5rem" type="number" min="1" name="{{ name }}[position]" value="{{ loop.index }}" aria-label="{{ 'admin.deal_stage.position'|trans }}"></td>
+                                <td><input class="form-control" style="min-inline-size: 10rem" name="{{ name }}[label]" value="{{ row.label }}" maxlength="60" aria-label="{{ 'admin.deal_stage.label'|trans }}"{% if not row.code %} placeholder="{{ 'admin.deal_stage.new'|trans }}"{% endif %}></td>
+                                <td><input class="form-control" style="inline-size: 6rem" type="number" min="0" max="100" name="{{ name }}[probability]" value="{{ row.probability }}" aria-label="{{ 'admin.deal_stage.probability'|trans }}"></td>
+                                <td>{{ row.code ? deals }}</td>
+                                <td>{% if row.code and deals == 0 %}<input class="form-check-input" type="checkbox" name="{{ name }}[delete]" value="1" aria-label="{{ 'admin.deal_stage.delete'|trans }}">{% endif %}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <p class="small text-body-secondary mb-0">{{ 'admin.deal_stage.closed_help'|trans }}</p>
+        </div>
+        <div class="card-footer"><button type="submit" class="btn btn-primary">{{ admin_icon('bi:check2') }}<span>{{ 'admin.deal_stage.save'|trans }}</span></button></div>
+    </form>
+{% endblock %}

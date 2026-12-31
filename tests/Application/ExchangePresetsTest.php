@@ -49,6 +49,49 @@ class ExchangePresetsTest extends WebTestCase
         }
     }
 
+    /** Each tool's own export is recognised by its columns, and only there. */
+    public function testFilesAreRecognised(): void
+    {
+        $presets = static::getContainer()->get(\AjroudSoftwares\AdminBundle\Import\ProfilePresets::class);
+        foreach ([
+            ['client', 'Shopify: customers → clients', 'Customer ID,First Name,Last Name,Email,Accepts Email Marketing,Default Address Company,Default Address Address1,Default Address City,Default Address Zip,Default Address Phone,Phone,Note,Tags'],
+            ['product', 'Shopify: products', 'Handle,Title,Body (HTML),Vendor,Type,Tags,Published,Variant SKU,Variant Price,Variant Taxable,Image Src,Cost per item'],
+            ['product', 'WooCommerce: products', 'ID,Type,SKU,Name,Published,Short description,Description,Tax status,In stock?,Stock,Sale price,Regular price,Categories'],
+            ['prospect', 'HubSpot: contacts → prospects', 'Record ID,First Name,Last Name,Email,Phone Number,Contact owner,Lead Status,Company Name,Original Traffic Source'],
+            ['client', 'Salesforce: accounts → clients', 'Account Name,Type,Billing Street,Billing City,Billing Zip/Postal Code,Phone,Website,Account Source'],
+            ['prospect', 'Google Contacts → prospects', 'First Name,Middle Name,Last Name,Organization Name,Notes,E-mail 1 - Label,E-mail 1 - Value,Phone 1 - Value,Address 1 - Formatted'],
+            ['client', 'Odoo: contacts → clients', 'id,name,email,phone,street,zip,city,vat'],
+            ['client', null, 'Nom,E-mail'],
+        ] as [$admin, $name, $header]) {
+            $this->assertSame($name, $presets->recognise($admin, explode(',', $header)), $header);
+        }
+    }
+
+    public function testShopifyCustomersKeepWhatTheFileDoesNotSay(): void
+    {
+        $client = static::createClient();
+        $client->disableReboot();
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $client->loginUser($em->getRepository(Admin::class)->findOneBy(['username' => 'admin']));
+        $em->persist($known = (new \App\Entity\Client())->setUsername('Ada')->setEmail('ada@example.com')->setPhone('+44 1')->setAddress('London'));
+        $em->flush();
+        $file = (string) tempnam(sys_get_temp_dir(), 'csv');
+        file_put_contents($file, "First Name,Last Name,Email,Default Address Address1,Default Address City,Default Address Zip,Phone,Note\nAda,Lovelace,Ada@Example.com,,,,,\nAlan,Turing,alan@example.com,1 King St,Leeds,LS1,'+44 2,VIP\n");
+        $form = $client->request('GET', '/admin/client/import')->filter('input[name="_step"][value="upload"]')->closest('form')->form();
+        $form['file']->upload($file);
+        $client->submit($form);
+        unlink($file);
+        $client->submit($client->getCrawler()->filter('.alert-info button[value="profile_load"]')->form());
+        $client->submit($client->getCrawler()->filter('button[value="check"]')->form(), ['_step' => 'check']);
+        $client->submit($client->getCrawler()->filter('button[value="import"]')->form(), ['_step' => 'import']);
+        $this->assertResponseRedirects('/admin/client');
+        $em->clear();
+        $known = $em->getRepository(\App\Entity\Client::class)->findOneBy(['email' => 'ada@example.com']);
+        $this->assertSame(['Ada Lovelace', '+44 1', 'London'], [$known?->getUsername(), $known?->getPhone(), $known?->getAddress()], 'empty cells left them alone');
+        $new = $em->getRepository(\App\Entity\Client::class)->findOneBy(['email' => 'alan@example.com']);
+        $this->assertSame(['+44 2', "1 King St\nLS1 Leeds", 'VIP'], [$new?->getPhone(), $new?->getAddress(), $new?->getDescription()]);
+    }
+
     /** An Odoo export (technical column names) into suppliers: alternatives found, the address built from three columns. */
     public function testOdooVendors(): void
     {

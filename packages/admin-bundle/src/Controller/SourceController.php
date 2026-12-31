@@ -74,7 +74,7 @@ final readonly class SourceController
                 $form->addError(new FormError($this->translator->trans('sources.problem.cited', ['%fields%' => implode(', ', $citing)], 'AjroudAdmin')));
             }
             if ($deleting ? \count($form->getErrors()) === 0 : $form->isValid()) {
-                $deleting ? $this->editor->delete($source) : $this->editor->save($source);
+                $deleting ? $this->editor->delete($resource, $record, $source) : $this->editor->save($resource, $record, $source);
 
                 return AdminResponse::done($request, $this->back($resource, $id));
             }

@@ -1,0 +1,45 @@
+{
+  "admin": "product",
+  "kind": "import",
+  "name": "Shopify: products",
+  "description": "Shopify → Products → Export. One line per variant with a SKU; picture lines are rejected, which is expected",
+  "settings": {
+    "fields": {
+      "sku": {
+        "column": [
+          "Variant SKU",
+          "SKU"
+        ],
+        "rules": "regex:^'=> | trim"
+      },
+      "name": {
+        "column": [
+          "Title"
+        ]
+      },
+      "description": {
+        "column": [
+          "Body (HTML)",
+          "Description"
+        ],
+        "rules": "regex:<[^>]*>=> | trim"
+      },
+      "unitPrice": {
+        "column": [
+          "Variant Price",
+          "Price"
+        ]
+      },
+      "purchasePrice": {
+        "column": [
+          "Cost per item"
+        ]
+      }
+    },
+    "mode": "upsert",
+    "keys": [
+      "sku"
+    ],
+    "keepFilled": true
+  }
+}

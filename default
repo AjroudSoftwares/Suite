@@ -29,6 +29,12 @@ server {
         try_files $uri =404;
     }
 
+    # Data files read by our apps (public/apps/<app>/latest.json): answered without PHP, cached one hour at most.
+    location ~* \.json$ {
+        expires 1h;
+        try_files $uri /index.php$is_args$args;
+    }
+
     location ~* \.(jpg|jpeg|png|gif|ico|css|js|svg|woff|woff2|ttf|eot)$ {
         expires 30d;
         add_header Cache-Control "public, no-transform";

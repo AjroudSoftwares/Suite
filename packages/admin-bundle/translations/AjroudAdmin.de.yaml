@@ -58,6 +58,9 @@ crud:
       skip: "neue Datensätze erstellen, vorhandene überspringen"
     keys: "Vorhandene Datensätze werden gefunden über"
     create_missing: "Fehlende verknüpfte Datensätze erstellen (ein Lieferant, ein Kunde…)"
+    keep_filled: "Eine leere Zelle lässt den vorhandenen Wert stehen"
+    suggested: "Diese Datei sieht aus wie: %profile%."
+    suggested_use: "Dieses Profil verwenden"
     checked_detail: "Zu erstellen: %created%, zu aktualisieren: %updated%, übersprungen: %skipped%."
     rejected: "Diese Zeilen herunterladen"
     not_found: "Kein vorhandener Datensatz entspricht dieser Zeile."
@@ -304,6 +307,7 @@ publishing:
   card:
     title: "Veröffentlichung"
     no_text: "Noch kein Text in dieser Sprache."
+    returned: "%user% hat diesen Inhalt am %date% nach der Freigabe geändert. Lesen Sie ihn vor der Veröffentlichung noch einmal."
   change:
     title: "Änderungen, die auf Freigabe warten"
     help: "Diese Änderungen betreffen Veröffentlichtes. Öffnen Sie eine, um sie im Formular zu lesen: Online ändert sich nichts, bis Sie speichern."
@@ -314,6 +318,7 @@ publishing:
   flash:
     done: "\"%item%\" (%locale%): %place%."
     held: "Ihre Änderung an \"%item%\" wartet auf jemanden, der veröffentlichen darf. Online hat sich nichts geändert."
+    returned: "\"%item%\" geht zurück in die Prüfung: Der Inhalt war freigegeben oder geplant, und Sie haben ihn geändert."
     discarded: "Änderung verworfen."
   error:
     language: "Für die Sprache \"%locale%\" gibt es keinen Status."
@@ -370,6 +375,7 @@ publishing:
     cancelled: "Nicht mehr geplant."
     past: "Wählen Sie einen Zeitpunkt in der Zukunft."
     failed: "Nicht ausgeführt: %error%"
+    changed: "Abgesagt: %user% hat den Inhalt nach der Planung geändert. Lesen Sie ihn noch einmal und planen Sie ihn neu."
     crashed: "Ein Fehler ist aufgetreten; Details stehen im Protokoll."
 editing:
   saved: "Zwischengespeichert, noch nicht gesichert"

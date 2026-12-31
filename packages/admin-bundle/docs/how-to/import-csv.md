@@ -74,6 +74,8 @@ An unknown rule or a bad argument is reported before anything runs.
 
 Except for *create*, tick the fields that find existing records (**Existing records are found by**: a reference, an email, a tax id…; text, number, choice and relation fields). A line with an empty key is rejected. An update changes only the fields that have a source, and needs the edit permission (`ADMIN_<NAME>_EDIT`).
 
+**An empty cell leaves the existing value** protects existing records from incomplete files: without it, an empty cell empties the field. It is ticked for a file mapped by hand; in settings and presets it is `"keepFilled": true` (off when absent). New records are not concerned.
+
 **Create missing related records** creates a related record that is not found (a supplier, a client…) through its admin's create form, with the one known field, when the user may create such records in their own admin; otherwise the line is rejected.
 
 ## 5. Documents with lines
@@ -96,6 +98,8 @@ The settings of the mapping step (sources, rules, mode, keys) can be saved under
 ```json
 {"admin": "article", "name": "Supplier X", "settings": {"fields": {"title": {"column": "Name", "value": null, "rules": "trim"}, "price": {"column": "Cost", "value": null, "rules": "multiply:2"}}, "mode": "upsert", "keys": ["title"], "createMissing": true}}
 ```
+
+When no profile was chosen, the ready-made one that fits the file's column names (at least three of them, and more than half of the preset's) is proposed above the mapping, with a button to apply it.
 
 To copy or rename a profile, load it and save it under another name.
 
@@ -178,6 +182,6 @@ foreach ($this->runner->chunks($resource, $job->header, $job->rows, $job->settin
 }
 ```
 
-`chunks()` keeps the lines of one document together. Import forms carry no CSRF token (the page checks its own), so `run()` works without a session.
+`chunks()` keeps the lines of one document together. To synchronise with another system, pass `run()` a last argument `match: fn (int $row): ?object`, the record you already know for a row (from a table of external ids): it is used before the key fields, and the result's `records` gives the id of the record behind each row, to remember it. Flat rows only. Import forms carry no CSRF token (the page checks its own), so `run()` works without a session.
 
-The page template is `crud/import.html.twig` (blocks `import_upload`, `import_history`, `import_background`, `import_profiles`, `import_mapping`, `import_lines`, `import_options`, `import_result`); override it like any other ([Override templates](override-templates.md)).
+The page template is `crud/import.html.twig` (blocks `import_upload`, `import_history`, `import_background`, `import_suggestion`, `import_profiles`, `import_mapping`, `import_lines`, `import_options`, `import_result`); override it like any other ([Override templates](override-templates.md)).

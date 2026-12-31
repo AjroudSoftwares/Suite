@@ -175,7 +175,7 @@ They answer an empty list when the admin has no workflow ([Publish content](../h
 
 ### admin_states
 
-`admin_states(resource, entity, texts = false): list`. State of a record in each language, the main one first: `locale`, `place`, `label`, `color` (Bootstrap), `live`, and `text` (whether the language has a text; only looked up with `texts: true`, for one record at a time).
+`admin_states(resource, entity, texts = false): list`. State of a record in each language, the main one first: `locale`, `place`, `label`, `color` (Bootstrap), `live`, `text` (whether the language has a text) and `returned` (`by` and `at` when a change ended its approval, else `null`). The last two are only looked up with `texts: true`, for one record at a time.
 
 ### admin_transitions
 

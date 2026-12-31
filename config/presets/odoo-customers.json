@@ -39,11 +39,29 @@
           "Tax ID",
           "VAT"
         ]
+      },
+      "phone": {
+        "column": [
+          "phone",
+          "Phone",
+          "mobile",
+          "Mobile"
+        ],
+        "rules": "trim"
+      },
+      "website": {
+        "column": [
+          "website",
+          "Website Link",
+          "Website"
+        ],
+        "rules": "trim"
       }
     },
     "mode": "upsert",
     "keys": [
       "email"
-    ]
+    ],
+    "keepFilled": true
   }
 }

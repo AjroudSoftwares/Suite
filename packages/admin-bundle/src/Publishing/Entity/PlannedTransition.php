@@ -22,6 +22,10 @@ class PlannedTransition
     /** Taken by a run; it stays so if the process dies in the middle. */
     public const string RUNNING = 'running';
     public const string FAILED = 'failed';
+    /** The record was changed after it was planned, by someone who may not publish: "error" says who. */
+    public const string CANCELLED = 'cancelled';
+    /** Not a plan: an approval that ended for the same reason. "username" changed the record, "error" is their AI app. */
+    public const string RETURNED = 'returned';
 
     #[ORM\Id]
     #[ORM\GeneratedValue]

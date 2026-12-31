@@ -27,6 +27,18 @@ Paramètres → Sauvegardes → **Tout exporter** downloads one zip. From the co
 
 It works in both editions, and needs no licence.
 
+### Put it back, or move to another server
+
+Install the suite there (same version or newer), then:
+
+```bash
+php bin/console app:restore suite-export.zip --check   # what is in it; changes nothing
+php bin/console app:restore suite-export.zip
+php bin/console app:migrate && php bin/console cache:clear
+```
+
+The file is checked first. An install that already holds records is refused, unless you add `--replace`; its database is backed up in both cases. Log in with the accounts of the restored install. Run it as the web server's user. Passwords typed in *Connectors* and *Webhooks* are encrypted with `APP_SECRET`: keep the same value, or type them again.
+
 ## Export what your accountant needs
 
 Every list has an **Export** menu:
@@ -71,7 +83,7 @@ Lists of clients, prospects, suppliers, products, stock movements, expenses, pay
 
 Booleans accept `1/0`, `yes/no`, `oui/non`, `true/false`. Dates accept `2026-12-31`, `31/12/2026` and Excel date numbers; use `date:` for anything else. Choices accept the value or its label. Percentages are written as in the form: `19` for 19 % VAT.
 
-## From Dolibarr, Invoice Ninja or Odoo
+## From Dolibarr, Odoo, HubSpot, Salesforce, Shopify and others
 
 The import's **Apply a saved profile** list has ready-made profiles for files exported from these tools. Pick one when you upload the file: every column is mapped, with its rules. Each profile knows the usual column titles, in French or English (and Odoo's technical names, from *I want to update data*). A column it cannot find is listed as missing; pick it by hand, then save the profile under your own name for the next file.
 
@@ -80,6 +92,13 @@ The import's **Apply a saved profile** list has ready-made profiles for files ex
 | Dolibarr (Tools → Exports) | *third parties → clients*, *third parties → suppliers*, *products and services*, *supplier invoices → expenses* | Clients, Suppliers, Products, Expenses |
 | Invoice Ninja (Settings → Import \| Export, CSV) | *clients*, *products*, *vendors → suppliers*, *expenses* | Clients, Products, Suppliers, Expenses |
 | Odoo (list → select → Export) | *contacts → clients*, *contacts → suppliers*, *products* | Clients, Suppliers, Products |
+| HubSpot (Export view) | *companies → clients*, *contacts → prospects* | Clients, Prospects |
+| Salesforce (report, or Data Export) | *accounts → clients*, *leads → prospects* | Clients, Prospects |
+| Shopify (Export) | *customers → clients*, *products* | Clients, Products |
+| WooCommerce (Products → Export) | *products* | Products |
+| Google Contacts (Google CSV) | *→ prospects* | Prospects |
+
+If you do not pick a profile, the one that fits the file is proposed. When a line updates an existing record, empty cells leave its values alone (untick the option to empty them).
 
 - Clients, suppliers and products are matched to existing records (by email, name or SKU) and updated, so importing the same file again refreshes them.
 - Addresses are built from the street, postal code and city columns.

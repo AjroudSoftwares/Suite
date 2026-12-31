@@ -53,18 +53,21 @@ final readonly class ImportRunner
 
     /**
      * Checks (dry run, nothing saved) or imports rows; the header is line 1, row key 0 is line 2. At most 2,000 rows
-     * at a time.
+     * at a time. `records` gives the id of the record each row created, updated or matched, by row key (flat rows).
+     * A `$match` finds the existing record of a flat row by its key, for a caller that knows more than the key fields
+     * (an id in another system); the key fields are tried when it returns null, and an empty key is then a new record.
      *
      * @param list<string>              $header
      * @param array<int, list<string>> $rows
+     * @param ?\Closure(int): ?object  $match
      *
-     * @return array{valid: int, created: int, updated: int, skipped: int, lines: int, errors: array<int, list<string>>, changes: list<array{admin: string, id: string, before: array<string, mixed>|null, after: array<string, mixed>}>}
+     * @return array{valid: int, created: int, updated: int, skipped: int, lines: int, errors: array<int, list<string>>, records: array<int, string>, changes: list<array{admin: string, id: string, before: array<string, mixed>|null, after: array<string, mixed>}>}
      */
-    public function run(AdminResource $resource, array $header, array $rows, ImportSettings $settings, bool $save): array
+    public function run(AdminResource $resource, array $header, array $rows, ImportSettings $settings, bool $save, ?\Closure $match = null): array
     {
         return $this->hasLines($resource, $settings)
-            ? $this->lines->run($resource, $header, $rows, $settings, $save)
-            : $this->importer->run($resource, $header, $rows, $settings, $save) + ['lines' => 0];
+            ? $this->lines->run($resource, $header, $rows, $settings, $save) + ['records' => []]
+            : $this->importer->run($resource, $header, $rows, $settings, $save, $match) + ['lines' => 0];
     }
 
     /**

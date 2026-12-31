@@ -55,6 +55,7 @@
     "mode": "upsert",
     "keys": [
       "email"
-    ]
+    ],
+    "keepFilled": true
   }
 }

@@ -1,0 +1,53 @@
+{
+  "admin": "prospect",
+  "kind": "import",
+  "name": "Google Contacts → prospects",
+  "description": "Google Contacts → Export → Google CSV",
+  "settings": {
+    "fields": {
+      "username": {
+        "column": [
+          "First Name",
+          "Given Name",
+          "Name"
+        ],
+        "rules": "append:Last Name=>\\s | append:Family Name=>\\s | trim"
+      },
+      "email": {
+        "column": [
+          "E-mail 1 - Value"
+        ],
+        "rules": "trim | lower"
+      },
+      "phone": {
+        "column": [
+          "Phone 1 - Value"
+        ],
+        "rules": "trim"
+      },
+      "address": {
+        "column": [
+          "Address 1 - Formatted"
+        ]
+      },
+      "website": {
+        "column": [
+          "Website 1 - Value"
+        ],
+        "rules": "trim"
+      },
+      "description": {
+        "column": [
+          "Organization Name",
+          "Organization 1 - Name"
+        ],
+        "rules": "append:Notes=>\\n"
+      }
+    },
+    "mode": "upsert",
+    "keys": [
+      "email"
+    ],
+    "keepFilled": true
+  }
+}

@@ -115,6 +115,19 @@ final readonly class ValueReader
         return false;
     }
 
+    /** By its id, in the admin of the relation or, for a parent class, in the admin of any subclass. */
+    private function byIdentifier(string $target, AdminResource $resource, string $value): ?object
+    {
+        $record = $this->lists->find($resource, $value);
+        foreach ($record === null && $resource->metadata->entity !== $target ? $this->registry->all() : [] as $metadata) {
+            if (is_a($metadata->entity, $target, true)) {
+                $record ??= $this->lists->find($this->registry->get($metadata->name), $value);
+            }
+        }
+
+        return $record;
+    }
+
     /** The id of the related record, found by id, by the lookup field or by the target's first text field. */
     /** @param ?\Closure(AdminResource, object): void $created */
     private function relation(Field $field, string $value, ?string $lookup, bool $createMissing, ?\Closure $created): string|false
@@ -132,7 +145,7 @@ final readonly class ValueReader
         if ($by !== null && !$manager->getClassMetadata($target)->hasField($by)) {
             return false;
         }
-        $record = $lookup === null ? $this->lists->find($resource, $value) : null;
+        $record = $lookup === null ? $this->byIdentifier($target, $resource, $value) : null;
         if ($record === null && $by !== null) {
             $repository = $manager->getRepository($target); // the relation's class: a parent class finds every subclass
             $found = $repository->findOneBy([$by => $value]) ?? $repository->createQueryBuilder('r')

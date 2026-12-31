@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controller\Admin\Custom;
 
 use App\Entity\Deal;
+use App\Service\Crm\DealStages;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -23,7 +24,7 @@ final class PipelineController extends AbstractController
     public const string CSRF_TOKEN_ID = 'pipeline';
 
     #[Route(path: '/admin/pipeline', name: 'admin_pipeline', methods: ['GET'])]
-    public function index(EntityManagerInterface $em): Response
+    public function index(EntityManagerInterface $em, DealStages $stages): Response
     {
         /** @var list<Deal> $deals */
         $deals = $em->createQuery('SELECT d, p FROM ' . Deal::class . ' d LEFT JOIN d.prospect p WHERE d.closedAt IS NULL OR d.closedAt >= :since ORDER BY d.expectedClose ASC, d.id ASC')
@@ -40,19 +41,19 @@ final class PipelineController extends AbstractController
             $totals[$stage][$currency] = ['amount' => $total['amount'] + ($deal->getAmount() ?? 0), 'weighted' => $total['weighted'] + $deal->getWeightedAmount()];
         }
         $columns = [];
-        foreach (Deal::STAGES as $stage) {
+        foreach ($stages->codes() as $stage) {
             $columns[$stage] = ['deals' => $cards[$stage] ?? [], 'totals' => $totals[$stage] ?? []];
         }
 
-        return $this->render('admin/pipeline/index.html.twig', ['columns' => $columns, 'stages' => Deal::STAGES, 'csrf_token_id' => self::CSRF_TOKEN_ID]);
+        return $this->render('admin/pipeline/index.html.twig', ['columns' => $columns, 'stages' => $stages->codes(), 'labels' => $stages->labels(), 'csrf_token_id' => self::CSRF_TOKEN_ID]);
     }
 
     #[Route(path: '/admin/pipeline/{id}/move', name: 'admin_pipeline_move', methods: ['POST'], requirements: ['id' => '\d+'])]
     #[IsGranted('ADMIN_DEAL_EDIT')]
-    public function move(Deal $deal, Request $request, EntityManagerInterface $em): RedirectResponse
+    public function move(Deal $deal, Request $request, EntityManagerInterface $em, DealStages $stages): RedirectResponse
     {
         $stage = $request->request->getString('stage');
-        if ($this->isCsrfTokenValid(self::CSRF_TOKEN_ID, $request->request->getString('_token')) && \in_array($stage, Deal::STAGES, true)) {
+        if ($this->isCsrfTokenValid(self::CSRF_TOKEN_ID, $request->request->getString('_token')) && \in_array($stage, $stages->codes(), true)) {
             $deal->setStage($stage);
             $em->flush();
         }

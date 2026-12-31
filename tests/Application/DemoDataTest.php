@@ -75,8 +75,10 @@ class DemoDataTest extends WebTestCase
             $this->assertResponseStatusCodeSame(403);
             $browser->request('GET', '/admin/user');
             $this->assertResponseStatusCodeSame(403);
-            $browser->request('POST', '/admin/service/new');
-            $this->assertResponseStatusCodeSame(403);
+            foreach (['service', 'shop-item', 'automation'] as $admin) { // refused by the path, module installed or not
+                $browser->request('POST', "/admin/$admin/new");
+                $this->assertContains($browser->getResponse()->getStatusCode(), $admin === 'service' ? [403] : [403, 404]);
+            }
         } finally {
             unset($_ENV['SUITE_DEMO'], $_SERVER['SUITE_DEMO']);
         }

@@ -13,6 +13,9 @@ The Community edition is the whole app, free and MIT: website, back office, CRM,
 | `mcp` | Data API writes, the MCP server and the AI connector for Claude, ChatGPT, Copilot and any MCP app (OAuth, permissions per resource), review of AI changes, AI prompts, anomaly checks |
 | `portal` | Client space: clients log in and see their quotes and invoices; *Invite* on the client admin |
 | `billing-pro` | Online quote acceptance from the emailed link or the client space; automatic payment reminders and quote follow-up; *Invoice the time*: hours spent become draft invoices |
+| `connectors` | Clients, suppliers, products and deals read from Odoo and, in beta, WooCommerce, ServiceNow and SAP Business One: preview, on demand or scheduled, history, undo. It only reads the other system. Webhooks: signed calls when records change |
+| `shop` | Shop: your products on your public site, with categories, search and a cart; orders arrive as draft quotes |
+| `automations` | Automations: follow-up tasks, assignment and alerts when a request arrives, a deal moves or sleeps, or a quote is accepted |
 | `cloud` | Uploads in Azure Blob storage, off-site database backups |
 
 The licence includes 24/7 support and a few days of custom development each year. Prices are on the [product page](https://ajroudsoftwares.tn/en/suite).
@@ -29,7 +32,7 @@ The repository lists only the modules your licence covers.
 ```bash
 composer config repositories.ajroud-suite composer https://ajroudsoftwares.tn/composer
 composer config http-basic.ajroudsoftwares.tn <licence id> "$SUITE_LICENCE"
-composer require 'ajroud-suite/mcp:*'      # or portal, billing-pro, cloud, exchange
+composer require 'ajroud-suite/mcp:*'      # or portal, automations, billing-pro, cloud, connectors, exchange, shop
 php bin/console app:migrate                # or Paramètres → Migrations
 ```
 

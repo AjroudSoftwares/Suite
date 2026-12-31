@@ -16,4 +16,5 @@ related: [how-to/publish-content.md, decisions/0010-mcp-server-in-the-bundle.md,
   4. **Where an admin has a workflow, an AI app can submit and never approve or publish**, whatever its level and whoever approved it.
   5. **Symfony Workflow, optional.** It is a Symfony component, so the [dependency policy](0002-no-satellite-bundles.md) allows it; apps that do not publish do not install it.
   6. **Nothing is hidden on the site by magic.** A Doctrine filter would also hide drafts from the admin, from commands and from imports. Pages ask `Publications`.
+  7. **An approval is for the text that was read** (added in 0.7.1). A change by someone who may not publish ends it and cancels the planned publication; the change itself is saved, since nothing is online yet. The reason is kept in `admin_schedule`, so the fix needs no migration.
 - **Consequences:** forgetting `onlyLive()` in a page shows drafts, which the how-to says first. Deleting a published record stays under the right to delete.

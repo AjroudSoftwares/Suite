@@ -9,6 +9,7 @@ use AjroudSoftwares\AdminBundle\Field\Field;
 use AjroudSoftwares\AdminBundle\Field\FieldType;
 use AjroudSoftwares\AdminBundle\Form\FormErrors;
 use AjroudSoftwares\AdminBundle\Form\CrudFormFactory;
+use AjroudSoftwares\AdminBundle\Publishing\ApprovalGuard;
 use AjroudSoftwares\AdminBundle\Publishing\LiveGuard;
 use AjroudSoftwares\AdminBundle\Publishing\RevisionRecorder;
 use AjroudSoftwares\AdminBundle\Resource\AdminResource;
@@ -41,6 +42,7 @@ final readonly class CsvImporter
         private ValueReader $values,
         private TranslatorInterface $translator,
         private ?LiveGuard $guard = null,
+        private ?ApprovalGuard $approvals = null,
         private ?RevisionRecorder $revisions = null,
     ) {
     }
@@ -83,7 +85,7 @@ final readonly class CsvImporter
             }
         }
 
-        return new ImportSettings($fields);
+        return new ImportSettings($fields, keepFilled: true);
     }
 
     /**
@@ -91,10 +93,11 @@ final readonly class CsvImporter
      *
      * @param list<string>       $header
      * @param array<int, list<string>> $rows rows by position (key 0 is line 2)
+     * @param ?\Closure(int): ?object $match the existing record of a row, by its key; the key fields are tried when it has none
      *
-     * @return array{valid: int, created: int, updated: int, skipped: int, errors: array<int, list<string>>, changes: list<array{admin: string, id: string, before: array<string, mixed>|null, after: array<string, mixed>}>}
+     * @return array{valid: int, created: int, updated: int, skipped: int, errors: array<int, list<string>>, records: array<int, string>, changes: list<array{admin: string, id: string, before: array<string, mixed>|null, after: array<string, mixed>}>}
      */
-    public function run(AdminResource $resource, array $header, array $rows, ImportSettings $settings, bool $save): array
+    public function run(AdminResource $resource, array $header, array $rows, ImportSettings $settings, bool $save, ?\Closure $match = null): array
     {
         $fields = $this->fields($resource);
         $sources = array_intersect_key($settings->fields, $fields);
@@ -103,7 +106,7 @@ final readonly class CsvImporter
         if (!$save) {
             $connection->beginTransaction();
         }
-        $result = ['valid' => 0, 'created' => 0, 'updated' => 0, 'skipped' => 0, 'errors' => [], 'changes' => []];
+        $result = ['valid' => 0, 'created' => 0, 'updated' => 0, 'skipped' => 0, 'errors' => [], 'records' => [], 'changes' => []];
         $changes = []; // what an undo needs: records created (related ones too) and updated, with their values
         $track = $save ? function (AdminResource $related, object $record) use (&$changes): void {
             $changes[] = ['admin' => $related->name(), 'id' => $this->lists->identifierValue($related, $record), 'before' => null, 'after' => []];
@@ -115,10 +118,11 @@ final readonly class CsvImporter
                 foreach ($header as $column => $title) {
                     $named[$title] ??= $row[$column] ?? '';
                 }
-                [$data, $problems] = $this->values($resource, $fields, $sources, $named, $settings->createMissing, $track);
-                $existing = null;
-                if ($settings->mode !== ImportSettings::CREATE && $problems === []) {
+                [$data, $problems, $empty] = $this->values($resource, $fields, $sources, $named, $settings->createMissing, $track);
+                $existing = $match !== null ? $match($index) : null;
+                if ($existing === null && $settings->mode !== ImportSettings::CREATE && $problems === []) {
                     [$existing, $problems] = $this->existing($resource, $fields, $settings->keys, $data);
+                    $problems = $match !== null ? [] : $problems; // told apart by the caller: an empty key means a new record
                 }
                 if ($problems === [] && $existing === null && $settings->mode === ImportSettings::UPDATE) {
                     $problems[] = $this->translator->trans('crud.import.not_found', [], 'AjroudAdmin');
@@ -129,9 +133,13 @@ final readonly class CsvImporter
                 }
                 if ($existing !== null && $settings->mode === ImportSettings::SKIP) {
                     ++$result['skipped'];
+                    $result['records'][$index] = $this->lists->identifierValue($resource, $existing);
                     continue;
                 }
                 $creating = $existing === null;
+                if (!$creating && $settings->keepFilled) {
+                    $data = array_diff_key($data, array_flip($empty));
+                }
                 $entity = $existing ?? $resource->admin->createEntity($resource->metadata->entity);
                 $form = $this->forms->create($resource, $entity, $creating, csrf: false);
                 $before = $creating ? null : ImportUndo::snapshot($form, array_keys($data));
@@ -147,6 +155,7 @@ final readonly class CsvImporter
                     continue;
                 }
                 ++$result['valid'];
+                $this->approvals?->reopen($resource, $entity, $creating ? [] : $this->approvals->ended($resource, $entity, $form));
                 $hooks = $save ? [$resource->admin, ...array_values($resource->extensions)] : [];
                 foreach ($hooks as $hook) {
                     $hook->beforeSave($entity, $creating);
@@ -163,6 +172,7 @@ final readonly class CsvImporter
                     $hook->afterSave($entity, $creating);
                 }
                 ++$result[$creating ? 'created' : 'updated'];
+                $result['records'][$index] = $this->lists->identifierValue($resource, $entity);
                 if ($save) {
                     $this->revisions?->recordNow($resource, $entity, $creating ? RevisionRecorder::CREATED : RevisionRecorder::IMPORTED);
                     $after = ImportUndo::snapshot($this->forms->create($resource, $entity), array_keys($data));
@@ -184,30 +194,34 @@ final readonly class CsvImporter
     }
 
     /**
-     * The form data of a row, and the cells that could not be read.
+     * The form data of a row, the cells that could not be read, and the fields whose cell is empty.
      *
      * @param array<string, Field>                                                 $fields
      * @param array<string, array{column: ?string, value: ?string, rules: string}> $sources
      * @param array<string, string>                                                $named   the row by column title
      * @param ?\Closure(AdminResource, object): void                               $created called with each related record created
      *
-     * @return array{0: array<string, ?string>, 1: list<string>}
+     * @return array{0: array<string, ?string>, 1: list<string>, 2: list<string>}
      */
     public function values(AdminResource $resource, array $fields, array $sources, array $named, bool $createMissing, ?\Closure $created): array
     {
         $data = [];
         $problems = [];
+        $empty = [];
         foreach ($sources as $name => $source) {
             $raw = $source['column'] !== null ? ($named[$source['column']] ?? '') : (string) $source['value'];
             try {
                 $value = ValueTransformer::apply($raw, $source['rules'], $named);
+                if (trim($value) === '') {
+                    $empty[] = $name;
+                }
                 $data[$name] = $this->values->read($fields[$name], $value, ValueTransformer::lookup($source['rules']), $createMissing, $created);
             } catch (\UnexpectedValueException) {
                 $problems[] = \sprintf('%s: "%s"', $this->labels->field($resource, $fields[$name]), $raw);
             }
         }
 
-        return [$data, $problems];
+        return [$data, $problems, $empty];
     }
 
     /**

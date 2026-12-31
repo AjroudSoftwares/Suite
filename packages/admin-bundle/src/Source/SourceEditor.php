@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace AjroudSoftwares\AdminBundle\Source;
 
 use AjroudSoftwares\AdminBundle\Datagrid\ListQuery;
+use AjroudSoftwares\AdminBundle\Publishing\ApprovalGuard;
 use AjroudSoftwares\AdminBundle\Resource\AdminResource;
 use AjroudSoftwares\AdminBundle\Source\Entity\Source;
 use Doctrine\ORM\EntityManagerInterface;
@@ -19,7 +20,7 @@ final readonly class SourceEditor
     /** The input LiveGuard is asked about: a source is shown by every language. */
     public const string INPUT = '@sources';
 
-    public function __construct(private EntityManagerInterface $manager, private ListQuery $lists)
+    public function __construct(private EntityManagerInterface $manager, private ListQuery $lists, private ?ApprovalGuard $approvals = null)
     {
     }
 
@@ -39,15 +40,25 @@ final readonly class SourceEditor
         return new Source($resource->name(), $id, (is_numeric($last) ? (int) $last : 0) + 1);
     }
 
-    public function save(Source $source): void
+    public function save(AdminResource $resource, object $record, Source $source): void
     {
-        $this->manager->persist($source);
-        $this->manager->flush();
+        $this->change($resource, $record, function () use ($source): void {
+            $this->manager->persist($source);
+            $this->manager->flush();
+        });
     }
 
-    public function delete(Source $source): void
+    public function delete(AdminResource $resource, object $record, Source $source): void
     {
-        $this->manager->remove($source);
-        $this->manager->flush();
+        $this->change($resource, $record, function () use ($source): void {
+            $this->manager->remove($source);
+            $this->manager->flush();
+        });
+    }
+
+    /** @param \Closure(): void $change */
+    private function change(AdminResource $resource, object $record, \Closure $change): void
+    {
+        $this->approvals !== null ? $this->approvals->change($resource, $record, self::INPUT, $change) : $change();
     }
 }

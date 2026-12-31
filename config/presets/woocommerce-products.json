@@ -1,0 +1,41 @@
+{
+  "admin": "product",
+  "kind": "import",
+  "name": "WooCommerce: products",
+  "description": "WooCommerce → Products → Export (English or French columns)",
+  "settings": {
+    "fields": {
+      "sku": {
+        "column": [
+          "SKU",
+          "UGS"
+        ],
+        "rules": "trim"
+      },
+      "name": {
+        "column": [
+          "Name",
+          "Nom"
+        ]
+      },
+      "description": {
+        "column": [
+          "Short description",
+          "Description courte"
+        ],
+        "rules": "regex:<[^>]*>=> | trim"
+      },
+      "unitPrice": {
+        "column": [
+          "Regular price",
+          "Tarif régulier"
+        ]
+      }
+    },
+    "mode": "upsert",
+    "keys": [
+      "sku"
+    ],
+    "keepFilled": true
+  }
+}

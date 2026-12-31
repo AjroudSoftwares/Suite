@@ -4,10 +4,12 @@ namespace App\Tests\Application;
 
 use App\Entity\Admin;
 use App\Entity\Client;
+use App\Entity\Deal;
 use App\Entity\Invoice;
 use App\Entity\ExchangeProfile;
 use App\Entity\ExchangeRun;
 use App\Entity\Expense;
+use App\Entity\Prospect;
 use App\Entity\Supplier;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -33,6 +35,23 @@ class CsvImportTest extends WebTestCase
         $this->assertEqualsWithDelta(1200.5, $expense->getAmount(), 0.001);
         $this->assertEqualsWithDelta(0.19, $expense->getTva(), 0.0001);
         $this->assertSame('2026-12-31', $expense->getDate()?->format('Y-m-d'));
+    }
+
+    /** A deal's client is a client or a prospect: found by name or by id, whichever it is. */
+    public function testRelationToAParentClassByItsId(): void
+    {
+        $client = static::createClient();
+        $client->disableReboot();
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $client->loginUser($em->getRepository(Admin::class)->findOneBy(['username' => 'admin']));
+        $em->persist($acme = (new Client())->setUsername('Acme'));
+        $em->persist($maybe = (new Prospect())->setUsername('Maybe'));
+        $em->flush();
+
+        $this->import($client, 'deal', "title;prospect\nOne;{$acme->getId()}\nTwo;{$maybe->getId()}\n");
+        foreach (['One' => 'Acme', 'Two' => 'Maybe'] as $title => $name) {
+            $this->assertSame($name, $em->getRepository(Deal::class)->findOneBy(['title' => $title])?->getProspect()?->getUsername());
+        }
     }
 
     /** Profiles and the import history are kept in the database (exchange_profile, exchange_run), and an import can be undone. */

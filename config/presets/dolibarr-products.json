@@ -59,6 +59,7 @@
     "mode": "upsert",
     "keys": [
       "sku"
-    ]
+    ],
+    "keepFilled": true
   }
 }

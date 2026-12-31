@@ -185,12 +185,15 @@ final readonly class CrudController
             return $this->done($request, $this->url($resource, Action::Index));
         }
         if ($mayBeSaved && $form->isSubmitted() && $form->isValid()) {
-            $this->saver->save($resource, $entity, $form, $creating, RevisionSource::of($change, $revision));
+            $ended = $this->saver->save($resource, $entity, $form, $creating, RevisionSource::of($change, $revision));
             if ($change !== null) {
                 $this->held?->remove((int) $change->getId());
             }
             $this->editing?->saved($resource, $id);
             $this->flash($request, 'success', $action === Action::New ? 'crud.flash.created' : 'crud.flash.updated', $this->formatter->record($entity));
+            if ($ended !== []) {
+                $this->flash($request, 'info', 'publishing.flash.returned', $this->formatter->record($entity));
+            }
             $id = $this->lists->identifierValue($resource, $entity);
 
             return match ($request->request->getString('_action')) {

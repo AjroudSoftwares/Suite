@@ -96,6 +96,45 @@ final class ImportTest extends WebTestCase
         $this->assertSame([[0, 1, 3], [2, 4]], array_map(array_keys(...), $parts), 'News whole (3 rows) in the first part, by row position');
     }
 
+    /** An empty cell does not empty a value unless asked; without a profile, a preset the file fits is proposed. */
+    public function testEmptyCellsAndTheSuggestedPreset(): void
+    {
+        $this->em()->getRepository(Article::class)->findOneBy(['title' => 'Article 01'])?->setPrice(42);
+        $this->em()->flush();
+        $token = $this->upload("post_title;post_status;category;Price\nArticle 01;publish;;\n");
+        $this->assertSelectorTextContains('.alert-info', 'This file looks like: WordPress posts.');
+        $this->assertSelectorExists('#import-keep-filled[checked]', 'on for a file mapped by hand');
+        $this->browser->submit($this->browser->getCrawler()->selectButton('Use this profile')->form());
+        $this->assertSelectorExists('select[name="settings[fields][title][column]"] option[value="post_title"][selected]');
+        $this->assertSelectorNotExists('.alert-info');
+
+        $settings = ['fields' => ['title' => ['column' => 'post_title'], 'price' => ['column' => 'Price']], 'mode' => 'update', 'keys' => ['title']];
+        $price = fn (): ?float => $this->em()->getRepository(Article::class)->findOneBy(['title' => 'Article 01'])?->getPrice();
+        $this->browser->request('POST', '/admin/article/import', ['_token' => $token, '_step' => 'import', 'settings' => $settings + ['keepFilled' => '1']]);
+        $this->assertEquals(42, $price());
+        $token = $this->upload("post_title;Price\nArticle 01;\n");
+        $this->browser->request('POST', '/admin/article/import', ['_token' => $token, '_step' => 'import', 'settings' => $settings]);
+        $this->assertNull($price(), 'emptied when the option is off');
+        $this->upload("Title;Status\nA;draft\n");
+        $this->assertSelectorNotExists('.alert-info', 'nothing special about this file');
+    }
+
+    /** A caller that knows which record a row is (an id in another system) decides before the key fields. */
+    public function testRowsMatchedByTheCaller(): void
+    {
+        $runner = static::getContainer()->get(ImportRunner::class);
+        $resource = static::getContainer()->get(ResourceRegistry::class)->get('article');
+        $article = $this->em()->getRepository(Article::class)->findOneBy(['title' => 'Article 01']);
+        $this->assertNotNull($article);
+        $settings = ImportSettings::fromArray(['fields' => ['title' => ['column' => 'T'], 'price' => ['column' => 'P'], 'status' => ['value' => 'draft']], 'mode' => 'upsert', 'keys' => ['title']]);
+        $rows = [['Renamed elsewhere', '7'], ['Article 02', '8'], ['New', '9']];
+        $result = $runner->run($resource, ['T', 'P'], $rows, $settings, true, static fn (int $row): ?object => $row === 0 ? $article : null);
+        $this->assertSame([1, 2], [$result['created'], $result['updated']], 'one by the caller, one by its title');
+        $this->assertSame([0, 1, 2], array_keys($result['records']));
+        $this->assertSame((string) $article->getId(), $result['records'][0]);
+        $this->assertSame('Renamed elsewhere', $article->getTitle());
+    }
+
     public function testExcelFile(): void
     {
         $this->browser->request('GET', '/admin/article/import?template=xlsx');

@@ -1563,6 +1563,8 @@ An unknown rule or a bad argument is reported before anything runs.
 
 Except for *create*, tick the fields that find existing records (**Existing records are found by**: a reference, an email, a tax id…; text, number, choice and relation fields). A line with an empty key is rejected. An update changes only the fields that have a source, and needs the edit permission (`ADMIN_<NAME>_EDIT`).
 
+**An empty cell leaves the existing value** protects existing records from incomplete files: without it, an empty cell empties the field. It is ticked for a file mapped by hand; in settings and presets it is `"keepFilled": true` (off when absent). New records are not concerned.
+
 **Create missing related records** creates a related record that is not found (a supplier, a client…) through its admin's create form, with the one known field, when the user may create such records in their own admin; otherwise the line is rejected.
 
 ## 5. Documents with lines
@@ -1585,6 +1587,8 @@ The settings of the mapping step (sources, rules, mode, keys) can be saved under
 ```json
 {"admin": "article", "name": "Supplier X", "settings": {"fields": {"title": {"column": "Name", "value": null, "rules": "trim"}, "price": {"column": "Cost", "value": null, "rules": "multiply:2"}}, "mode": "upsert", "keys": ["title"], "createMissing": true}}
 ```
+
+When no profile was chosen, the ready-made one that fits the file's column names (at least three of them, and more than half of the preset's) is proposed above the mapping, with a button to apply it.
 
 To copy or rename a profile, load it and save it under another name.
 
@@ -1667,9 +1671,9 @@ foreach ($this->runner->chunks($resource, $job->header, $job->rows, $job->settin
 }
 ```
 
-`chunks()` keeps the lines of one document together. Import forms carry no CSRF token (the page checks its own), so `run()` works without a session.
+`chunks()` keeps the lines of one document together. To synchronise with another system, pass `run()` a last argument `match: fn (int $row): ?object`, the record you already know for a row (from a table of external ids): it is used before the key fields, and the result's `records` gives the id of the record behind each row, to remember it. Flat rows only. Import forms carry no CSRF token (the page checks its own), so `run()` works without a session.
 
-The page template is `crud/import.html.twig` (blocks `import_upload`, `import_history`, `import_background`, `import_profiles`, `import_mapping`, `import_lines`, `import_options`, `import_result`); override it like any other ([Override templates](override-templates.md)).
+The page template is `crud/import.html.twig` (blocks `import_upload`, `import_history`, `import_background`, `import_suggestion`, `import_profiles`, `import_mapping`, `import_lines`, `import_options`, `import_result`); override it like any other ([Override templates](override-templates.md)).
 
 
 <!-- source: docs/how-to/keep-revisions.md -->
@@ -2450,7 +2454,7 @@ final class GuideController extends AbstractController
 
 # Publish content
 
-**Result:** a writer prepares a guide and sends it to review, a reviewer publishes it, in English today and in Arabic next week. What is online never changes without someone who may publish.
+**Result:** a writer prepares a guide and sends it to review, a reviewer publishes it, in English today and in Arabic next week. What is online never changes without someone who may publish, and what goes online is what they approved.
 
 ## 1. Turn it on
 
@@ -2654,9 +2658,11 @@ The admin's own role may do everything; `ajroud_admin.access` gives the `publish
 
 Someone without this right can still correct a published record: their change waits, and the published version stays. Those who may publish see it on the list page and on the record's page, open it in the form, and save or discard it. The author sees their waiting change when they open the form again.
 
+**What is approved or [planned](schedule-publishing.md) is not online yet, so their change is saved at once, and the approval ends:** the record goes back to review, its planned publication is cancelled, and the record's page says who changed it and when. The author is told too. This holds for every way to change a record: the form, the quick edit, an import, its sources, a restored version and AI apps. Someone who may publish can correct an approved record without ending its approval, and saving without a change ends nothing.
+
 Three things cannot wait and are refused with a message: a new image, a quick edit in the list, and an import, when they touch something published.
 
-[AI apps](connect-ai-apps.md) get a tool to submit a record, and none to publish it, whatever their level. Their changes to something published always wait.
+[AI apps](connect-ai-apps.md) get a tool to submit a record, and none to publish it, whatever their level. Their changes to something published always wait, and their changes to something approved send it back to review, even when the person who connected them may publish.
 
 ## 4. One state for each language
 
@@ -2664,6 +2670,7 @@ Three things cannot wait and are refused with a message: a new image, a quick ed
 
 - A language without any text cannot be submitted or published.
 - A field that is not translated is shown by every language: changing it touches what is online as soon as one language is.
+- An approval is for one language: a change of the Arabic text ends the Arabic approval only.
 - Where a translation is missing, pages usually show the main text. Changing the main text therefore counts as changing that page too.
 
 For content that already existed, give the translations the state of their record, once:
@@ -2691,11 +2698,14 @@ $config->publishing('status')->workflow('editorial', 'online');
 
 What enters or leaves a public place needs the right to publish. Add `metadata: { right: publish }` to another transition to ask for it there too. Guards and listeners of the workflow run as usual; the context has the `locale`. Translate its names with the keys `publishing.place.<name>` and `publishing.transition.<name>` (domain `AjroudAdmin`). AI apps can submit only if it has a `submit` transition that does not need the right to publish.
 
+An approval is a place that only the right to publish leads to, on the way to a public one, like `approved` in the built-in workflow. A change by someone without the right sends the record back to the place before it. That move is not a transition: guards and listeners of the workflow do not see it.
+
 `beforeSave()` and `afterSave()` of the admin also run on a transition, for example to set a publication date.
 
 ## Limits
 
-- An [action](add-actions.md) of yours can change anything, the state included. Restrict it with `#[AsAction(role: 'ADMIN_GUIDE_PUBLISH')]`.
+- What a reviewer approves is the record as it is when they press the button. If their page has been open for a while, reload it first.
+- An [action](add-actions.md) of yours, or your own code, can change anything, the state included, and ends no approval. Restrict it with `#[AsAction(role: 'ADMIN_GUIDE_PUBLISH')]`.
 - Deleting a published record needs the right to delete, not to publish.
 - Two admins of the same entity: give both the same `publishing()` call. The first one found answers for your site.
 - With `perLanguage()`, the entity's id must be a number or a string.
@@ -2811,13 +2821,14 @@ A publication is as late as the next run. Two runs at once are safe: each public
 
 The record's page shows a **Planned** card to those who may publish: what, in which language, when. The time is the server's (`date.timezone`), which the card names. Going online and going offline can both be planned.
 
-At that time the record is checked as if someone pressed the button: validation group `publish`, guards of the workflow, `beforeSave()` and `afterSave()`. What is published is the record as it is then, not as it was when planned. The history shows who planned it.
+At that time the record is checked as if someone pressed the button: validation group `publish`, guards of the workflow, `beforeSave()` and `afterSave()`. What is published is the record as it is then: those who may publish can still correct it. A change by anyone else cancels the publication and sends the record [back to review](publish-content.md#3-say-who-may-publish). The history shows who planned it.
 
 ## When it cannot be done
 
 | Situation | What happens |
 |---|---|
 | The record is not valid, or a guard refuses | It stays offline, and the card says why until somebody cancels the line |
+| Someone who may not publish, or an AI app, changed the record | It stays offline, in review. The card says who changed it; read it again, then plan it again |
 | Somebody already did it by hand | The line goes away |
 | The record was deleted | The line goes with it |
 | The command stopped halfway | The line stays without being tried again: check the record, then plan it again |
@@ -2825,7 +2836,7 @@ At that time the record is checked as if someone pressed the button: validation 
 ## Limits
 
 - The right to publish is checked when it is planned, not when it happens. Cancel the plans of someone who should no longer decide.
-- AI apps can neither plan nor cancel.
+- AI apps can neither plan nor cancel; what they change cancels a planned publication, as above. Going offline as planned is never cancelled this way.
 
 
 <!-- source: docs/how-to/search-text.md -->
@@ -3818,11 +3829,11 @@ Classes listed here follow semantic versioning. Classes marked `@internal` in th
 | `AjroudSoftwares\AdminBundle\Import\ProfilePresetProvider` | Interface (autoconfigured) of ready-made profiles: `presets()` yields `ProfilePreset`s, listed apart in the profile selects and loaded when no saved profile has their name ([presets](../how-to/import-csv.md#presets)) |
 | `AjroudSoftwares\AdminBundle\Import\ProfilePreset` | One preset: `admin`, `kind`, `name`, `settings`, `description`; `fromArray()` reads a profile file. An import column may list alternatives |
 | `AjroudSoftwares\AdminBundle\Import\PresetDirectory` | A provider reading a folder of profile files (`*.json`, as the profile bar downloads them) |
-| `AjroudSoftwares\AdminBundle\Import\ImportRunner` | `describe(resource)`: what an import can fill, as plain data (fields with label, type and key, lines, modes, rules), for an API or an AI agent; `guess(resource, header)`: settings from column titles; `run(resource, header, rows, settings, save)`: checks or imports rows (flat, or documents with lines), lines numbered by row key; `chunks(resource, header, rows, settings, size)` cuts a table into parts keeping documents whole ([background imports](../how-to/import-csv.md#9-large-files-in-the-background)) |
+| `AjroudSoftwares\AdminBundle\Import\ImportRunner` | `describe(resource)`: what an import can fill, as plain data (fields with label, type and key, lines, modes, rules), for an API or an AI agent; `guess(resource, header)`: settings from column titles; `run(resource, header, rows, settings, save, match = null)`: checks or imports rows (flat, or documents with lines), lines numbered by row key; `match` finds the existing record of a flat row, and the result's `records` has the id of the record behind each row; `chunks(resource, header, rows, settings, size)` cuts a table into parts keeping documents whole ([background imports](../how-to/import-csv.md#9-large-files-in-the-background)) |
 | `AjroudSoftwares\AdminBundle\Import\BackgroundImports` | Interface of a service running large imports away from the request: `maxRows()`, `start(ImportJob)`, `progress(admin)`; `BACKGROUND_FROM` lines and above go there |
 | `AjroudSoftwares\AdminBundle\Import\ImportJob` | An import handed to `start()`: `admin`, `header`, `rows`, `settings`, `file`, `profile`, `user` |
 | `AjroudSoftwares\AdminBundle\Import\ImportProgress` | A background import as the page lists it: `id`, `file`, `user`, `at`, `status` (`RUNNING`, `DONE`, `FAILED`), `total`, `done`, `counts`, `errors`, `error`; `percent()`, `isRunning()` |
-| `AjroudSoftwares\AdminBundle\Import\ImportSettings` | Settings of an import (fields with column, value and rules; mode; keys; lines): `fromArray(data, header)`, `fromForm(form)`, `toArray()` |
+| `AjroudSoftwares\AdminBundle\Import\ImportSettings` | Settings of an import (fields with column, value and rules; mode; keys; lines; `keepFilled`: an empty cell leaves an existing value): `fromArray(data, header)`, `fromForm(form)`, `toArray()` |
 | `AjroudSoftwares\AdminBundle\Import\SessionExchangeStore` | The default for both interfaces (the user's session); your own store can fall back to it before its tables exist |
 
 ## Dashboard
@@ -4183,6 +4194,9 @@ Domain `AjroudAdmin`. Shipped languages: `ar`, `de`, `en`, `es`, `fr`, `it`, `pt
 | `crud.import.modes.skip` | create new records, skip existing ones |
 | `crud.import.keys` | Existing records are found by |
 | `crud.import.create_missing` | Create missing related records (a supplier, a client…) |
+| `crud.import.keep_filled` | An empty cell leaves the existing value |
+| `crud.import.suggested` | This file looks like: %profile%. |
+| `crud.import.suggested_use` | Use this profile |
 | `crud.import.checked_detail` | To create: %created%, to update: %updated%, skipped: %skipped%. |
 | `crud.import.rejected` | Download these lines |
 | `crud.import.not_found` | No existing record matches this line. |
@@ -4406,6 +4420,7 @@ Domain `AjroudAdmin`. Shipped languages: `ar`, `de`, `en`, `es`, `fr`, `it`, `pt
 | `publishing.transition.unpublish` | Unpublish |
 | `publishing.card.title` | Publishing |
 | `publishing.card.no_text` | No text in this language yet. |
+| `publishing.card.returned` | %user% changed this on %date%, after it was approved. Read it again before it is published. |
 | `publishing.change.title` | Changes waiting for approval |
 | `publishing.change.help` | These changes touch something published. Open one to read it in the form: nothing changes online until you save. |
 | `publishing.change.open` | Open |
@@ -4414,6 +4429,7 @@ Domain `AjroudAdmin`. Shipped languages: `ar`, `de`, `en`, `es`, `fr`, `it`, `pt
 | `publishing.change.yours` | The form shows the change you proposed on %date%. It is waiting for someone who may publish; what is online has not changed. |
 | `publishing.flash.done` | "%item%" (%locale%): %place%. |
 | `publishing.flash.held` | Your change of "%item%" is waiting for someone who may publish. What is online has not changed. |
+| `publishing.flash.returned` | "%item%" goes back to review: it was approved or planned, and you changed it. |
 | `publishing.flash.discarded` | Change discarded. |
 | `publishing.error.language` | There is no state for the language "%locale%". |
 | `publishing.error.right` | You may not do this: it needs the right to publish. |
@@ -4465,6 +4481,7 @@ Domain `AjroudAdmin`. Shipped languages: `ar`, `de`, `en`, `es`, `fr`, `it`, `pt
 | `publishing.schedule.cancelled` | No longer planned. |
 | `publishing.schedule.past` | Choose a time in the future. |
 | `publishing.schedule.failed` | Not done: %error% |
+| `publishing.schedule.changed` | Cancelled: %user% changed this after it was planned. Read it again, then plan it again. |
 | `publishing.schedule.crashed` | An error occurred; the details are in the log. |
 | `editing.saved` | Kept, not saved yet |
 | `editing.open` | %user% has this open too. |
@@ -4822,7 +4839,7 @@ They answer an empty list when the admin has no workflow ([Publish content](../h
 
 ### admin_states
 
-`admin_states(resource, entity, texts = false): list`. State of a record in each language, the main one first: `locale`, `place`, `label`, `color` (Bootstrap), `live`, and `text` (whether the language has a text; only looked up with `texts: true`, for one record at a time).
+`admin_states(resource, entity, texts = false): list`. State of a record in each language, the main one first: `locale`, `place`, `label`, `color` (Bootstrap), `live`, `text` (whether the language has a text) and `returned` (`by` and `at` when a change ended its approval, else `null`). The last two are only looked up with `texts: true`, for one record at a time.
 
 ### admin_transitions
 
@@ -4932,7 +4949,7 @@ The list page goes through `ListQuery::list()`: scope, joins for the relations s
 | `translations/` | Interface messages, domain `AjroudAdmin` |
 | `tools/`, `bin/docs-generate` | Documentation generator (not shipped as API) |
 | `tests/App/` | Demo app used by the functional tests; it loads `docs/examples/` |
-| `src/Publishing/` | Publishing module, off by default ([decision 0011](../decisions/0011-publishing-in-the-bundle.md)): `RecordStates` (state in each language), `Transitions` (rights and checks), `LiveGuard` (changes that wait), `Publications` (for the site); services in `config/publishing.php` |
+| `src/Publishing/` | Publishing module, off by default ([decision 0011](../decisions/0011-publishing-in-the-bundle.md)): `RecordStates` (state in each language), `Transitions` (rights and checks), `LiveGuard` (changes that wait), `ApprovalGuard` (changes that end an approval), `Publications` (for the site); services in `config/publishing.php` |
 | `src/Editing/` | Safe editing, off by default ([decision 0012](../decisions/0012-optional-features.md)): `EditSessions` (conflicts, unsaved text), `OpenForms` (its table); services in `config/editing.php` |
 | `src/Module/` | `OptionalModules`: the switch, services, entities and tables of each optional feature; its routes are in `src/Routing/ModuleRoutes.php` |
 | `src/Moderation/` | `ModerationAdmin`, base of an admin for public comments; `Moderated`, the interface of their entity |
@@ -5034,7 +5051,9 @@ A program finds missing names and pale texts, not whether a name helps. Try new 
 | **0.2.0** | From real use (Ajroud Suite modules): admin extensions, create/edit-only fields (`hideOnCreate()`, `hideOnEdit()`), save hooks (`beforeSave()`, `afterSave()`), translated enum choices; what 1.0 promises ([decision 0009](../decisions/0009-what-1-0-promises.md)) | ✅ 0.2.0 (2026-12-13) |
 | **0.3.0** | Import and export: CSV and Excel import through the admin's forms (rules, modes, key fields, documents with lines, exact dry run, profiles, presets, history and undo, background imports through `BackgroundImports`), export profiles (related fields, periods, CSV, Excel, JSON), `ImportRunner` and `ProfileExporter` for code, APIs and AI agents | ✅ 0.3.0 (2026-12-19) |
 | **0.7.0** | Access by role (`ajroud_admin.access`), user-defined fields (`Field::path()`), four more interface languages; checked return addresses, files deleted with their records, Arabic search, record and translations saved together. MCP server: AI apps connect with a login, permissions for each admin, drafts and changes held for a person, own tools ([decision 0010](../decisions/0010-mcp-server-in-the-bundle.md)). Publishing: workflow, right to publish, state for each language, history, preview links ([decision 0011](../decisions/0011-publishing-in-the-bundle.md)). Optional features, each with its switch ([decision 0012](../decisions/0012-optional-features.md)): safe editing, scheduled publishing, sources, content blocks, editorial comments, media library, moderation, two-factor login, site search with Meilisearch, MCP resources; checks of accessibility, right-to-left and speed ([Quality checks](quality-checks.md)) | ✅ 0.7.0 (2026-12-28) |
-| **1.0** | Stable API under [decision 0009](../decisions/0009-what-1-0-promises.md), after a release has run in production with no API change needed | after 0.7 |
+| **0.7.1** | Fix: changing an approved or planned record without the right to publish ends the approval | ✅ 0.7.1 (2026-12-29) |
+| **0.8.0** | Imports: the ready-made profile that fits a file is proposed, an empty cell can leave the existing value; `ImportRunner::run()` matches and returns records | ✅ 0.8.0 (2026-12-31) |
+| **1.0** | Stable API under [decision 0009](../decisions/0009-what-1-0-promises.md), after a release has run in production with no API change needed | after 0.8 |
 
 ## Road to 1.0
 
@@ -5239,6 +5258,7 @@ ajroud_admin:
   4. **Where an admin has a workflow, an AI app can submit and never approve or publish**, whatever its level and whoever approved it.
   5. **Symfony Workflow, optional.** It is a Symfony component, so the [dependency policy](0002-no-satellite-bundles.md) allows it; apps that do not publish do not install it.
   6. **Nothing is hidden on the site by magic.** A Doctrine filter would also hide drafts from the admin, from commands and from imports. Pages ask `Publications`.
+  7. **An approval is for the text that was read** (added in 0.7.1). A change by someone who may not publish ends it and cancels the planned publication; the change itself is saved, since nothing is online yet. The reason is kept in `admin_schedule`, so the fix needs no migration.
 - **Consequences:** forgetting `onlyLive()` in a page shows drafts, which the how-to says first. Deleting a published record stays under the right to delete.
 
 

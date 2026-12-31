@@ -42,28 +42,44 @@ final readonly class LiveGuard
      */
     public function touchesLive(AdminResource $resource, object $record, array $inputs): bool
     {
-        $rules = $resource->config->getPublishing();
-        $live = $rules !== null && $inputs !== [] ? $this->states->live($resource, $record) : [];
-        if ($live === [] || !$rules->isPerLanguage()) {
-            return $live !== [];
+        return $resource->config->getPublishing() !== null && $inputs !== []
+            && $this->affected($resource, $record, $inputs, $this->states->live($resource, $record)) !== [];
+    }
+
+    /**
+     * The languages, among some with a state of their own, whose page shows one of these inputs.
+     *
+     * @param list<string> $inputs
+     * @param list<string> $among
+     *
+     * @return list<string>
+     */
+    public function affected(AdminResource $resource, object $record, array $inputs, array $among): array
+    {
+        if ($inputs === [] || $among === [] || $resource->config->getPublishing()?->isPerLanguage() !== true) {
+            return $inputs !== [] ? $among : [];
         }
         $main = $this->translations->defaultLocale();
         $texts = null;
+        $affected = [];
         foreach ($inputs as $input) {
             [$name, $locale] = explode(TranslationFields::SEPARATOR, $input, 2) + [1 => $main];
-            if ($resource->field($name)?->isTranslatable() !== true || \in_array($locale, $live, true)) {
-                return true; // a value every language shows, or the text of a public language
+            if ($resource->field($name)?->isTranslatable() !== true) {
+                return $among; // a value every language shows
             }
+            $affected[$locale] = true;
             if ($locale === $main) {
                 // A page in another language shows the main text where its own is missing.
                 $texts ??= $this->translations->load($record);
-                if (array_any($live, static fn (string $l): bool => ($texts[$l][$name] ?? '') === '')) {
-                    return true;
+                foreach ($among as $other) {
+                    if (($texts[$other][$name] ?? '') === '') {
+                        $affected[$other] = true;
+                    }
                 }
             }
         }
 
-        return false;
+        return array_values(array_filter($among, static fn (string $locale): bool => isset($affected[$locale])));
     }
 
     /**

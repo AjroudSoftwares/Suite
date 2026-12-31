@@ -78,7 +78,15 @@ final class RecordChanges
             }
         }
 
-        return [...$changed, ...$this->images($resource, $form)];
+        // An older version brings its images back without the form (RevisionRestorer).
+        $version = $this->snapshot($record) ?? [];
+        foreach ($resource->formFields() as $field) {
+            if ($field->type === FieldType::Image && \array_key_exists($field->name, $version) && $version[$field->name] !== $this->versions->image($record, $field->name)) {
+                $changed[] = $field->name;
+            }
+        }
+
+        return array_values(array_unique([...$changed, ...$this->images($resource, $form)]));
     }
 
     /**

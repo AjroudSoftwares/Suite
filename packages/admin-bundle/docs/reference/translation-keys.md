@@ -66,6 +66,9 @@ Domain `AjroudAdmin`. Shipped languages: `ar`, `de`, `en`, `es`, `fr`, `it`, `pt
 | `crud.import.modes.skip` | create new records, skip existing ones |
 | `crud.import.keys` | Existing records are found by |
 | `crud.import.create_missing` | Create missing related records (a supplier, a client…) |
+| `crud.import.keep_filled` | An empty cell leaves the existing value |
+| `crud.import.suggested` | This file looks like: %profile%. |
+| `crud.import.suggested_use` | Use this profile |
 | `crud.import.checked_detail` | To create: %created%, to update: %updated%, skipped: %skipped%. |
 | `crud.import.rejected` | Download these lines |
 | `crud.import.not_found` | No existing record matches this line. |
@@ -289,6 +292,7 @@ Domain `AjroudAdmin`. Shipped languages: `ar`, `de`, `en`, `es`, `fr`, `it`, `pt
 | `publishing.transition.unpublish` | Unpublish |
 | `publishing.card.title` | Publishing |
 | `publishing.card.no_text` | No text in this language yet. |
+| `publishing.card.returned` | %user% changed this on %date%, after it was approved. Read it again before it is published. |
 | `publishing.change.title` | Changes waiting for approval |
 | `publishing.change.help` | These changes touch something published. Open one to read it in the form: nothing changes online until you save. |
 | `publishing.change.open` | Open |
@@ -297,6 +301,7 @@ Domain `AjroudAdmin`. Shipped languages: `ar`, `de`, `en`, `es`, `fr`, `it`, `pt
 | `publishing.change.yours` | The form shows the change you proposed on %date%. It is waiting for someone who may publish; what is online has not changed. |
 | `publishing.flash.done` | "%item%" (%locale%): %place%. |
 | `publishing.flash.held` | Your change of "%item%" is waiting for someone who may publish. What is online has not changed. |
+| `publishing.flash.returned` | "%item%" goes back to review: it was approved or planned, and you changed it. |
 | `publishing.flash.discarded` | Change discarded. |
 | `publishing.error.language` | There is no state for the language "%locale%". |
 | `publishing.error.right` | You may not do this: it needs the right to publish. |
@@ -348,6 +353,7 @@ Domain `AjroudAdmin`. Shipped languages: `ar`, `de`, `en`, `es`, `fr`, `it`, `pt
 | `publishing.schedule.cancelled` | No longer planned. |
 | `publishing.schedule.past` | Choose a time in the future. |
 | `publishing.schedule.failed` | Not done: %error% |
+| `publishing.schedule.changed` | Cancelled: %user% changed this after it was planned. Read it again, then plan it again. |
 | `publishing.schedule.crashed` | An error occurred; the details are in the log. |
 | `editing.saved` | Kept, not saved yet |
 | `editing.open` | %user% has this open too. |

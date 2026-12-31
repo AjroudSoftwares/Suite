@@ -58,6 +58,9 @@ crud:
       skip: "create new records, skip existing ones"
     keys: "Existing records are found by"
     create_missing: "Create missing related records (a supplier, a client…)"
+    keep_filled: "An empty cell leaves the existing value"
+    suggested: "This file looks like: %profile%."
+    suggested_use: "Use this profile"
     checked_detail: "To create: %created%, to update: %updated%, skipped: %skipped%."
     rejected: "Download these lines"
     not_found: "No existing record matches this line."
@@ -304,6 +307,7 @@ publishing:
   card:
     title: "Publishing"
     no_text: "No text in this language yet."
+    returned: "%user% changed this on %date%, after it was approved. Read it again before it is published."
   change:
     title: "Changes waiting for approval"
     help: "These changes touch something published. Open one to read it in the form: nothing changes online until you save."
@@ -314,6 +318,7 @@ publishing:
   flash:
     done: "\"%item%\" (%locale%): %place%."
     held: "Your change of \"%item%\" is waiting for someone who may publish. What is online has not changed."
+    returned: "\"%item%\" goes back to review: it was approved or planned, and you changed it."
     discarded: "Change discarded."
   error:
     language: "There is no state for the language \"%locale%\"."
@@ -370,6 +375,7 @@ publishing:
     cancelled: "No longer planned."
     past: "Choose a time in the future."
     failed: "Not done: %error%"
+    changed: "Cancelled: %user% changed this after it was planned. Read it again, then plan it again."
     crashed: "An error occurred; the details are in the log."
 editing:
   saved: "Kept, not saved yet"

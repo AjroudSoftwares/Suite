@@ -23,8 +23,8 @@ final readonly class DemoGuard
 {
     private const string CLOSED = '#^/admin/(settings(?!/agents)|logs|user|licence)#';
     private const string FILES = '#^/admin/attachments/#';
-    private const string CONTENT_ADMIN = '#^/admin/(service|article|project|announcement|sticky-flash|button|feed-category|feed-provider)(/|$)#';
-    private const string CONTENT_API = '#^/api/content/(service|article|project|sticky_flash|button|notification|feed_category|feed_provider)(/|$)#';
+    private const string CONTENT_ADMIN = '#^/admin/(service|article|project|announcement|sticky-flash|button|feed-category|feed-provider|shop-item|automation)(/|$)#';
+    private const string CONTENT_API = '#^/api/content/(service|article|project|sticky_flash|button|notification|feed_category|feed_provider|shop_item)(/|$)#';
 
     public function __construct(
         private Security $security,

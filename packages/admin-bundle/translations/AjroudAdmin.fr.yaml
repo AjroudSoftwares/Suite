@@ -58,6 +58,9 @@ crud:
       skip: "créer de nouvelles fiches, ignorer celles qui existent"
     keys: "Les fiches existantes sont retrouvées par"
     create_missing: "Créer les fiches liées manquantes (un fournisseur, un client…)"
+    keep_filled: "Une cellule vide laisse la valeur existante"
+    suggested: "Ce fichier ressemble à : %profile%."
+    suggested_use: "Utiliser ce profil"
     checked_detail: "À créer : %created%, à mettre à jour : %updated%, ignorées : %skipped%."
     rejected: "Télécharger ces lignes"
     not_found: "Aucune fiche existante ne correspond à cette ligne."
@@ -304,6 +307,7 @@ publishing:
   card:
     title: "Publication"
     no_text: "Pas encore de texte dans cette langue."
+    returned: "%user% a modifié ce contenu le %date%, après son approbation. Relisez-le avant de le publier."
   change:
     title: "Modifications en attente d’approbation"
     help: "Ces modifications touchent un contenu publié. Ouvrez-en une pour la lire dans le formulaire : rien ne change en ligne tant que vous n’enregistrez pas."
@@ -314,6 +318,7 @@ publishing:
   flash:
     done: "« %item% » (%locale%) : %place%."
     held: "Votre modification de « %item% » attend une personne autorisée à publier. Rien n’a changé en ligne."
+    returned: "« %item% » repasse en relecture : il était approuvé ou planifié, et vous l’avez modifié."
     discarded: "Modification écartée."
   error:
     language: "Il n’y a pas d’état pour la langue « %locale% »."
@@ -370,6 +375,7 @@ publishing:
     cancelled: "N’est plus planifié."
     past: "Choisissez un moment à venir."
     failed: "Non effectué : %error%"
+    changed: "Annulé : %user% a modifié ce contenu après la planification. Relisez-le, puis planifiez-le de nouveau."
     crashed: "Une erreur est survenue ; les détails sont dans le journal."
 editing:
   saved: "Conservé, pas encore enregistré"

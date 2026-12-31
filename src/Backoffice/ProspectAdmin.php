@@ -31,6 +31,10 @@ final class ProspectAdmin extends Admin
         $fields->email('email')->filterable();
         $fields->textarea('description');
         $fields->textarea('address');
+        $fields->text('phone')->searchable();
+        $fields->url('website')->hideOnIndex();
+        $fields->text('source')->hideOnIndex()->filterable()->help('admin.client.source_help');
+        $fields->relation('owner')->hideOnIndex()->filterable();
         $fields->text('taxId')->hideOnIndex();
         $fields->choice('language', $this->languages->choices())->hideOnIndex()->help('admin.client.language_help');
         $fields->children('people');

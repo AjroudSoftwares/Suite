@@ -4,6 +4,7 @@
 {% block page_title %}{{ 'admin.pipeline.title'|trans }}{% endblock %}
 
 {% block page_actions %}
+    {% if is_granted('ROLE_ADMIN') %}<a class="btn btn-outline-secondary" href="{{ path('admin_deal_stages') }}">{{ admin_icon('bi:gear') }}<span>{{ 'admin.menu.deal_stages'|trans }}</span></a>{% endif %}
     <a class="btn btn-outline-secondary" href="{{ path('ajroud_admin_deal_index') }}">{{ admin_icon('bi:list-ul') }}<span>{{ 'admin.pipeline.list'|trans }}</span></a>
     <a class="btn btn-primary" href="{{ path('ajroud_admin_deal_new') }}">{{ admin_icon('bi:plus-lg') }}<span>{{ 'admin.pipeline.new'|trans }}</span></a>
 {% endblock %}
@@ -16,7 +17,7 @@
             <section class="card admin-card flex-shrink-0" style="inline-size: 17rem" aria-labelledby="stage-{{ stage }}">
                 <div class="card-header">
                     <div class="d-flex justify-content-between">
-                        <strong id="stage-{{ stage }}">{{ ('admin.deal.stage_' ~ stage)|trans }}</strong>
+                        <strong id="stage-{{ stage }}">{{ labels[stage]|trans }}</strong>
                         <span class="badge text-bg-secondary">{{ column.deals|length }}</span>
                     </div>
                     {% for currency, total in column.totals %}
@@ -30,16 +31,18 @@
                             <div class="small text-body-secondary">{{ deal.prospect ?? '' }}</div>
                             <div class="small">
                                 {% if deal.amount is not null %}{{ deal.amount|number_format(0, ',', ' ') }} {{ deal.currency }}{% endif %}
-                                {% if deal.expectedClose %}· {{ deal.expectedClose|date('d/m/Y') }}{% endif %}
+                                {% if deal.expectedClose %}· <span{% if deal.late %} class="text-danger"{% endif %}>{{ deal.expectedClose|date('d/m/Y') }}</span>{% endif %}
                             </div>
+                            {% if deal.stale %}<span class="badge text-bg-warning">{{ admin_icon('bi:moon') }} {{ 'admin.pipeline.stale'|trans({'%days%': deal.stageDays}) }}</span>{% endif %}
+                            {% if stage == 'lost' %}<div class="small text-body-secondary">{% if deal.lostReason %}{{ ('admin.deal.lost_' ~ deal.lostReason)|trans }}{% else %}<a href="{{ path('ajroud_admin_deal_edit', {id: deal.id}) }}">{{ 'admin.pipeline.why_lost'|trans }}</a>{% endif %}</div>{% endif %}
                             <div class="d-flex justify-content-between mt-1">
                                 {% for target in [position > 0 ? stages[position - 1] : null, position < stages|length - 1 ? stages[position + 1] : null] %}
                                     {% if target %}
                                         <form method="post" action="{{ path('admin_pipeline_move', {id: deal.id}) }}">
                                             <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
                                             <input type="hidden" name="stage" value="{{ target }}">
-                                            <button type="submit" class="btn btn-sm btn-link px-0" title="{{ 'admin.pipeline.move'|trans({'%stage%': ('admin.deal.stage_' ~ target)|trans}) }}">
-                                                {{ admin_icon(loop.first ? 'bi:arrow-left' : 'bi:arrow-right', {class: 'admin-flip-rtl'}) }}<span class="visually-hidden">{{ 'admin.pipeline.move'|trans({'%stage%': ('admin.deal.stage_' ~ target)|trans}) }}</span>
+                                            <button type="submit" class="btn btn-sm btn-link px-0" title="{{ 'admin.pipeline.move'|trans({'%stage%': labels[target]|trans}) }}">
+                                                {{ admin_icon(loop.first ? 'bi:arrow-left' : 'bi:arrow-right', {class: 'admin-flip-rtl'}) }}<span class="visually-hidden">{{ 'admin.pipeline.move'|trans({'%stage%': labels[target]|trans}) }}</span>
                                             </button>
                                         </form>
                                     {% else %}<span></span>{% endif %}

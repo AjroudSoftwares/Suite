@@ -129,7 +129,9 @@ final readonly class ImportController
         $saved = $profile !== '' ? $this->profiles->load($resource->name(), ProfileStore::IMPORT, $profile) : null;
         $settings = $saved !== null ? ImportSettings::fromArray($saved, $header) : $this->runner->guess($resource, $header);
 
-        return $this->render($resource, $this->mapping($header, $rows, $settings, $saved !== null ? $profile : '') + $parameters);
+        $suggested = $saved === null ? $this->presets->recognise($resource->name(), $header) : null;
+
+        return $this->render($resource, ['suggested' => $suggested] + $this->mapping($header, $rows, $settings, $saved !== null ? $profile : '') + $parameters);
     }
 
     /**

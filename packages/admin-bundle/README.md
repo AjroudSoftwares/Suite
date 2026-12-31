@@ -8,7 +8,7 @@ A modern admin generator for Symfony 8, built to be easy to read, theme and exte
 - **Multilingual:** interface in English, French, Arabic, Spanish, German, Italian and Portuguese; translatable fields as language tabs.
 - **Documented for people and AI agents:** every example is a tested file; `llms.txt` indexes every page.
 
-> **Status: 0.7, used in production** by [Ajroud Suite](https://docs.ajroudsoftwares.tn). Before 1.0, a minor release may change the API; the [changelog](CHANGELOG.md) says how to upgrade.
+> **Status: 0.8, used in production** by [Ajroud Suite](https://docs.ajroudsoftwares.tn). Before 1.0, a minor release may change the API; the [changelog](CHANGELOG.md) says how to upgrade.
 
 ## What you get
 

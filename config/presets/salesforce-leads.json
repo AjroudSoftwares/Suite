@@ -1,0 +1,58 @@
+{
+  "admin": "prospect",
+  "kind": "import",
+  "name": "Salesforce: leads → prospects",
+  "description": "A Salesforce report on leads, or Data Export (Lead.csv)",
+  "settings": {
+    "fields": {
+      "username": {
+        "column": [
+          "Company / Account",
+          "Company"
+        ]
+      },
+      "email": {
+        "column": [
+          "Email"
+        ],
+        "rules": "trim | lower"
+      },
+      "phone": {
+        "column": [
+          "Phone"
+        ],
+        "rules": "trim"
+      },
+      "website": {
+        "column": [
+          "Website"
+        ],
+        "rules": "trim"
+      },
+      "address": {
+        "column": [
+          "Street"
+        ],
+        "rules": "append:Zip/Postal Code=>\\n | append:PostalCode=>\\n | append:City=>\\s"
+      },
+      "source": {
+        "column": [
+          "Lead Source",
+          "LeadSource"
+        ]
+      },
+      "description": {
+        "column": [
+          "First Name",
+          "FirstName"
+        ],
+        "rules": "append:Last Name=>\\s | append:LastName=>\\s | append:Title=>,\\s"
+      }
+    },
+    "mode": "upsert",
+    "keys": [
+      "email"
+    ],
+    "keepFilled": true
+  }
+}

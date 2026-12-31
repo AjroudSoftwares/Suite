@@ -4,11 +4,14 @@ Each module is a Symfony bundle the core never references (docs/10-editions-plan
 
 | Module | Edition | What it adds |
 |---|---|---|
+| [automations](automations/README.md) | Enterprise | Rules: when a request arrives, a deal moves or sleeps, or a quote is accepted, create a task, assign or email someone |
 | [billing-pro](billing-pro/README.md) | Enterprise | Online quote acceptance (emailed link, client space); later reminders, recurring invoices, payments |
 | [cloud](cloud/README.md) | Enterprise | Azure Blob: uploads in Blob (`MEDIA_STORAGE=azure`), off-site database backups, `app:storage:copy` |
+| [connectors](connectors/README.md) | Enterprise | Clients, suppliers, products and deals read from Odoo (and, in beta, WooCommerce, ServiceNow, SAP Business One): preview, schedule, history, undo |
 | [exchange](exchange/README.md) | Enterprise | Scheduled exports: export profiles emailed or saved in Files (Azure Blob with cloud) daily, weekly or monthly, run history, incremental exports; accounting journals (sales, purchases, payments) with your account codes; large imports (up to 20,000 lines) in the background with progress; bank statements (CSV, Excel, OFX, CAMT.053) matched to invoices and expenses |
 | [mcp](mcp/README.md) | Enterprise | Data API writes (read-only in Community) and the MCP server: AI agents (Claude, ChatGPT, Copilot Studio, VS Code, Codex, any MCP client) read and change data through the data API |
 | [portal](portal/README.md) | Enterprise | Client space: clients log in, see their quotes and invoices; "Invite" on the client admin |
+| [shop](shop/README.md) | Enterprise | Products shown on the public site (categories, search, cart), order requests that arrive as draft quotes |
 
 ## Install an Enterprise module
 
@@ -17,7 +20,7 @@ With a licence: the modules are Composer packages (`ajroud-suite/<name>`) in our
 ```bash
 composer config repositories.ajroud-suite composer https://ajroudsoftwares.tn/composer
 composer config http-basic.ajroudsoftwares.tn <licence id> "$SUITE_LICENCE"
-composer require 'ajroud-suite/portal:*'    # or billing-pro, cloud, exchange, mcp
+composer require 'ajroud-suite/portal:*'    # or automations, billing-pro, cloud, connectors, exchange, mcp, shop
 php bin/console app:migrate                 # if the module has migrations (or Paramètres → Migrations)
 ```
 
@@ -40,7 +43,7 @@ modules/<name>/
   translations/             messages.{fr,en,ar,es,de,it,pt}.yml, every key in each (TranslationsTest)
   tests/                    namespace AjroudSuite\<Name>\Tests, suite "modules" of phpunit.xml.dist
   README.md                 what it does, what it needs from the app, its extension points
-  composer.json             package ajroud-suite/<name> (type symfony-bundle): makes it a sold module
+  composer.json             package ajroud-suite/<name> (type symfony-bundle): makes it a sold module, from the release in extra.ajroud-suite.since if set
 ```
 
 Every class of `src/` is a service (autowired, autoconfigured) except `Entity/` and the bundle class.

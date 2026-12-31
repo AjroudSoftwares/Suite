@@ -5,11 +5,14 @@ declare(strict_types=1);
 namespace AjroudSoftwares\AdminBundle\Tests\Functional;
 
 use AjroudSoftwares\AdminBundle\Change\Entity\HeldChange;
+use AjroudSoftwares\AdminBundle\Publishing\Entity\PlannedTransition;
 use AjroudSoftwares\AdminBundle\Tests\App\DemoData;
 use App\Entity\Guide;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Console\Tester\CommandTester;
 
 /** The publishing module on the guides: "writer" edits them, "reviewer" and "admin" may also publish. */
 abstract class PublishingTestCase extends WebTestCase
@@ -110,5 +113,36 @@ abstract class PublishingTestCase extends WebTestCase
     {
         $this->browser->request('GET', $url);
         $this->assertResponseStatusCodeSame($status, $url);
+    }
+
+    protected function plan(int $id, string $transition, string $when, string $locale = 'en'): void
+    {
+        $this->browser->request('GET', "/admin/guide/$id");
+        $this->browser->submitForm('Plan', ['transition' => $transition, 'locale' => $locale, 'due' => new \DateTimeImmutable($when)->format('Y-m-d\TH:i')]);
+        $this->assertResponseRedirects("/admin/guide/$id");
+        $this->browser->followRedirect();
+    }
+
+    protected function passes(string $transition): void
+    {
+        $this->em()->getConnection()->executeStatement("UPDATE admin_schedule SET due_at = '2020-01-01 00:00:00' WHERE transition = ?", [$transition]);
+    }
+
+    protected function runDue(): int
+    {
+        $this->em()->clear();
+        $tester = new CommandTester(new Application(static::$kernel ?? static::bootKernel())->find('admin:publishing:run'));
+        $tester->execute([]);
+        $tester->assertCommandIsSuccessful();
+
+        return (int) $tester->getDisplay();
+    }
+
+    /** @return list<PlannedTransition> */
+    protected function planned(): array
+    {
+        $this->em()->clear();
+
+        return $this->em()->getRepository(PlannedTransition::class)->findAll();
     }
 }

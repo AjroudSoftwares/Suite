@@ -58,6 +58,9 @@ crud:
       skip: "criar novos registros e ignorar os existentes"
     keys: "Os registros existentes são encontrados por"
     create_missing: "Criar os registros relacionados que faltam (um fornecedor, um cliente…)"
+    keep_filled: "Uma célula vazia mantém o valor existente"
+    suggested: "Este ficheiro parece ser: %profile%."
+    suggested_use: "Usar este perfil"
     checked_detail: "A criar: %created%, a atualizar: %updated%, ignoradas: %skipped%."
     rejected: "Baixar estas linhas"
     not_found: "Nenhum registro existente corresponde a esta linha."
@@ -304,6 +307,7 @@ publishing:
   card:
     title: "Publicação"
     no_text: "Ainda não há texto neste idioma."
+    returned: "%user% alterou este conteúdo em %date%, depois da aprovação. Leia-o de novo antes de o publicar."
   change:
     title: "Alterações à espera de aprovação"
     help: "Estas alterações afetam algo publicado. Abra uma para a ler no formulário: nada muda online até guardar."
@@ -314,6 +318,7 @@ publishing:
   flash:
     done: "\"%item%\" (%locale%): %place%."
     held: "A sua alteração de \"%item%\" espera por alguém que possa publicar. O que está online não mudou."
+    returned: "\"%item%\" volta para revisão: estava aprovado ou agendado e foi alterado por si."
     discarded: "Alteração descartada."
   error:
     language: "Não há estado para o idioma \"%locale%\"."
@@ -370,6 +375,7 @@ publishing:
     cancelled: "Já não está agendado."
     past: "Escolha um momento futuro."
     failed: "Não foi feito: %error%"
+    changed: "Cancelado: %user% alterou o conteúdo depois de agendado. Leia-o de novo e volte a agendá-lo."
     crashed: "Ocorreu um erro; os detalhes estão no registo."
 editing:
   saved: "Conservado, ainda não guardado"

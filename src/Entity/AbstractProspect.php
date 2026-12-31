@@ -10,6 +10,7 @@ use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Gedmo\Timestampable\Traits\TimestampableEntity;
+use Symfony\Component\Validator\Constraints as Assert;
 
 #[ORM\Entity]
 #[ORM\Table(name: 'prospect')]
@@ -61,6 +62,20 @@ abstract class AbstractProspect
     /** What its documents, reminders and invitations are sent in ('de'); empty: chosen when sending. */
     #[ORM\Column(length: 5, nullable: true)]
     private ?string $language = null;
+    #[ORM\Column(length: 40, nullable: true)]
+    #[Assert\Length(max: 40)]
+    private ?string $phone = null;
+    #[ORM\Column(length: 255, nullable: true)]
+    #[Assert\Length(max: 255)]
+    private ?string $website = null;
+    /** Where they come from, in the company's own words (website, referral, trade fair…); compared in the sales performance. */
+    #[ORM\Column(length: 60, nullable: true)]
+    #[Assert\Length(max: 60)]
+    private ?string $source = null;
+    /** Who follows them. */
+    #[ORM\ManyToOne(targetEntity: User::class)]
+    #[ORM\JoinColumn(onDelete: 'SET NULL')]
+    private ?User $owner = null;
     public function __construct()
     {
         $this->meetings = new ArrayCollection();
@@ -139,6 +154,61 @@ abstract class AbstractProspect
         $this->language = $language !== '' ? $language : null;
 
         return $this;
+    }
+
+    public function getPhone(): ?string
+    {
+        return $this->phone;
+    }
+
+    public function setPhone(?string $phone): static
+    {
+        $this->phone = self::text($phone);
+
+        return $this;
+    }
+
+    public function getWebsite(): ?string
+    {
+        return $this->website;
+    }
+
+    public function setWebsite(?string $website): static
+    {
+        $website = self::text($website);
+        // "www.example.com" as people type it, and as other tools export it
+        $this->website = $website === null || str_contains($website, '://') ? $website : 'https://' . $website;
+
+        return $this;
+    }
+
+    public function getSource(): ?string
+    {
+        return $this->source;
+    }
+
+    public function setSource(?string $source): static
+    {
+        $this->source = self::text($source);
+
+        return $this;
+    }
+
+    public function getOwner(): ?User
+    {
+        return $this->owner;
+    }
+
+    public function setOwner(?User $owner): static
+    {
+        $this->owner = $owner;
+
+        return $this;
+    }
+
+    private static function text(?string $value): ?string
+    {
+        return $value === null || trim($value) === '' ? null : trim($value);
     }
 
     public function getUsername(): ?string

@@ -1,0 +1,53 @@
+{
+  "admin": "prospect",
+  "kind": "import",
+  "name": "HubSpot: contacts → prospects",
+  "description": "HubSpot → Contacts → Export view (CSV or Excel)",
+  "settings": {
+    "fields": {
+      "username": {
+        "column": [
+          "First Name"
+        ],
+        "rules": "append:Last Name=>\\s | trim"
+      },
+      "email": {
+        "column": [
+          "Email"
+        ],
+        "rules": "trim | lower"
+      },
+      "phone": {
+        "column": [
+          "Phone Number",
+          "Mobile Phone Number"
+        ],
+        "rules": "trim"
+      },
+      "website": {
+        "column": [
+          "Website URL"
+        ],
+        "rules": "trim"
+      },
+      "source": {
+        "column": [
+          "Original Traffic Source",
+          "Original Source Type",
+          "Original Source"
+        ]
+      },
+      "description": {
+        "column": [
+          "Company Name",
+          "Associated Company"
+        ]
+      }
+    },
+    "mode": "upsert",
+    "keys": [
+      "email"
+    ],
+    "keepFilled": true
+  }
+}

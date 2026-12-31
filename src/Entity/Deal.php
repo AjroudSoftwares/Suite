@@ -7,11 +7,12 @@ namespace App\Entity;
 use App\Entity\traits\UserTraitEntity;
 use Doctrine\ORM\Mapping as ORM;
 use Gedmo\Timestampable\Traits\TimestampableEntity;
+use App\Validator\DealStageExists;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
  * A sales opportunity in the pipeline: who, how much, how likely, by when, at which stage. Closing it (won or lost)
- * sets closedAt.
+ * sets closedAt; stageChangedAt tells how long it has been where it is.
  */
 #[ORM\Entity]
 #[ORM\Table(name: 'deal')]
@@ -22,10 +23,16 @@ class Deal implements \Stringable, HasCurrency
     use UserTraitEntity;
     use HasCustomFields;
 
+    /** The usual ones; Paramètres → Deal stages may replace the open ones (App\Service\Crm\DealStages). */
     public const array STAGES = ['lead', 'qualified', 'proposal', 'negotiation', 'won', 'lost'];
 
     /** Usual probability of each stage, in percent. */
     public const array STAGE_PROBABILITY = ['lead' => 10, 'qualified' => 25, 'proposal' => 50, 'negotiation' => 75, 'won' => 100, 'lost' => 0];
+
+    public const array LOST_REASONS = ['price', 'competitor', 'budget', 'timing', 'need', 'no_answer', 'other'];
+
+    /** Days at the same stage after which an open deal is shown as asleep. */
+    public const int STALE_DAYS = 30;
 
     #[ORM\Id]
     #[ORM\GeneratedValue]
@@ -42,7 +49,7 @@ class Deal implements \Stringable, HasCurrency
     private ?AbstractProspect $prospect = null;
 
     #[ORM\Column(length: 20, options: ['default' => 'lead'])]
-    #[Assert\Choice(choices: self::STAGES)]
+    #[DealStageExists]
     private string $stage = 'lead';
 
     /** Expected value before tax. */
@@ -73,8 +80,20 @@ class Deal implements \Stringable, HasCurrency
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $closedAt = null;
 
+    /** Why it was lost; kept only while the deal is lost. */
+    #[ORM\Column(length: 20, nullable: true)]
+    #[Assert\Choice(choices: self::LOST_REASONS)]
+    private ?string $lostReason = null;
+
+    /** Empty until the first change of stage. */
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $stageChangedAt = null;
+
     #[ORM\Column(type: 'text', nullable: true)]
     private ?string $notes = null;
+
+    /** @var array<string, int> this install's, set by DealStageListener */
+    private array $stageProbabilities = self::STAGE_PROBABILITY;
 
     public function __toString(): string
     {
@@ -117,6 +136,9 @@ class Deal implements \Stringable, HasCurrency
 
     public function setStage(string $stage): static
     {
+        if ($stage !== $this->stage) {
+            $this->stageChangedAt = new \DateTimeImmutable();
+        }
         $this->stage = $stage;
         $this->closedAt = \in_array($stage, ['won', 'lost'], true) ? ($this->closedAt ?? new \DateTimeImmutable()) : null;
 
@@ -217,14 +239,57 @@ class Deal implements \Stringable, HasCurrency
         return $this;
     }
 
+    public function getLostReason(): ?string
+    {
+        return $this->stage === 'lost' ? $this->lostReason : null;
+    }
+
+    public function setLostReason(?string $lostReason): static
+    {
+        $this->lostReason = $lostReason !== '' ? $lostReason : null;
+
+        return $this;
+    }
+
+    public function getStageChangedAt(): ?\DateTimeImmutable
+    {
+        return $this->stageChangedAt;
+    }
+
+    /** Days at the current stage. */
+    public function getStageDays(\DateTimeImmutable $now = new \DateTimeImmutable()): int
+    {
+        $since = $this->stageChangedAt ?? $this->createdAt;
+
+        return $since !== null && $since < $now ? (int) $now->diff($since)->days : 0;
+    }
+
+    /** Open, and at the same stage for too long. */
+    public function isStale(\DateTimeImmutable $now = new \DateTimeImmutable()): bool
+    {
+        return $this->isOpen() && $this->getStageDays($now) >= self::STALE_DAYS;
+    }
+
+    /** Open, and past its expected closing date. */
+    public function isLate(\DateTimeImmutable $today = new \DateTimeImmutable('today')): bool
+    {
+        return $this->isOpen() && $this->expectedClose !== null && $this->expectedClose < $today;
+    }
+
     public function isOpen(): bool
     {
         return !\in_array($this->stage, ['won', 'lost'], true);
     }
 
+    /** @param array<string, int> $probabilities */
+    public function setStageProbabilities(array $probabilities): void
+    {
+        $this->stageProbabilities = $probabilities;
+    }
+
     /** Amount × probability (the stage's usual one when not set). */
     public function getWeightedAmount(): float
     {
-        return round(($this->amount ?? 0) * ($this->probability ?? self::STAGE_PROBABILITY[$this->stage] ?? 0) / 100, 2);
+        return round(($this->amount ?? 0) * ($this->probability ?? $this->stageProbabilities[$this->stage] ?? 0) / 100, 2);
     }
 }

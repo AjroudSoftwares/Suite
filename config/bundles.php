@@ -22,11 +22,14 @@ return [
     // SUITE_CORE_ONLY=1 runs the core alone (composer check does); SUITE_MODULES_OFF=website,licensing leaves those out
     // (the public demo does, config/demo_env.php).
     ...(($_SERVER['SUITE_CORE_ONLY'] ?? $_ENV['SUITE_CORE_ONLY'] ?? '') === '1' ? [] : array_filter([
+        AjroudSuite\Automations\AutomationsBundle::class => ['all' => true],
         AjroudSuite\BillingPro\BillingProBundle::class => ['all' => true],
         AjroudSuite\Cloud\CloudBundle::class => ['all' => true],
+        AjroudSuite\Connectors\ConnectorsBundle::class => ['all' => true],
         AjroudSuite\Exchange\ExchangeBundle::class => ['all' => true],
         AjroudSuite\Mcp\McpBundle::class => ['all' => true],
         AjroudSuite\Portal\PortalBundle::class => ['all' => true],
+        AjroudSuite\Shop\ShopBundle::class => ['all' => true],
     ], static fn (string $bundle): bool => class_exists($bundle) && !in_array(
         strtolower(explode('\\', $bundle)[1]),
         explode(',', strtolower(str_replace(['-', ' '], '', (string) ($_SERVER['SUITE_MODULES_OFF'] ?? $_ENV['SUITE_MODULES_OFF'] ?? '')))),

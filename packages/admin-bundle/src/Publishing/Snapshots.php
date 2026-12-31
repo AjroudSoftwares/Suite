@@ -43,7 +43,7 @@ final readonly class Snapshots
                 continue;
             }
             $values[(string) $input] = $field?->type === FieldType::Image
-                ? FormValues::plain($this->properties->isReadable($record, $name) ? $this->properties->getValue($record, $name) : null)
+                ? $this->image($record, $name)
                 : FormValues::of($child);
         }
         if ($resource->config->getPublishing() !== null) {
@@ -51,6 +51,12 @@ final readonly class Snapshots
         }
 
         return $values;
+    }
+
+    /** The stored file of an image field, as a version keeps it. */
+    public function image(object $record, string $name): mixed
+    {
+        return FormValues::plain($this->properties->isReadable($record, $name) ? $this->properties->getValue($record, $name) : null);
     }
 
     /**

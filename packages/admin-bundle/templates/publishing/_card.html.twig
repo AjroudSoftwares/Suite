@@ -18,6 +18,7 @@
                 {% else %}
                     <span class="small text-body-secondary">{{ 'publishing.card.no_text'|trans }}</span>
                 {% endif %}
+                {% if state.returned %}<span class="small w-100">{{ 'publishing.card.returned'|trans({'%user%': state.returned.by, '%date%': admin_format_date(state.returned.at, true)}) }}</span>{% endif %}
             </form>
         {% endfor %}
     </div>

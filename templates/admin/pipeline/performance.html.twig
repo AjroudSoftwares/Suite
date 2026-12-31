@@ -1,0 +1,97 @@
+{#- Sales performance (SalesPerformanceController): forecast by month, then win rate, lost reasons, owners and sources of a period. Printable. -#}
+{% extends admin_layout() %}
+
+{% block page_title %}{{ 'admin.performance.title'|trans }}{% endblock %}
+
+{% block page_actions %}
+    <button type="button" class="btn btn-outline-secondary d-print-none" onclick="window.print()">{{ admin_icon('bi:printer') }}<span>{{ 'admin.vat.print'|trans }}</span></button>
+    <a class="btn btn-outline-secondary" href="{{ path('admin_pipeline') }}">{{ admin_icon('bi:kanban') }}<span>{{ 'admin.menu.pipeline'|trans }}</span></a>
+{% endblock %}
+
+{% macro amounts(amounts) %}{% for currency, amount in amounts %}<div>{{ admin_money_value(amount, currency ?: null) }}</div>{% else %}–{% endfor %}{% endmacro %}
+
+{% block content %}
+    <section class="mb-4" aria-labelledby="forecast-title">
+        <h2 class="h5" id="forecast-title">{{ 'admin.performance.forecast'|trans }}</h2>
+        <p class="form-text">{{ 'admin.performance.forecast_help'|trans }}</p>
+        <div class="card admin-card table-responsive">
+            <table class="table table-sm align-middle mb-0">
+                <thead><tr>
+                    <th scope="col">{{ 'admin.performance.month'|trans }}</th>
+                    <th scope="col" class="text-end">{{ 'admin.performance.deals'|trans }}</th>
+                    <th scope="col" class="text-end">{{ 'admin.deal.amount'|trans }}</th>
+                    <th scope="col" class="text-end">{{ 'admin.deal.weightedAmount'|trans }}</th>
+                </tr></thead>
+                <tbody>
+                    {% for row in forecast %}
+                        <tr>
+                            <th scope="row" class="fw-normal{{ row.month == 'late' ? ' text-danger' }}">{{ row.month in ['late', 'later', ''] ? ('admin.performance.month_' ~ (row.month ?: 'none'))|trans : row.month|date('m/Y') }}</th>
+                            <td class="text-end">{{ row.deals ?: '–' }}</td>
+                            <td class="text-end">{{ _self.amounts(row.amounts|map(a => a.amount)) }}</td>
+                            <td class="text-end fw-semibold">{{ _self.amounts(row.amounts|map(a => a.weighted)) }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <form method="get" class="card admin-card mb-3 d-print-none">
+        <div class="card-body d-flex flex-wrap align-items-end gap-2">
+            <div>
+                <label class="form-label" for="performance-period">{{ 'admin.vat.period'|trans }}</label>
+                <select class="form-select" id="performance-period" name="period">
+                    {% for choice in choices %}<option value="{{ choice }}"{% if choice == period.value %} selected{% endif %}>{{ choice }}</option>{% endfor %}
+                </select>
+            </div>
+            <button type="submit" class="btn btn-primary">{{ 'admin.vat.show'|trans }}</button>
+        </div>
+    </form>
+    <p class="form-text">{{ 'admin.vat.range'|trans({'%from%': period.from|date('d/m/Y'), '%to%': period.to|date_modify('-1 day')|date('d/m/Y')}) }} {{ 'admin.performance.closed_help'|trans }}</p>
+
+    {% if closed.won + closed.lost == 0 %}
+        <div class="card admin-card"><div class="card-body text-body-secondary">{{ 'admin.performance.none'|trans }}</div></div>
+    {% else %}
+        <div class="row g-3 mb-4">
+            {% for label, value in {
+                rate: closed.rate|format_number({fraction_digit: 1}) ~ ' %',
+                results: closed.won ~ ' / ' ~ closed.lost,
+                days: closed.days is null ? '–' : closed.days|format_number,
+            } %}
+                <div class="col-sm-6 col-xl-3"><div class="card admin-card h-100"><div class="card-body"><div class="small text-body-secondary">{{ ('admin.performance.' ~ label)|trans }}</div><div class="h4 mb-0">{{ value }}</div></div></div></div>
+            {% endfor %}
+            <div class="col-sm-6 col-xl-3"><div class="card admin-card h-100"><div class="card-body"><div class="small text-body-secondary">{{ 'admin.performance.won_amount'|trans }}</div><div class="h5 mb-0">{{ _self.amounts(closed.amounts) }}</div></div></div></div>
+        </div>
+        <div class="row g-3">
+            {% if closed.reasons %}
+                <section class="col-xl-4" aria-labelledby="reasons-title">
+                    <h2 class="h5" id="reasons-title">{{ 'admin.performance.reasons'|trans }}</h2>
+                    <div class="card admin-card"><ul class="list-group list-group-flush">
+                        {% for reason, count in closed.reasons %}
+                            <li class="list-group-item d-flex justify-content-between"><span>{{ (reason ? 'admin.deal.lost_' ~ reason : 'admin.performance.no_reason')|trans }}</span><strong>{{ count }}</strong></li>
+                        {% endfor %}
+                    </ul></div>
+                </section>
+            {% endif %}
+            {% for table, rows in {sources: closed.sources, owners: closed.owners} %}
+                <section class="col-xl-4" aria-labelledby="{{ table }}-title">
+                    <h2 class="h5" id="{{ table }}-title">{{ ('admin.performance.' ~ table)|trans }}</h2>
+                    <div class="card admin-card table-responsive"><table class="table table-sm align-middle mb-0">
+                        <thead><tr>
+                            <th scope="col"></th>
+                            <th scope="col" class="text-end">{{ 'admin.performance.results'|trans }}</th>
+                            <th scope="col" class="text-end">{{ 'admin.performance.rate'|trans }}</th>
+                            <th scope="col" class="text-end">{{ 'admin.performance.won_amount'|trans }}</th>
+                        </tr></thead>
+                        <tbody>{% for row in rows %}<tr>
+                            <th scope="row" class="fw-normal">{{ row.name ?: 'admin.performance.unknown'|trans }}</th>
+                            <td class="text-end text-nowrap">{{ row.won }} / {{ row.lost }}</td>
+                            <td class="text-end text-nowrap">{{ row.rate|format_number({fraction_digit: 0}) }} %</td>
+                            <td class="text-end">{{ _self.amounts(row.amounts) }}</td>
+                        </tr>{% endfor %}</tbody>
+                    </table></div>
+                </section>
+            {% endfor %}
+        </div>
+    {% endif %}
+{% endblock %}

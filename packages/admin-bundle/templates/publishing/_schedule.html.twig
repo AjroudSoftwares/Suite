@@ -12,7 +12,7 @@
                 <span class="me-auto">
                     <strong>{{ row.label }}{{ states|length > 1 ? ' (' ~ row.planned.locale|upper ~ ')' }}</strong>
                     <span class="text-body-secondary">{{ admin_format_date(row.planned.dueAt, true) }} · {{ row.planned.username }}</span>
-                    {% if row.planned.error %}<br><span class="text-danger">{{ 'publishing.schedule.failed'|trans({'%error%': row.planned.error}) }}</span>{% endif %}
+                    {% if row.planned.error %}<br><span class="text-danger">{{ row.planned.state == 'cancelled' ? 'publishing.schedule.changed'|trans({'%user%': row.planned.error}) : 'publishing.schedule.failed'|trans({'%error%': row.planned.error}) }}</span>{% endif %}
                 </span>
                 <button class="btn btn-sm btn-outline-secondary" name="cancel" value="{{ row.planned.id }}">{{ 'publishing.schedule.cancel'|trans }}</button>
             </form>

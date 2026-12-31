@@ -1,0 +1,45 @@
+{
+  "admin": "client",
+  "kind": "import",
+  "name": "Shopify: customers → clients",
+  "description": "Shopify → Customers → Export",
+  "settings": {
+    "fields": {
+      "username": {
+        "column": [
+          "First Name"
+        ],
+        "rules": "append:Last Name=>\\s | trim"
+      },
+      "email": {
+        "column": [
+          "Email"
+        ],
+        "rules": "trim | lower"
+      },
+      "phone": {
+        "column": [
+          "Phone",
+          "Default Address Phone"
+        ],
+        "rules": "regex:^'=> | trim"
+      },
+      "address": {
+        "column": [
+          "Default Address Address1"
+        ],
+        "rules": "append:Default Address Zip=>\\n | append:Default Address City=>\\s"
+      },
+      "description": {
+        "column": [
+          "Note"
+        ]
+      }
+    },
+    "mode": "upsert",
+    "keys": [
+      "email"
+    ],
+    "keepFilled": true
+  }
+}

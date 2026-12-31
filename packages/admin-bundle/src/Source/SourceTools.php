@@ -103,7 +103,7 @@ final readonly class SourceTools implements ToolProvider
         if ($errors !== []) {
             throw new ToolError('Nothing was saved: these fields were refused.', ['fields' => $errors]);
         }
-        $this->editor->save($source);
+        $this->editor->save($resource, $record, $source);
 
         return self::describe($source) + ['cite_with' => '[^' . $source->number . ']'];
     }

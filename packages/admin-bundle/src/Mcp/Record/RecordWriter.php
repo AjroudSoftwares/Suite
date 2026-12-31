@@ -80,7 +80,7 @@ final readonly class RecordWriter
 
                 return $this->waiting($resource, $id, $change);
             }
-            $this->saver->save($resource, $record, $form, $creating);
+            $ended = $this->saver->save($resource, $record, $form, $creating);
         } catch (\Throwable $e) {
             $manager->clear(); // nothing half-changed may be saved by a later flush
             throw $e;
@@ -89,7 +89,9 @@ final readonly class RecordWriter
             $this->held->remove((int) $pending->getId());
         }
 
-        return ['status' => $creating ? 'created' : 'saved'] + $this->reader->read($resource, $record);
+        return ['status' => $creating ? 'created' : 'saved']
+            + ($ended !== [] ? ['message' => 'Saved. It was approved or planned, so it went back to review: a person must read it and approve it again.'] : [])
+            + $this->reader->read($resource, $record);
     }
 
     /** @return array<string, mixed> */

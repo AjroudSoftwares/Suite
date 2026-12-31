@@ -4,6 +4,28 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [Sem
 
 ## Unreleased
 
+## 0.8.0 - 2026-12-31
+
+Easier imports. No migration.
+
+### Added
+- **Imports: an empty cell can leave the existing value.** A new option, *An empty cell leaves the existing value*, on for files mapped by hand. Saved profiles keep emptying values until you tick it and save them again; in settings, `keepFilled: true`.
+- **Imports recognise the file.** Without a chosen profile, the ready-made profile that fits the column names is proposed, one click to apply (block `import_suggestion`).
+- `ImportRunner::run()` takes an optional `$match`, which finds the existing record of a row for a caller that knows more than the key fields, and returns `records`, the id of the record behind each row.
+
+### Fixed
+- Imports: a relation to a parent class (Doctrine inheritance) given by its id is found in the admin of any subclass, not only the first.
+
+## 0.7.1 - 2026-12-29
+
+Update if you use `ajroud_admin.publishing`, then read again what is approved or planned: changes made before the update did not end its approval. No migration.
+
+### Fixed
+- **What was approved could change before it went online.** In 0.7.0, a person without the right to publish, or an AI app, could change an approved or planned record, which kept its approval and went online unread. Such a change now sends the record back to review and cancels its planned publication, for the edit form, the quick edit, imports and their undo, sources, restored versions and AI apps. The record's page says who changed it and when. With `perLanguage()`, only the languages that show the change are concerned. Those who may publish can correct a record without ending its approval, and a plan to take something offline stays (docs/how-to/publish-content.md).
+
+### Changed
+- `admin_states()` has a new key, `returned`: who ended an approval, and when. If you replaced `publishing/_card.html.twig` or `publishing/_schedule.html.twig`, show `state.returned`, and the rows whose `planned.state` is `cancelled` (their `planned.error` is the name of who changed the record).
+
 ## 0.7.0 - 2026-12-28
 
 One release for everything since 0.3.0: 0.4 to 0.6 were never published. It has a security fix, so update even if you use none of the new features. The larger ones are off until you enable them.

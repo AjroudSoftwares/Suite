@@ -1,0 +1,52 @@
+{
+  "admin": "client",
+  "kind": "import",
+  "name": "Salesforce: accounts → clients",
+  "description": "A Salesforce report on accounts, or Data Export (Account.csv)",
+  "settings": {
+    "fields": {
+      "username": {
+        "column": [
+          "Account Name",
+          "Name"
+        ]
+      },
+      "phone": {
+        "column": [
+          "Phone"
+        ],
+        "rules": "trim"
+      },
+      "website": {
+        "column": [
+          "Website"
+        ],
+        "rules": "trim"
+      },
+      "address": {
+        "column": [
+          "Billing Street",
+          "BillingStreet"
+        ],
+        "rules": "append:Billing Zip/Postal Code=>\\n | append:BillingPostalCode=>\\n | append:Billing City=>\\s | append:BillingCity=>\\s"
+      },
+      "source": {
+        "column": [
+          "Account Source",
+          "AccountSource"
+        ]
+      },
+      "description": {
+        "column": [
+          "Account Description",
+          "Description"
+        ]
+      }
+    },
+    "mode": "upsert",
+    "keys": [
+      "username"
+    ],
+    "keepFilled": true
+  }
+}

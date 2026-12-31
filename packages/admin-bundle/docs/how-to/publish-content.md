@@ -7,7 +7,7 @@ related: [how-to/keep-revisions.md, how-to/preview-content.md, how-to/schedule-p
 
 # Publish content
 
-**Result:** a writer prepares a guide and sends it to review, a reviewer publishes it, in English today and in Arabic next week. What is online never changes without someone who may publish.
+**Result:** a writer prepares a guide and sends it to review, a reviewer publishes it, in English today and in Arabic next week. What is online never changes without someone who may publish, and what goes online is what they approved.
 
 ## 1. Turn it on
 
@@ -211,9 +211,11 @@ The admin's own role may do everything; `ajroud_admin.access` gives the `publish
 
 Someone without this right can still correct a published record: their change waits, and the published version stays. Those who may publish see it on the list page and on the record's page, open it in the form, and save or discard it. The author sees their waiting change when they open the form again.
 
+**What is approved or [planned](schedule-publishing.md) is not online yet, so their change is saved at once, and the approval ends:** the record goes back to review, its planned publication is cancelled, and the record's page says who changed it and when. The author is told too. This holds for every way to change a record: the form, the quick edit, an import, its sources, a restored version and AI apps. Someone who may publish can correct an approved record without ending its approval, and saving without a change ends nothing.
+
 Three things cannot wait and are refused with a message: a new image, a quick edit in the list, and an import, when they touch something published.
 
-[AI apps](connect-ai-apps.md) get a tool to submit a record, and none to publish it, whatever their level. Their changes to something published always wait.
+[AI apps](connect-ai-apps.md) get a tool to submit a record, and none to publish it, whatever their level. Their changes to something published always wait, and their changes to something approved send it back to review, even when the person who connected them may publish.
 
 ## 4. One state for each language
 
@@ -221,6 +223,7 @@ Three things cannot wait and are refused with a message: a new image, a quick ed
 
 - A language without any text cannot be submitted or published.
 - A field that is not translated is shown by every language: changing it touches what is online as soon as one language is.
+- An approval is for one language: a change of the Arabic text ends the Arabic approval only.
 - Where a translation is missing, pages usually show the main text. Changing the main text therefore counts as changing that page too.
 
 For content that already existed, give the translations the state of their record, once:
@@ -248,11 +251,14 @@ $config->publishing('status')->workflow('editorial', 'online');
 
 What enters or leaves a public place needs the right to publish. Add `metadata: { right: publish }` to another transition to ask for it there too. Guards and listeners of the workflow run as usual; the context has the `locale`. Translate its names with the keys `publishing.place.<name>` and `publishing.transition.<name>` (domain `AjroudAdmin`). AI apps can submit only if it has a `submit` transition that does not need the right to publish.
 
+An approval is a place that only the right to publish leads to, on the way to a public one, like `approved` in the built-in workflow. A change by someone without the right sends the record back to the place before it. That move is not a transition: guards and listeners of the workflow do not see it.
+
 `beforeSave()` and `afterSave()` of the admin also run on a transition, for example to set a publication date.
 
 ## Limits
 
-- An [action](add-actions.md) of yours can change anything, the state included. Restrict it with `#[AsAction(role: 'ADMIN_GUIDE_PUBLISH')]`.
+- What a reviewer approves is the record as it is when they press the button. If their page has been open for a while, reload it first.
+- An [action](add-actions.md) of yours, or your own code, can change anything, the state included, and ends no approval. Restrict it with `#[AsAction(role: 'ADMIN_GUIDE_PUBLISH')]`.
 - Deleting a published record needs the right to delete, not to publish.
 - Two admins of the same entity: give both the same `publishing()` call. The first one found answers for your site.
 - With `perLanguage()`, the entity's id must be a number or a string.

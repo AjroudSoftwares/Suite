@@ -10,6 +10,7 @@ use AjroudSoftwares\AdminBundle\Controller\HistoryController;
 use AjroudSoftwares\AdminBundle\Controller\PreviewController;
 use AjroudSoftwares\AdminBundle\Controller\PublishingController;
 use AjroudSoftwares\AdminBundle\Controller\ScheduleController;
+use AjroudSoftwares\AdminBundle\Publishing\ApprovalGuard;
 use AjroudSoftwares\AdminBundle\Publishing\Comparison;
 use AjroudSoftwares\AdminBundle\Publishing\LiveCondition;
 use AjroudSoftwares\AdminBundle\Publishing\LiveGuard;
@@ -21,6 +22,7 @@ use AjroudSoftwares\AdminBundle\Publishing\PublishingFields;
 use AjroudSoftwares\AdminBundle\Publishing\PublishRight;
 use AjroudSoftwares\AdminBundle\Publishing\RecordChanges;
 use AjroudSoftwares\AdminBundle\Publishing\RecordStates;
+use AjroudSoftwares\AdminBundle\Publishing\ReviewNotes;
 use AjroudSoftwares\AdminBundle\Publishing\RevisionRecorder;
 use AjroudSoftwares\AdminBundle\Publishing\RevisionRestorer;
 use AjroudSoftwares\AdminBundle\Publishing\Revisions;
@@ -47,6 +49,8 @@ return static function (ContainerConfigurator $container): void {
     $services->set(Transitions::class);
     $services->set(RecordChanges::class);
     $services->set(LiveGuard::class);
+    $services->set(ReviewNotes::class);
+    $services->set(ApprovalGuard::class);
     $services->set(Publications::class)->public(); // public API: for the site's own pages
     $services->set(Snapshots::class);
     $services->set(RevisionStore::class);

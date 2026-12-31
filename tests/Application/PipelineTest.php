@@ -38,4 +38,18 @@ class PipelineTest extends WebTestCase
         $client->request('POST', '/admin/pipeline/' . $deal->getId() . '/move', ['stage' => 'won', '_token' => 'forged']);
         $this->assertSame('proposal', $em->find(Deal::class, $deal->getId())?->getStage(), 'no move without the token');
     }
+
+    /** Our own pages follow the language chosen in the admin, from their own switch or from a list's. */
+    public function testOwnPagesFollowTheChosenLanguage(): void
+    {
+        $client = static::createClient();
+        $client->loginUser(static::getContainer()->get(EntityManagerInterface::class)->getRepository(Admin::class)->findOneBy(['username' => 'admin']));
+        $client->request('GET', '/admin/pipeline');
+        $this->assertSelectorExists('html[lang=fr]');
+        $client->request('GET', '/admin/pipeline?_locale=ar');
+        $this->assertSelectorExists('html[lang=ar][dir=rtl]');
+        $client->request('GET', '/admin/deal?_locale=en');
+        $client->request('GET', '/admin/pipeline');
+        $this->assertSelectorExists('html[lang=en]');
+    }
 }

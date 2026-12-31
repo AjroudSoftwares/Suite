@@ -7,6 +7,7 @@ namespace AjroudSoftwares\AdminBundle\Import;
 use AjroudSoftwares\AdminBundle\Datagrid\ListQuery;
 use AjroudSoftwares\AdminBundle\Form\CrudFormFactory;
 use AjroudSoftwares\AdminBundle\Resource\AdminResource;
+use AjroudSoftwares\AdminBundle\Publishing\ApprovalGuard;
 use AjroudSoftwares\AdminBundle\Publishing\LiveGuard;
 use AjroudSoftwares\AdminBundle\Publishing\RevisionRecorder;
 use AjroudSoftwares\AdminBundle\Resource\ResourceRegistry;
@@ -31,6 +32,7 @@ final readonly class ImportUndo
         private ListQuery $lists,
         private RecordFiles $files,
         private ?LiveGuard $guard = null,
+        private ?ApprovalGuard $approvals = null,
         private ?RevisionRecorder $revisions = null,
     ) {
     }
@@ -92,6 +94,7 @@ final readonly class ImportUndo
                     ++$kept;
                     continue;
                 }
+                $this->approvals?->reopen($resource, $entity, $this->approvals->ended($resource, $entity, $form));
             }
             try {
                 $this->files->flushDeletions($manager);

@@ -24,8 +24,8 @@ class SeoTest extends WebTestCase
 
         $locs = array_map('strval', $xml->xpath('//s:url/s:loc'));
         $modules = static::getContainer()->get(Modules::class);
-        // home, about, contact, terms; our Suite page (products) and services page (website)
-        $pages = 4 + ($modules->has('products') ? 1 : 0) + ($modules->has('website') ? 1 : 0);
+        // home, about, contact, terms; our Suite page and app with its privacy policy (products), services page (website)
+        $pages = 4 + ($modules->has('products') ? 3 : 0) + ($modules->has('website') ? 1 : 0);
         $this->assertCount($pages * 3, $locs, 'pages x 3 locales');
         foreach ($locs as $loc) {
             $this->assertMatchesRegularExpression('#^https?://[^/]+/#', $loc, 'sitemap URLs must be absolute');

@@ -8,11 +8,13 @@ use AjroudSoftwares\AdminBundle\Change\Entity\HeldChange;
 use AjroudSoftwares\AdminBundle\Change\HeldChanges;
 use AjroudSoftwares\AdminBundle\Config\Action;
 use AjroudSoftwares\AdminBundle\Datagrid\ListQuery;
+use AjroudSoftwares\AdminBundle\Publishing\ApprovalGuard;
 use AjroudSoftwares\AdminBundle\Publishing\Entity\PlannedTransition;
 use AjroudSoftwares\AdminBundle\Publishing\Entity\Revision;
 use AjroudSoftwares\AdminBundle\Publishing\PlaceLabels;
 use AjroudSoftwares\AdminBundle\Publishing\PublishRight;
 use AjroudSoftwares\AdminBundle\Publishing\RecordStates;
+use AjroudSoftwares\AdminBundle\Publishing\ReviewNotes;
 use AjroudSoftwares\AdminBundle\Publishing\RevisionRecorder;
 use AjroudSoftwares\AdminBundle\Publishing\Schedules;
 use AjroudSoftwares\AdminBundle\Publishing\Snapshots;
@@ -44,6 +46,7 @@ final class PublishingExtension extends AbstractExtension
         private readonly ?PublishRight $right = null,
         private readonly ?HeldChanges $held = null,
         private readonly ?Schedules $schedules = null,
+        private readonly ?ReviewNotes $notes = null,
     ) {
     }
 
@@ -63,9 +66,9 @@ final class PublishingExtension extends AbstractExtension
     /**
      * State of a record in each language, the main one first.
      *
-     * @param bool $texts also tell which languages have a text (reads the translations: for one record, not for a list)
+     * @param bool $texts also tell which languages have a text and who ended an approval (for one record, not for a list)
      *
-     * @return list<array{locale: string, place: string, label: string, color: string, live: bool, text: bool}>
+     * @return list<array{locale: string, place: string, label: string, color: string, live: bool, text: bool, returned: array{by: string, at: \DateTimeImmutable}|null}>
      */
     public function states(AdminResource $resource, object $record, bool $texts = false): array
     {
@@ -74,6 +77,7 @@ final class PublishingExtension extends AbstractExtension
             return [];
         }
         $choices = (array) $resource->field($rules->field)?->getChoices();
+        $notes = $texts ? $this->notes?->of($resource, $record) ?? [] : [];
         $states = [];
         foreach ($this->states->places($resource, $record) as $locale => $place) {
             $live = $rules->isLive($place);
@@ -83,6 +87,7 @@ final class PublishingExtension extends AbstractExtension
                 'label' => $choices[$place] ?? $this->labels->label($place),
                 'color' => $this->labels->color($place, $live),
                 'live' => $live,
+                'returned' => isset($notes[$locale]) ? ['by' => ApprovalGuard::author($notes[$locale]->username, $notes[$locale]->error), 'at' => $notes[$locale]->dueAt] : null,
                 'text' => !$texts || $live || $this->transitions?->hasText($resource, $record, $locale) === true,
             ];
         }

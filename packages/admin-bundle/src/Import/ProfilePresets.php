@@ -37,6 +37,31 @@ final class ProfilePresets
         return $this->all()[$admin . '#' . $kind . '#' . $name] ?? null;
     }
 
+    /**
+     * The import preset a file seems made for: the one with the most columns in its header, when at least three of them
+     * and most of the preset's fields are there. Null when none stands out.
+     *
+     * @param list<string> $header
+     */
+    public function recognise(string $admin, array $header): ?string
+    {
+        $titles = array_flip(array_map(ValueReader::key(...), $header));
+        [$best, $most] = [null, 2];
+        foreach ($this->all() as $preset) {
+            if ($preset->admin !== $admin || $preset->kind !== ProfileStore::IMPORT) {
+                continue;
+            }
+            $settings = ImportSettings::fromArray($preset->settings, $header);
+            $columns = array_filter([...array_column($settings->fields, 'column'), ...array_column($settings->lines['fields'] ?? [], 'column')], \is_string(...));
+            $found = \count(array_filter($columns, static fn (string $column): bool => isset($titles[ValueReader::key($column)])));
+            if ($found > $most && 2 * $found > \count($columns)) {
+                [$best, $most] = [$preset->name, $found];
+            }
+        }
+
+        return $best;
+    }
+
     /** @return array<string, ProfilePreset> */
     private function all(): array
     {

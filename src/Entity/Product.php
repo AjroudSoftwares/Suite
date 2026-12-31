@@ -11,11 +11,11 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 /**
  * What the business sells or buys, with its price list entry: lines of quotes and invoices can point to it. When
- * stock is tracked, its level is the sum of its stock movements (BalancesListener).
+ * stock is tracked, its level is the sum of its stock movements (BalancesListener). PublicContent: the shop module shows it.
  */
 #[ORM\Entity]
 #[ORM\Table(name: 'product')]
-class Product implements \Stringable
+class Product implements \Stringable, PublicContent
 {
     use TimestampableEntity;
     use UserTraitEntity;

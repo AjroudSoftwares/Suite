@@ -41,6 +41,7 @@ final readonly class Transitions
         private EventDispatcherInterface $dispatcher,
         private RevisionRecorder $revisions,
         private RecordFiles $files,
+        private ReviewNotes $notes,
         private ?SourceCheck $sources = null,
     ) {
     }
@@ -114,12 +115,13 @@ final readonly class Transitions
         $note = $rules->isPerLanguage() ? $name . ':' . $locale : $name;
         $this->revisions->remember($resource, $record);
         $released = [];
-        $manager->wrapInTransaction(function () use ($manager, $machine, $resource, $record, $name, $locale, $note, $hooks, $plannedBy, &$released): void {
+        $manager->wrapInTransaction(function () use ($manager, $machine, $rules, $transition, $resource, $record, $name, $locale, $note, $hooks, $plannedBy, &$released): void {
             $machine->apply($record, $name, ['locale' => $locale]);
             foreach ($hooks as $hook) {
                 $hook->beforeSave($record, false);
             }
             $manager->flush();
+            $this->notes->settle($resource, $record, $locale, $rules->reaches($transition->getTos()));
             $released = $this->revisions->record($resource, $record, RevisionRecorder::TRANSITION, $note, username: $plannedBy);
         });
         $this->files->deleteUnused($released);

@@ -7,7 +7,8 @@ namespace AjroudSoftwares\AdminBundle\Import;
 /**
  * How a file is imported into an admin: per field, the column it comes from (by title) or a fixed value, and its
  * transformation rules (ValueTransformer); the mode (create, update, create or update, skip existing) and the key
- * fields that find an existing record; whether missing related records are created. With `lines`, rows are grouped
+ * fields that find an existing record; whether missing related records are created; whether an empty cell leaves an
+ * existing record's value as it is (keepFilled) or empties it. With `lines`, rows are grouped
  * into documents (an invoice and its lines): the first row of a group fills the document, each row adds a record of
  * a children field (`field`) from the sources `fields`; `group` is the column whose value groups rows. Plain arrays
  * in and out (toArray()/fromArray()), so settings can be saved as profiles.
@@ -31,6 +32,7 @@ final readonly class ImportSettings
         public array $keys = [],
         public bool $createMissing = false,
         public ?array $lines = null,
+        public bool $keepFilled = false,
     ) {
     }
 
@@ -51,7 +53,7 @@ final readonly class ImportSettings
         $mode = \is_string($data['mode'] ?? null) && \in_array($data['mode'], self::MODES, true) ? $data['mode'] : self::CREATE;
         $keys = array_values(array_filter(\is_array($data['keys'] ?? null) ? $data['keys'] : [], static fn (mixed $key): bool => \is_string($key) && $key !== ''));
 
-        return new self($fields, $mode, $mode === self::CREATE ? [] : $keys, (bool) ($data['createMissing'] ?? false), $lines);
+        return new self($fields, $mode, $mode === self::CREATE ? [] : $keys, (bool) ($data['createMissing'] ?? false), $lines, (bool) ($data['keepFilled'] ?? false));
     }
 
     /**
@@ -106,7 +108,7 @@ final readonly class ImportSettings
     /** @return array<string, mixed> */
     public function toArray(): array
     {
-        return ['fields' => $this->fields, 'mode' => $this->mode, 'keys' => $this->keys, 'createMissing' => $this->createMissing, 'lines' => $this->lines];
+        return ['fields' => $this->fields, 'mode' => $this->mode, 'keys' => $this->keys, 'createMissing' => $this->createMissing, 'keepFilled' => $this->keepFilled, 'lines' => $this->lines];
     }
 
     /** @return list<string> the transformation errors, by field (empty when every rule is valid) */

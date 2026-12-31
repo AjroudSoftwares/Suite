@@ -62,6 +62,7 @@
     "keys": [
       "reference"
     ],
-    "createMissing": true
+    "createMissing": true,
+    "keepFilled": true
   }
 }

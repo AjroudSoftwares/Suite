@@ -91,7 +91,7 @@ final readonly class Schedules
      */
     public function of(string $admin, string $record): array
     {
-        return $this->manager->getRepository(PlannedTransition::class)->findBy(['admin' => $admin, 'record' => $record], ['dueAt' => 'ASC', 'id' => 'ASC'], 50);
+        return $this->manager->getRepository(PlannedTransition::class)->findBy(['admin' => $admin, 'record' => $record, 'state' => [PlannedTransition::WAITING, PlannedTransition::RUNNING, PlannedTransition::FAILED, PlannedTransition::CANCELLED]], ['dueAt' => 'ASC', 'id' => 'ASC'], 50);
     }
 
     /** False when somebody already did it by hand. */

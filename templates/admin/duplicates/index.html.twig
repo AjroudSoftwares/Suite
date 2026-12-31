@@ -1,0 +1,48 @@
+{#- Clients and prospects entered twice (DuplicatesController): one is kept, the ticked others are merged into it. -#}
+{% extends admin_layout() %}
+
+{% block page_title %}{{ 'admin.duplicates.title'|trans }}{% endblock %}
+
+{% block content %}
+    <p class="form-text">{{ 'admin.duplicates.help'|trans }}</p>
+    {% for group in groups %}
+        <form method="post" action="{{ path('admin_duplicates_merge') }}" class="card admin-card mb-3" onsubmit="return confirm('{{ 'admin.duplicates.confirm'|trans|e('js') }}')">
+            <input type="hidden" name="_token" value="{{ csrf_token(csrf_token_id) }}">
+            <div class="card-header d-flex flex-wrap gap-2 align-items-center">
+                <strong>{{ group.records|first }}</strong>
+                {% for reason in group.reasons %}<span class="badge text-bg-secondary">{{ ('admin.duplicates.same_' ~ reason)|trans }}</span>{% endfor %}
+            </div>
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead><tr>
+                        <th scope="col">{{ 'admin.duplicates.keep'|trans }}</th>
+                        <th scope="col">{{ 'admin.duplicates.merge'|trans }}</th>
+                        <th scope="col">{{ 'admin.client.username'|trans }}</th>
+                        <th scope="col">{{ 'admin.client.email'|trans }}</th>
+                        <th scope="col">{{ 'admin.client.phone'|trans }}</th>
+                        <th scope="col">{{ 'admin.client.taxId'|trans }}</th>
+                        <th scope="col">{{ 'admin.client.quotes'|trans }}</th>
+                    </tr></thead>
+                    <tbody>
+                        {% for record in group.records %}
+                            {% set type = types[record.id] %}
+                            <tr>
+                                <td><input class="form-check-input" type="radio" name="keep" value="{{ record.id }}" aria-label="{{ 'admin.duplicates.keep'|trans }} {{ record }} ({{ record.id }})" {{ loop.first ? 'checked' }}></td>
+                                <td><input class="form-check-input" type="checkbox" name="merge[]" value="{{ record.id }}" aria-label="{{ 'admin.duplicates.merge'|trans }} {{ record }} ({{ record.id }})"{{ group.reasons == ['name'] ? '' : ' checked' }}></td>
+                                <td><a href="{{ admin_path(type, 'detail', record) }}">{{ record }}</a> <span class="badge text-bg-light">{{ ('admin.resource.' ~ type ~ '_one')|trans }}</span></td>
+                                <td>{{ record.email }}</td>
+                                <td><bdi>{{ record.phone }}</bdi></td>
+                                <td>{{ record.taxId }}</td>
+                                <td>{{ record.quotes|length }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="card-footer"><button type="submit" class="btn btn-primary">{{ admin_icon('bi:intersect') }}<span>{{ 'admin.duplicates.submit'|trans }}</span></button></div>
+        </form>
+    {% else %}
+        <div class="card admin-card"><div class="card-body text-body-secondary">{{ 'admin.duplicates.none'|trans }}</div></div>
+    {% endfor %}
+    {% if total > groups|length %}<p class="form-text">{{ 'admin.duplicates.more'|trans({'%count%': total - groups|length}) }}</p>{% endif %}
+{% endblock %}

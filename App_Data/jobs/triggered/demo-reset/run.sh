@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Nightly reset of the public demo (App Service triggered WebJob, schedule in settings.job): empties the business
-# data and loads the demo company again (suite:demo:load --reset). Does nothing unless the App Setting SUITE_DEMO=1,
+# data and loads the demo company again (suite:demo:load --reset), after any pending migration. Does nothing unless the App Setting SUITE_DEMO=1,
 # so the job is harmless on every other install, production included (an App Service named *demo* counts as SUITE_DEMO=1).
 # Runs as the owner of the database file, never as root (same reason as db-backup).
 set -u
@@ -11,7 +11,8 @@ cd /home/site/wwwroot || exit 1
 
 db=${DATABASE_URL:-}; db=${db#sqlite:///}
 case "$db" in /*) ;; *) db=/home/data/db.sqlite ;; esac
-cmd="php bin/console suite:demo:load --reset --no-interaction"
+# A deploy does not always restart the demo, whose start runs the migrations (bin/startup.sh): run them here too.
+cmd="php bin/console app:migrate --no-interaction && php bin/console suite:demo:load --reset --no-interaction"
 
 if [ "$(id -u)" = 0 ]; then
     owner=$(stat -c %U "$db" 2>/dev/null)
@@ -21,4 +22,4 @@ if [ "$(id -u)" = 0 ]; then
     fi
     exec su -s /bin/sh "$owner" -c "$cmd"
 fi
-exec $cmd
+exec sh -c "$cmd"

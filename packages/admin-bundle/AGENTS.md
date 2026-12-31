@@ -4,7 +4,7 @@ Instructions for AI agents (and people) **changing this bundle**. If you are *us
 
 ## What this is
 
-`ajroudsoftwares/admin-bundle`: an admin generator for Symfony 8 (PHP 8.5). Bootstrap 5.3 (vendored CSS), dark mode, right-to-left, multilingual, no satellite bundles. Status: 0.7 released and used in production (CRUD pages, language tabs, rich text, images, autocomplete, actions, dialogs, dashboard, custom pages, admin extensions, import and export, access by role, AI apps, publishing and optional modules); what comes next is under *Unreleased* in `CHANGELOG.md`. Milestones: [docs/concepts/roadmap.md](docs/concepts/roadmap.md).
+`ajroudsoftwares/admin-bundle`: an admin generator for Symfony 8 (PHP 8.5). Bootstrap 5.3 (vendored CSS), dark mode, right-to-left, multilingual, no satellite bundles. Status: 0.8 released and used in production (CRUD pages, language tabs, rich text, images, autocomplete, actions, dialogs, dashboard, custom pages, admin extensions, import and export, access by role, AI apps, publishing and optional modules); what comes next is under *Unreleased* in `CHANGELOG.md`. Milestones: [docs/concepts/roadmap.md](docs/concepts/roadmap.md).
 
 ## Commands
 

@@ -35,6 +35,17 @@ With Claude Code, ask it to "upgrade the suite": the repository's `suite-upgrade
 
 ## Notes by version
 
+### 0.34.0: a stronger CRM, restore, online shop, connectors
+
+- **CRM**: phone, website, source and owner on clients and prospects; why a deal was lost; sleeping deals; sales performance; duplicates found and merged. **Your own deal stages** in Paramètres → Deal stages; until you change them, the pipeline keeps the ones it has.
+- **Restore**: `php bin/console app:restore` puts a full export (*Tout exporter*) back, on this install or an empty one. It refuses to replace existing data unless you ask with `--replace` (Import and export).
+- **Imports**: ready-made profiles for HubSpot, Salesforce, Shopify, WooCommerce and Google Contacts; the profile that fits a file is proposed, and an empty cell can leave the existing value.
+- **Shop** (Enterprise, `shop`, new): your products on your public site; orders arrive as draft quotes (Shop).
+- **Connectors** (Enterprise, `connectors`, new): clients, suppliers, products and deals read from Odoo and, in beta, WooCommerce, ServiceNow and SAP Business One; webhooks to Zapier, Make, n8n or your own code.
+- **Automations** (Enterprise, `automations`, new): a task, an assignment or an alert when something happens in your sales (Automations).
+- **Update the core and the modules together.** The three new modules need this version or later, and are included in the current licences for all modules. To add them: Install a module.
+- **Migrations**: two in the core; two in `connectors`, one each in `shop` and `automations`. Containers apply them at start; elsewhere run them right after updating, from Paramètres → Migrations: the pages of clients, prospects and deals wait for the first one.
+
 ### 0.33.0: safer AI connections, a security fix
 
 - **Security:** the admin's return addresses (`?back=`) only accept a page of your own site. Update even if you use no AI app.

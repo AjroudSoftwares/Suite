@@ -53,6 +53,7 @@
     "mode": "upsert",
     "keys": [
       "name"
-    ]
+    ],
+    "keepFilled": true
   }
 }
